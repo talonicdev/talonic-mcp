@@ -13,7 +13,8 @@ import { READ, describe, write, type ToolGroup } from "./_groups.js"
  * suggestion is accepted by a person in the app), so it has no tool.
  *
  * The loop: talonic_contract_desk_todo → talonic_contract_desk_todo_items →
- * talonic_contract_desk_get_decision (evidence) → talonic_contract_desk_decide
+ * talonic_contract_desk_get_decision (evidence; talonic_contract_desk_passage
+ * for the passage behind one document's value) → talonic_contract_desk_decide
  * (dry_run first) → talonic_contract_desk_undo when it was wrong.
  */
 
@@ -217,6 +218,25 @@ export const contractDeskGroup: ToolGroup = {
       route: "GET /v1/contract-desk/items/{id}/decision",
       inputSchema: { id: zUuid().describe("The item id.") },
       annotations: READ,
+    },
+    {
+      name: "talonic_contract_desk_passage",
+      title: "Passage behind a document's value",
+      description: describe({
+        what: "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and the page it stands on. A value is often written in another form than the document prints it (a date, a number, yes or no), so the passage is what to quote.",
+        use: "after talonic_contract_desk_get_decision, to quote a document's own words for a value before deciding.",
+        not: "key dates, process steps, missing documents or site checks (only a value item has a passage).",
+        args: "`id` the item id; `document_id` one of `question.documents[].document_id` from talonic_contract_desk_get_decision.",
+        returns:
+          "{ quote | null, page | null }. Both are null when no passage of that document backs the value. 404 when the item is unknown, is no value, or does not list that document.",
+      }),
+      route: "GET /v1/contract-desk/items/{id}/passage",
+      inputSchema: {
+        id: zUuid().describe("The item id of a value item."),
+        document_id: zUuid().describe("A document the item's evidence lists."),
+      },
+      annotations: READ,
+      query: ["document_id"],
     },
     {
       name: "talonic_contract_desk_decide",

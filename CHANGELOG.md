@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **Contract Desk: the passage behind a value.** `talonic_contract_desk_passage` returns, for a value item and one of the documents its evidence lists, the passage of that document the value was read from and the page it stands on (both empty when no passage backs the value). Read-only; listed with the other Contract Desk tools.
+
 ## [0.1.108] - 2026-11-30
 
 ### Added
