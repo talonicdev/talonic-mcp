@@ -11,6 +11,10 @@
 // (scripts/openapi-routes.pinned.json: paths, verbs and uuid path params only)
 // is used and the run says so. Exit 1 on any route the spec lacks.
 //
+// A route-bound tool row (`route: "PUT /v1/collections/config"`, the tool
+// groups and route-tool families) is read as that verb and path, its
+// `{param}` placeholders as runtime segments.
+//
 // Matching is per path segment. A `${...}` segment in a tool matches any spec
 // segment. A literal tool segment matches the same literal, or a spec
 // `{param}` only when that param is not a uuid: `GET /v1/parties/issues`
@@ -202,6 +206,10 @@ function literals(src) {
 
 /** Turn a literal's body into a route path, or null when it is not one. */
 function toRoute(body, consts) {
+  // A route-bound tool (`route: "PATCH /v1/documents/{documentId}/traits"`): its `{param}` placeholders are runtime segments.
+  const bound = /^(GET|POST|PUT|PATCH|DELETE) (\/v1\/[^\s?]*)$/.exec(body)
+  if (bound)
+    return { path: bound[2].replace(/\{[A-Za-z0-9_]+\}/g, "{}"), prefix: false, method: bound[1] }
   let s = body.replace(/\$\{\s*([A-Za-z_$][\w$]*)\s*\}/g, (m, name) =>
     consts.has(name) ? consts.get(name) : m,
   )
@@ -251,8 +259,9 @@ export function extractRoutes(files = listTs(join(ROOT, "src", "tools"))) {
       routes.push({
         file: relative(ROOT, file),
         line: src.slice(0, lit.start).split("\n").length,
-        method: verb ? verb[1] : null,
-        ...route,
+        method: route.method ?? (verb ? verb[1] : null),
+        path: route.path,
+        prefix: route.prefix,
       })
     }
   }
