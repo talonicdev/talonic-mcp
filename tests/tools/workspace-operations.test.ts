@@ -633,6 +633,7 @@ describe("probes", () => {
         agentTasksAccess: async () => false,
         decisionTasksAccess: async () => false,
         operationsAccess: async () => ["document_types"],
+        toolGroupsAccess: async () => [],
         tokenAccepted: async () => true,
       }),
     )

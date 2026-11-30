@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { probeGroup, registerGroup, type ToolGroup } from "./_groups.js"
 import { adminGroup } from "./admin.js"
 import { aggregateGroup } from "./aggregate.js"
+import { collectionsConfigGroup } from "./collections-config.js"
 import { complianceGroup } from "./compliance.js"
 import { contractDeskGroup } from "./contract-desk.js"
 import { customsDeclarationGroup } from "./customs-declaration.js"
@@ -27,6 +28,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
   complianceGroup,
   moneyFoundGroup,
   customsDeclarationGroup,
+  collectionsConfigGroup,
 ]
 
 /** Every group key. @internal */

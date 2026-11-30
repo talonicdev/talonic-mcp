@@ -102,6 +102,7 @@ export const MCP_NAV_SECTIONS: NavSection[] = [
       { id: "compliance-tools", label: "Compliance" },
       { id: "money-found-tools", label: "Money Found" },
       { id: "customs-declaration-tools", label: "Customs declaration" },
+      { id: "collections-config-tools", label: "Collections configuration" },
     ],
   },
   {

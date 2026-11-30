@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **Collections configuration and automatic sorting.** Nine probe-gated `talonic_collections_*` tools, listed when `GET /v1/collections/config` answers for the connection: `talonic_collections_get_config`, `talonic_collections_propose` (a first draft from the workspace's own documents; saves nothing) and `talonic_collections_apply_config` (previews by default: every problem at once, what would be created, changed and removed, and how many documents each limit hides from how many people; `dry_run: false` saves, `prune` removes keyed collections the document does not name), `talonic_collections_explain_document` (why a document sits where it does), `talonic_collections_set_labels`, `talonic_collections_move_document`, `talonic_collections_set_parties`, and `talonic_collections_list_directory` / `talonic_collections_save_directory` (who is who, and corrections). Apply and directory corrections carry `destructiveHint`. Needs the platform release with the collections tree.
+
+### Changed
+
+- **Route guard covers route-bound tools.** `scripts/check-routes.mjs` now also reads `route: "VERB /v1/…"` rows (tool groups and route-tool families), which it skipped before; every existing one is in the spec.
+
 ## [0.1.107] - 2026-11-26
 
 ### Added

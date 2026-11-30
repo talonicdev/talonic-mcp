@@ -291,7 +291,8 @@ export interface CreateServerOptions {
   /**
    * Keys of the probe-gated tool groups to register (`src/tools/tool-groups.ts`:
    * `data_management`, `events`, `aggregate`, `admin`, `contract_desk`,
-   * `transport_folders`, `compliance`, `money_found`, `customs_declaration`).
+   * `transport_folders`, `compliance`, `money_found`, `customs_declaration`,
+   * `collections_config`).
    * Callers pass only the keys whose probe passed for the session's
    * credential (`probeToolGroups` at stdio boot, `toolGroupsAccessCached`
    * hosted). Listing visibility only; the platform authorizes every call.
