@@ -69,6 +69,17 @@ describe("contract desk tools", () => {
     expect(tool("talonic_contract_desk_passage").annotations).toMatchObject({ readOnlyHint: true })
   })
 
+  it("passage says when the quote is only the beginning of a longer passage", async () => {
+    stub({ quote: "The term ends on", page: 4, truncated: true })
+    const res = await runGroupTool(tool("talonic_contract_desk_passage"), ctx, {
+      id: ITEM,
+      document_id: "9f8e7d6c-5b4a-4321-8fed-cba987654321",
+    })
+    // The flag reaches the assistant as the API answers it, and the description says what it means.
+    expect(JSON.stringify(res)).toMatch(/truncated[^a-z]{1,6}true/)
+    expect(tool("talonic_contract_desk_passage").description).toMatch(/`truncated`.*beginning/s)
+  })
+
   it("decisions send mine as a string flag", async () => {
     const call = stub({ data: [] })
     await runGroupTool(tool("talonic_contract_desk_decisions"), ctx, { mine: true, crm_key: "K1" })

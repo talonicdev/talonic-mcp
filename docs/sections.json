@@ -3958,7 +3958,7 @@
       },
       {
         "type": "paragraph",
-        "text": "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and its page. Both are empty when no passage of the document backs the value."
+        "text": "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and its page. Both are empty when no passage of the document backs the value. `truncated` true means the quote is only the beginning of a longer passage."
       },
       {
         "type": "param-table",

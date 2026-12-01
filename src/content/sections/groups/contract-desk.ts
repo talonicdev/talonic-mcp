@@ -120,7 +120,7 @@ export const section: RawSection = {
     ),
     ...tool(
       "talonic_contract_desk_passage",
-      "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and its page. Both are empty when no passage of the document backs the value.",
+      "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and its page. Both are empty when no passage of the document backs the value. `truncated` true means the quote is only the beginning of a longer passage.",
       [
         { name: "id", type: "UUID", required: true, description: "The item id of a value item." },
         {

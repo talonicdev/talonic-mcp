@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Contract Desk: the passage behind a value.** `talonic_contract_desk_passage` returns, for a value item and one of the documents its evidence lists, the passage of that document the value was read from and the page it stands on (both empty when no passage backs the value). Read-only; listed with the other Contract Desk tools.
+- **Contract Desk: the passage behind a value.** `talonic_contract_desk_passage` returns, for a value item and one of the documents its evidence lists, the passage of that document the value was read from and the page it stands on (both empty when no passage backs the value), with `truncated` true when the quote is only the beginning of a longer passage. Read-only; listed with the other Contract Desk tools.
 
 ## [0.1.108] - 2026-11-30
 

@@ -228,7 +228,7 @@ export const contractDeskGroup: ToolGroup = {
         not: "key dates, process steps, missing documents or site checks (only a value item has a passage).",
         args: "`id` the item id; `document_id` one of `question.documents[].document_id` from talonic_contract_desk_get_decision.",
         returns:
-          "{ quote | null, page | null }. Both are null when no passage of that document backs the value. 404 when the item is unknown, is no value, or does not list that document.",
+          "{ quote | null, page | null, truncated }. `quote` and `page` are null when no passage of that document backs the value. `truncated` true means `quote` is only the beginning of a longer passage: say so when you quote it. 404 when the item is unknown, is no value, or does not list that document.",
       }),
       route: "GET /v1/contract-desk/items/{id}/passage",
       inputSchema: {
