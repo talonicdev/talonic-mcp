@@ -40,6 +40,7 @@ export const section: RawSection = {
         "`talonic_contract_desk_todo` — sections and batches of open work.",
         "`talonic_contract_desk_todo_items` — the items of one batch.",
         "`talonic_contract_desk_get_decision` — one item's evidence and the actions it offers.",
+        "`talonic_contract_desk_passage` — the passage of a document a value was read from.",
         "`talonic_contract_desk_decide` — record the decision (preview with `dry_run` first).",
         "`talonic_contract_desk_undo` — take a decision back while it is the item's latest.",
       ],
@@ -116,6 +117,20 @@ export const section: RawSection = {
       "talonic_contract_desk_get_decision",
       "Everything the decision screen shows for one item: for a value, what each document and the CRM say and the values to pick; for a key date, its day and the outcomes offered; for a process step, mark it handled. `can_decide` says whether your connection may decide it; `mode: suggest` means your decision becomes a suggestion a colleague accepts.",
       [{ name: "id", type: "UUID", required: true, description: "The item id." }],
+    ),
+    ...tool(
+      "talonic_contract_desk_passage",
+      "For a value item and one of the documents its evidence lists: the passage of that document the value was read from, and its page. Both are empty when no passage of the document backs the value. `truncated` true means the quote is only the beginning of a longer passage.",
+      [
+        { name: "id", type: "UUID", required: true, description: "The item id of a value item." },
+        {
+          name: "document_id",
+          type: "UUID",
+          required: true,
+          description:
+            "A document the item's evidence lists (`question.documents[].document_id` of `talonic_contract_desk_get_decision`).",
+        },
+      ],
     ),
     ...tool(
       "talonic_contract_desk_decide",

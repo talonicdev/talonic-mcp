@@ -33,8 +33,8 @@ function stub(body: unknown = {}, status = 200) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("contract desk tools", () => {
-  it("covers the 16 key-usable operations (accept is refused for keys)", () => {
-    expect(contractDeskGroup.tools).toHaveLength(16)
+  it("covers the 17 key-usable operations (accept is refused for keys)", () => {
+    expect(contractDeskGroup.tools).toHaveLength(17)
     expect(contractDeskGroup.tools.some((t) => t.route.includes("/accept"))).toBe(false)
     expect(contractDeskGroup.probe.path).toBe("/v1/contract-desk/status")
   })
@@ -51,6 +51,33 @@ describe("contract desk tools", () => {
       url: "https://api.talonic.com/v1/contract-desk/todo/items?batch=now%7Eops%7Evalue%7EYWJj&page=2&limit=25",
       auth: "Bearer tlnc_key",
     })
+  })
+
+  it("passage reads one document's passage of a value item", async () => {
+    const call = stub({ quote: "The term ends on 31 December 2031.", page: 4 })
+    const doc = "9f8e7d6c-5b4a-4321-8fed-cba987654321"
+    const res = await runGroupTool(tool("talonic_contract_desk_passage"), ctx, {
+      id: ITEM,
+      document_id: doc,
+    })
+    expect(call()).toMatchObject({
+      method: "GET",
+      url: `https://api.talonic.com/v1/contract-desk/items/${ITEM}/passage?document_id=${doc}`,
+      auth: "Bearer tlnc_key",
+    })
+    expect(JSON.stringify(res)).toContain("31 December 2031")
+    expect(tool("talonic_contract_desk_passage").annotations).toMatchObject({ readOnlyHint: true })
+  })
+
+  it("passage says when the quote is only the beginning of a longer passage", async () => {
+    stub({ quote: "The term ends on", page: 4, truncated: true })
+    const res = await runGroupTool(tool("talonic_contract_desk_passage"), ctx, {
+      id: ITEM,
+      document_id: "9f8e7d6c-5b4a-4321-8fed-cba987654321",
+    })
+    // The flag reaches the assistant as the API answers it, and the description says what it means.
+    expect(JSON.stringify(res)).toMatch(/truncated[^a-z]{1,6}true/)
+    expect(tool("talonic_contract_desk_passage").description).toMatch(/`truncated`.*beginning/s)
   })
 
   it("decisions send mine as a string flag", async () => {
