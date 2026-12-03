@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.109] - 2026-12-03
+
 ### Added
 
 - Four `talonic_process_*` tools for the Process Plane: `talonic_process_publish_approval` (where a change stands before it goes live), `talonic_process_decide_change` (approve or turn down the waiting change, as one of its approvers), `talonic_process_hand_in_places` (where the user hands documents in and what each place asks) and `talonic_process_copy` (a process as a new draft). Handing a file in stays on the app's Hand in page.
