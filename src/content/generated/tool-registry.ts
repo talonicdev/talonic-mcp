@@ -1591,6 +1591,90 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_process_publish_approval",
+    "group": "processes",
+    "title": "Where a process change stands",
+    "description": "Where a change to a process stands before it goes live: whether the process needs an approver, who the approvers are, who asked, what was decided, and the change in plain lines (`changes`). It always speaks of exactly what talonic_process_publish would make live now. `state` is not_needed, nothing_to_publish, not_requested, waiting, approved or rejected. Call after talonic_process_publish answered that the change needs approval, or to see what waits for the user's decision (`canDecide`).",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "name": "talonic_process_decide_change",
+    "group": "processes",
+    "title": "Approve or turn down a process change",
+    "description": "Approve or turn down the change to a process that is waiting for approval, as the user. Only one of the process's approvers may answer, and never the person who asked for the change. Call talonic_process_publish_approval first, show the user `changes` and who asked, and call this only after the user said which. A rejection needs the user's reason. The answer counts for exactly the waiting content: an edit afterwards needs a new approval. Approving does not publish; talonic_process_publish does.",
+    "readOnly": false,
+    "destructive": true,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "decision",
+        "type": "\"approved\" | \"rejected\"",
+        "required": true,
+        "description": "The user's decision",
+        "enum": [
+          "approved",
+          "rejected"
+        ]
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "required": false,
+        "description": "Why; required when the decision is rejected"
+      }
+    ]
+  },
+  {
+    "name": "talonic_process_hand_in_places",
+    "group": "processes",
+    "title": "Where I hand documents in",
+    "description": "Where the user hands documents in: the live processes whose start names them, each with what it asks with a document (`fields`, keyed q1, q2, …) and what the user handed in lately with its state (reading, started, failed). Handing a file in happens on the Hand in page of the app; this tool only lists the places.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": []
+  },
+  {
+    "name": "talonic_process_copy",
+    "group": "processes",
+    "title": "Copy a process",
+    "description": "Copy a process as a new DRAFT in the same workspace, with the same steps, rules, people, destinations and approvers. Nothing runs until the copy is published. Use it for the same process at another site, team or document type, then change the copy with talonic_process_change.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "What the copy is called"
+      }
+    ]
+  },
+  {
     "name": "talonic_process_rollback",
     "group": "processes",
     "title": "Roll a process back",

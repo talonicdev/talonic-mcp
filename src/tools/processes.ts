@@ -96,6 +96,18 @@ const PUBLISH_DESCRIPTION =
 const VERSIONS_DESCRIPTION =
   "The published versions of a process, newest first, with who published and why."
 
+const PUBLISH_APPROVAL_DESCRIPTION =
+  "Where a change to a process stands before it goes live: whether the process needs an approver, who the approvers are, who asked, what was decided, and the change in plain lines (`changes`). It always speaks of exactly what talonic_process_publish would make live now. `state` is not_needed, nothing_to_publish, not_requested, waiting, approved or rejected. Call after talonic_process_publish answered that the change needs approval, or to see what waits for the user's decision (`canDecide`)."
+
+const DECIDE_CHANGE_DESCRIPTION =
+  "Approve or turn down the change to a process that is waiting for approval, as the user. Only one of the process's approvers may answer, and never the person who asked for the change. Call talonic_process_publish_approval first, show the user `changes` and who asked, and call this only after the user said which. A rejection needs the user's reason. The answer counts for exactly the waiting content: an edit afterwards needs a new approval. Approving does not publish; talonic_process_publish does."
+
+const HAND_IN_PLACES_DESCRIPTION =
+  "Where the user hands documents in: the live processes whose start names them, each with what it asks with a document (`fields`, keyed q1, q2, …) and what the user handed in lately with its state (reading, started, failed). Handing a file in happens on the Hand in page of the app; this tool only lists the places."
+
+const COPY_DESCRIPTION =
+  "Copy a process as a new DRAFT in the same workspace, with the same steps, rules, people, destinations and approvers. Nothing runs until the copy is published. Use it for the same process at another site, team or document type, then change the copy with talonic_process_change."
+
 const ROLLBACK_DESCRIPTION =
   "Make an earlier published version live again. Changes what runs for real: call only when the user asks for it."
 
@@ -436,6 +448,59 @@ export function registerProcessesTools(
       { process_id: zUuid() },
       readOnly,
       (a) => runTool(() => apiJson(getToken, baseUrl, "GET", `${BASE}/${pid(a)}/versions`)),
+    ],
+    [
+      "talonic_process_publish_approval",
+      "Where a process change stands",
+      PUBLISH_APPROVAL_DESCRIPTION,
+      { process_id: zUuid() },
+      readOnly,
+      (a) => runTool(() => apiJson(getToken, baseUrl, "GET", `${BASE}/${pid(a)}/publish-approval`)),
+    ],
+    [
+      "talonic_process_decide_change",
+      "Approve or turn down a process change",
+      DECIDE_CHANGE_DESCRIPTION,
+      {
+        process_id: zUuid(),
+        decision: z.enum(["approved", "rejected"]).describe("The user's decision"),
+        reason: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Why; required when the decision is rejected"),
+      },
+      destructive,
+      (a) =>
+        runTool(() =>
+          apiJson(getToken, baseUrl, "POST", `${BASE}/${pid(a)}/publish-approval`, {
+            body: a.reason ? { decision: a.decision, reason: a.reason } : { decision: a.decision },
+          }),
+        ),
+    ],
+    [
+      "talonic_process_hand_in_places",
+      "Where I hand documents in",
+      HAND_IN_PLACES_DESCRIPTION,
+      {},
+      readOnly,
+      () => runTool(() => apiJson(getToken, baseUrl, "GET", `${BASE}/hand-ins`)),
+    ],
+    [
+      "talonic_process_copy",
+      "Copy a process",
+      COPY_DESCRIPTION,
+      {
+        process_id: zUuid(),
+        name: z.string().min(1).max(200).optional().describe("What the copy is called"),
+      },
+      write,
+      (a) =>
+        runTool(() =>
+          apiJson(getToken, baseUrl, "POST", `${BASE}/${pid(a)}/copy`, {
+            body: a.name ? { name: a.name } : {},
+          }),
+        ),
     ],
     [
       "talonic_process_rollback",

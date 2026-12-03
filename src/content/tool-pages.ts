@@ -1958,6 +1958,130 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["process", "workflow", "Process Plane"],
   },
+  talonic_process_publish_approval: {
+    task: "build",
+    seoTitle: "talonic_process_publish_approval — Change Approval State",
+    description:
+      "MCP tool that shows where a change to a Talonic process stands before it goes live: who must approve it, who asked, what was decided, and the change itself.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_publish_approval({ "process_id": "1111…" })\n{ "required": true, "approvers": ["QA"], "state": "waiting", "requestedBy": "Sam", "canDecide": true, "changes": ["Review: Who signs: Rachel → QA"] }',
+      },
+    ],
+    faq: [
+      {
+        question: "Does an approval survive an edit?",
+        answer:
+          "No. It counts for exactly the content that was waiting; an edit afterwards has to be asked for and approved again.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_decide_change",
+        slug: "talonic-process-decide-change",
+      },
+      {
+        label: "talonic_process_publish",
+        slug: "talonic-process-publish",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
+  talonic_process_decide_change: {
+    task: "build",
+    seoTitle: "talonic_process_decide_change — Approve a Process Change",
+    description:
+      "MCP tool that approves or turns down the change to a Talonic process that waits for approval. Only an approver may answer, never the person who asked for it.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_decide_change({ "process_id": "1111…", "decision": "approved" })\n{ "required": true, "state": "approved", "decidedBy": "Quinn" }',
+      },
+    ],
+    faq: [
+      {
+        question: "Does approving publish the change?",
+        answer:
+          "No. It lets the change go live; talonic_process_publish then makes it the live version.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_publish_approval",
+        slug: "talonic-process-publish-approval",
+      },
+      {
+        label: "talonic_process_publish",
+        slug: "talonic-process-publish",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
+  talonic_process_hand_in_places: {
+    task: "review",
+    seoTitle: "talonic_process_hand_in_places — Where to Hand In Files",
+    description:
+      "MCP tool that lists the Talonic processes the user hands documents in to, what each asks with a document, and what the user handed in lately with its state.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_hand_in_places({})\n{ "data": [{ "process": "Batch record release", "title": "Batch record", "fields": [{ "key": "q1", "label": "Purpose", "kind": "choice", "choices": ["PPQ", "Commercial"] }], "recent": [] }] }',
+      },
+    ],
+    faq: [
+      {
+        question: "Can this tool hand a file in?",
+        answer:
+          "No. Files are handed in on the Hand in page of the app; the tool lists the places and what each asks.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_waiting_for_me",
+        slug: "talonic-process-waiting-for-me",
+      },
+      {
+        label: "talonic_process_list",
+        slug: "talonic-process-list",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
+  talonic_process_copy: {
+    task: "build",
+    seoTitle: "talonic_process_copy — Copy a Talonic Process as a Draft",
+    description:
+      "MCP tool that copies a Talonic process as a new draft with the same steps, rules, people and approvers, for the same process at another site, team or type.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_copy({ "process_id": "1111…", "name": "Batch record release, Dunboyne" })\n{ "id": "3333…", "name": "Batch record release, Dunboyne", "steps": 12, "stillOpen": [] }',
+      },
+    ],
+    faq: [
+      {
+        question: "Does the copy run?",
+        answer:
+          "No. It is a draft until it is published. Runs, versions and the address of the original are not copied.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_change",
+        slug: "talonic-process-change",
+      },
+      {
+        label: "talonic_process_publish",
+        slug: "talonic-process-publish",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
   talonic_process_rollback: {
     task: "build",
     seoTitle: "talonic_process_rollback — Roll a Process Back Live",

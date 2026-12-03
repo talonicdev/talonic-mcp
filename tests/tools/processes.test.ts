@@ -68,6 +68,10 @@ describe("talonic_process_* tools", () => {
         "talonic_process_test_run",
         "talonic_process_versions",
         "talonic_process_waiting_for_me",
+        "talonic_process_publish_approval",
+        "talonic_process_decide_change",
+        "talonic_process_hand_in_places",
+        "talonic_process_copy",
         "talonic_process_details",
         "talonic_process_export",
         "talonic_process_resources",
@@ -452,5 +456,35 @@ describe("talonic_process_* tools", () => {
       const out = await tools()[`talonic_process_${name}`].handler(args)
       expect(out.isError, name).toBe(true)
     }
+  })
+  it("reads and decides a change approval, lists hand-in places and copies a process", async () => {
+    const call = stub({ state: "waiting" })
+    await tools().talonic_process_publish_approval.handler({ process_id: PROC })
+    await tools().talonic_process_decide_change.handler({
+      process_id: PROC,
+      decision: "rejected",
+      reason: "EU models only",
+    })
+    await tools().talonic_process_decide_change.handler({ process_id: PROC, decision: "approved" })
+    await tools().talonic_process_hand_in_places.handler({})
+    await tools().talonic_process_copy.handler({ process_id: PROC, name: "Copy for Dunboyne" })
+    await tools().talonic_process_copy.handler({ process_id: PROC })
+    expect([0, 1, 2, 3, 4, 5].map((n) => [call(n).method, call(n).url, call(n).body])).toEqual([
+      ["GET", `${API}/${PROC}/publish-approval`, undefined],
+      [
+        "POST",
+        `${API}/${PROC}/publish-approval`,
+        { decision: "rejected", reason: "EU models only" },
+      ],
+      ["POST", `${API}/${PROC}/publish-approval`, { decision: "approved" }],
+      ["GET", `${API}/hand-ins`, undefined],
+      ["POST", `${API}/${PROC}/copy`, { name: "Copy for Dunboyne" }],
+      ["POST", `${API}/${PROC}/copy`, {}],
+    ])
+    // Deciding a change alters what may go live; reading where it stands and listing places change nothing.
+    const t = tools()
+    expect(t.talonic_process_decide_change.annotations.destructiveHint).toBe(true)
+    expect(t.talonic_process_publish_approval.annotations.readOnlyHint).toBe(true)
+    expect(t.talonic_process_hand_in_places.annotations.readOnlyHint).toBe(true)
   })
 })

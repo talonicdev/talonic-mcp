@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-11-26T11:05:00.112Z",
+  "fetched_at": "2026-12-03T08:44:21.659Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -83,6 +83,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/documents/{id}/mail-originals": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/documents/upload-session": {
       "methods": [
         "POST"
@@ -144,6 +150,15 @@
         "POST"
       ],
       "uuid_params": []
+    },
+    "/v1/jobs/{id}/documents/{documentId}": {
+      "methods": [
+        "DELETE"
+      ],
+      "uuid_params": [
+        "documentId",
+        "id"
+      ]
     },
     "/v1/jobs/{id}": {
       "methods": [
@@ -2041,6 +2056,14 @@
       ],
       "uuid_params": []
     },
+    "/v1/documents/{id}/claims/recompute": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
     "/v1/documents/{id}/claims": {
       "methods": [
         "GET"
@@ -3192,6 +3215,28 @@
       ],
       "uuid_params": []
     },
+    "/v1/processes/hand-ins": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/processes/{id}/copy": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/hand-in": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
     "/v1/processes/waiting": {
       "methods": [
         "GET"
@@ -3258,6 +3303,15 @@
     },
     "/v1/processes/{id}/publish": {
       "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/publish-approval": {
+      "methods": [
+        "GET",
         "POST"
       ],
       "uuid_params": [
@@ -4628,6 +4682,14 @@
         "id"
       ]
     },
+    "/v1/contract-desk/items/{id}/passage": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
     "/v1/contract-desk/items/{id}/decide": {
       "methods": [
         "POST"
@@ -5189,19 +5251,7 @@
       ],
       "uuid_params": []
     },
-    "/v1/sources/s3/dedicated-egress": {
-      "methods": [
-        "GET"
-      ],
-      "uuid_params": []
-    },
-    "/v1/sources/kendox/dedicated-egress": {
-      "methods": [
-        "GET"
-      ],
-      "uuid_params": []
-    },
-    "/v1/sources/sql/dedicated-egress": {
+    "/v1/sources/egress": {
       "methods": [
         "GET"
       ],
@@ -5418,6 +5468,20 @@
       ],
       "uuid_params": []
     },
+    "/v1/sources/{id}/import-runs": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sources/{id}/import-runs/{runId}": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "runId"
+      ]
+    },
     "/v1/sources/{id}/imports": {
       "methods": [
         "GET"
@@ -5431,6 +5495,20 @@
       "uuid_params": [
         "importId"
       ]
+    },
+    "/v1/sources/{id}/managers": {
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sources/{id}/record-roles": {
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "uuid_params": []
     },
     "/v1/sources/{id}/make-private": {
       "methods": [
@@ -6337,6 +6415,38 @@
         "id"
       ]
     },
+    "/v1/documents/{id}/collections": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/documents/{id}/traits": {
+      "methods": [
+        "PATCH"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/documents/{id}/move": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/documents/{id}/parties": {
+      "methods": [
+        "PUT"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
     "/v1/documents/batch-metadata/import": {
       "methods": [
         "POST"
@@ -6390,6 +6500,26 @@
     "/v1/collections/counts": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/collections/config": {
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "uuid_params": []
+    },
+    "/v1/collections/proposal": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/collections/directory": {
+      "methods": [
+        "GET",
+        "PUT"
       ],
       "uuid_params": []
     },
@@ -6770,6 +6900,14 @@
         "PATCH"
       ],
       "uuid_params": []
+    },
+    "/v1/documents/{id}/relation-claims/recompute": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
     },
     "/v1/relation-claims/cases": {
       "methods": [
@@ -7341,6 +7479,29 @@
       ],
       "uuid_params": []
     },
+    "/v1/team/invites/{userId}/resend": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "userId"
+      ]
+    },
+    "/v1/team/invites/{userId}": {
+      "methods": [
+        "DELETE"
+      ],
+      "uuid_params": [
+        "userId"
+      ]
+    },
+    "/v1/team/invite-policy": {
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "uuid_params": []
+    },
     "/v1/team/members/{userId}": {
       "methods": [
         "PATCH",
@@ -7353,6 +7514,14 @@
     "/v1/team/members/{userId}/permissions": {
       "methods": [
         "PATCH"
+      ],
+      "uuid_params": [
+        "userId"
+      ]
+    },
+    "/v1/team/members/{userId}/access-until": {
+      "methods": [
+        "PUT"
       ],
       "uuid_params": [
         "userId"
@@ -7521,7 +7690,19 @@
       ],
       "uuid_params": []
     },
+    "/v1/thread/starters": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/thread/events": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/thread/history": {
       "methods": [
         "GET"
       ],
@@ -7539,7 +7720,23 @@
       ],
       "uuid_params": []
     },
+    "/v1/thread/files/{documentId}": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "documentId"
+      ]
+    },
     "/v1/thread/approvals/{id}": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/thread/steps/{id}/closed": {
       "methods": [
         "POST"
       ],
@@ -7616,6 +7813,12 @@
       ]
     },
     "/v1/agent/home/page": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/agent/home/data": {
       "methods": [
         "GET"
       ],
@@ -7789,6 +7992,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/me/data/groups": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/me/data/items": {
       "methods": [
         "GET"
@@ -7796,6 +8005,152 @@
       "uuid_params": []
     },
     "/v1/me/workspace-data": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/directory": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/access-requests": {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/access-requests/{id}/approve": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/access-requests/{id}/deny": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/access-requests/{id}/second": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/access-requests/{id}/stop": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/sharing": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/documents/{id}/access": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/documents/{id}/shares": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/shares/documents": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/shares/pass-on": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/shares/scopes": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/level": {
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/level/dry-run": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/shares/workspace": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/shares/{kind}/{id}/stop": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/data-points": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/data-points/shared": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/governance/data-points/{specId}": {
+      "methods": [
+        "PUT"
+      ],
+      "uuid_params": [
+        "specId"
+      ]
+    },
+    "/v1/governance/data-points/{specId}/stop": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "specId"
+      ]
+    },
+    "/v1/me/workspace-data/groups": {
       "methods": [
         "GET"
       ],
