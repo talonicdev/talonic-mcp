@@ -49,7 +49,7 @@
         "type": "list",
         "items": [
           "**40 tools** are listed in every session.",
-          "**37 process tools** are listed when your role can see processes in the workspace.",
+          "**41 process tools** are listed when your role can see processes in the workspace.",
           "**244 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
@@ -6060,6 +6060,7 @@
           "[`talonic_fail_decision_task`](/docs/mcp/tools/fail-decision-task): Report that the claimed decision task cannot be decided: sends it to a person for review with your reason AND applies the app's declared fallback policy (rules decide, hold for review, or fail the run).",
           "[`talonic_process_waiting_for_me`](/docs/mcp/tools/process-waiting-for-me): Sign-offs and forms waiting for the caller (the person behind the key): per process and step, how many items wait.",
           "[`talonic_process_sign`](/docs/mcp/tools/process-sign): Sign a sign-off step of a run for the caller: approve all waiting items, or only `items`.",
+          "[`talonic_process_hand_in_places`](/docs/mcp/tools/process-hand-in-places): Where the user hands documents in: the live processes whose start names them, each with what it asks with a document (`fields`, keyed q1, q2, …) and what the user handed in lately with its state (reading, started, failed).",
           "[`talonic_process_send_back`](/docs/mcp/tools/process-send-back): Send items back from a sign-off step with a reason, for the caller: the opposite of talonic_process_sign.",
           "[`talonic_review_list`](/docs/mcp/tools/review-list): The review queue: values held for a human decision before they count, newest first, each with its current value, confidence and why it is held.",
           "[`talonic_review_claim`](/docs/mcp/tools/review-claim): Claim the next review items for the person behind the credential, in queue order under the filters.",
@@ -6160,6 +6161,9 @@
           "[`talonic_process_test_run`](/docs/mcp/tools/process-test-run): Run the DRAFT on real documents in a test copy: nothing is delivered, emailed or called.",
           "[`talonic_process_publish`](/docs/mcp/tools/process-publish): Make the draft the LIVE version.",
           "[`talonic_process_versions`](/docs/mcp/tools/process-versions): The published versions of a process, newest first, with who published and why.",
+          "[`talonic_process_publish_approval`](/docs/mcp/tools/process-publish-approval): Where a change to a process stands before it goes live: whether the process needs an approver, who the approvers are, who asked, what was decided, and the change in plain lines (`changes`).",
+          "[`talonic_process_decide_change`](/docs/mcp/tools/process-decide-change): Approve or turn down the change to a process that is waiting for approval, as the user.",
+          "[`talonic_process_copy`](/docs/mcp/tools/process-copy): Copy a process as a new DRAFT in the same workspace, with the same steps, rules, people, destinations and approvers.",
           "[`talonic_process_rollback`](/docs/mcp/tools/process-rollback): Make an earlier published version live again.",
           "[`talonic_process_delete`](/docs/mcp/tools/process-delete): Delete a process.",
           "[`talonic_process_setup`](/docs/mcp/tools/process-setup): What processes of this workspace can use: who a step can wait for (roles, groups), the connected mailboxes and whether each may send, the names of stored secrets (never values), and the shared data a look-up step can read.",
@@ -13058,6 +13062,399 @@
       {
         "question": "Is the draft a version?",
         "answer": "No. Only published states are versions."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-publish-approval",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_publish_approval",
+    "seoTitle": "talonic_process_publish_approval — Change Approval State",
+    "description": "MCP tool that shows where a change to a Talonic process stands before it goes live: who must approve it, who asked, what was decided, and the change itself.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Where a change to a process stands before it goes live: whether the process needs an approver, who the approvers are, who asked, what was decided, and the change in plain lines (`changes`). It always speaks of exactly what talonic_process_publish would make live now. `state` is not_needed, nothing_to_publish, not_requested, waiting, approved or rejected. Call after talonic_process_publish answered that the change needs approval, or to see what waits for the user's decision (`canDecide`)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_publish_approval({ \"process_id\": \"1111…\" })\n{ \"required\": true, \"approvers\": [\"QA\"], \"state\": \"waiting\", \"requestedBy\": \"Sam\", \"canDecide\": true, \"changes\": [\"Review: Who signs: Rachel → QA\"] }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_decide_change",
+        "slug": "mcp-talonic-process-decide-change"
+      },
+      {
+        "label": "talonic_process_publish",
+        "slug": "mcp-talonic-process-publish"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does an approval survive an edit?",
+        "answer": "No. It counts for exactly the content that was waiting; an edit afterwards has to be asked for and approved again."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-decide-change",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_decide_change",
+    "seoTitle": "talonic_process_decide_change — Approve a Process Change",
+    "description": "MCP tool that approves or turns down the change to a Talonic process that waits for approval. Only an approver may answer, never the person who asked for it.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Approve or turn down the change to a process that is waiting for approval, as the user. Only one of the process's approvers may answer, and never the person who asked for the change. Call talonic_process_publish_approval first, show the user `changes` and who asked, and call this only after the user said which. A rejection needs the user's reason. The answer counts for exactly the waiting content: an edit afterwards needs a new approval. Approving does not publish; talonic_process_publish does."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Changes workspace data and can't be undone.** Call it only when the user asked."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          },
+          {
+            "name": "decision",
+            "type": "\"approved\" | \"rejected\"",
+            "required": true,
+            "description": "The user's decision"
+          },
+          {
+            "name": "reason",
+            "type": "string",
+            "required": false,
+            "description": "Why; required when the decision is rejected"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_decide_change({ \"process_id\": \"1111…\", \"decision\": \"approved\" })\n{ \"required\": true, \"state\": \"approved\", \"decidedBy\": \"Quinn\" }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_publish_approval",
+        "slug": "mcp-talonic-process-publish-approval"
+      },
+      {
+        "label": "talonic_process_publish",
+        "slug": "mcp-talonic-process-publish"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does approving publish the change?",
+        "answer": "No. It lets the change go live; talonic_process_publish then makes it the live version."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-hand-in-places",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_hand_in_places",
+    "seoTitle": "talonic_process_hand_in_places — Where to Hand In Files",
+    "description": "MCP tool that lists the Talonic processes the user hands documents in to, what each asks with a document, and what the user handed in lately with its state.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Where the user hands documents in: the live processes whose start names them, each with what it asks with a document (`fields`, keyed q1, q2, …) and what the user handed in lately with its state (reading, started, failed). Handing a file in happens on the Hand in page of the app; this tool only lists the places."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_hand_in_places({})\n{ \"data\": [{ \"process\": \"Batch record release\", \"title\": \"Batch record\", \"fields\": [{ \"key\": \"q1\", \"label\": \"Purpose\", \"kind\": \"choice\", \"choices\": [\"PPQ\", \"Commercial\"] }], \"recent\": [] }] }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_waiting_for_me",
+        "slug": "mcp-talonic-process-waiting-for-me"
+      },
+      {
+        "label": "talonic_process_list",
+        "slug": "mcp-talonic-process-list"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Can this tool hand a file in?",
+        "answer": "No. Files are handed in on the Hand in page of the app; the tool lists the places and what each asks."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-copy",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_copy",
+    "seoTitle": "talonic_process_copy — Copy a Talonic Process as a Draft",
+    "description": "MCP tool that copies a Talonic process as a new draft with the same steps, rules, people and approvers, for the same process at another site, team or type.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Copy a process as a new DRAFT in the same workspace, with the same steps, rules, people, destinations and approvers. Nothing runs until the copy is published. Use it for the same process at another site, team or document type, then change the copy with talonic_process_change."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "description": "What the copy is called"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_copy({ \"process_id\": \"1111…\", \"name\": \"Batch record release, Dunboyne\" })\n{ \"id\": \"3333…\", \"name\": \"Batch record release, Dunboyne\", \"steps\": 12, \"stillOpen\": [] }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_change",
+        "slug": "mcp-talonic-process-change"
+      },
+      {
+        "label": "talonic_process_publish",
+        "slug": "mcp-talonic-process-publish"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does the copy run?",
+        "answer": "No. It is a draft until it is published. Runs, versions and the address of the original are not copied."
       }
     ],
     "mentions": [

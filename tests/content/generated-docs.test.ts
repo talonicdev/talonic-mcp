@@ -39,7 +39,7 @@ describe("the tool reference covers exactly the public tools", () => {
   it("has the public groups, the process tools and the customer-facing probe-gated groups", () => {
     const groups = new Set(TOOL_REGISTRY.map((t) => t.group))
     expect([...groups].sort()).toEqual([...REFERENCE_GROUPS].sort())
-    expect(TOOL_REGISTRY.filter((t) => t.group === "processes")).toHaveLength(37)
+    expect(TOOL_REGISTRY.filter((t) => t.group === "processes")).toHaveLength(41)
     for (const internal of ["growth", "admin_agent_tasks"]) expect(groups.has(internal)).toBe(false)
   })
 
