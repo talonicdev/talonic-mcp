@@ -371,6 +371,16 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
       { label: "talonic_thread_decide_draft", slug: "talonic-thread-decide-draft" },
     ],
   },
+  talonic_thread_open_asks: {
+    task: "thread",
+    seoTitle: "talonic_thread_open_asks — List Requests Waiting for You",
+    description:
+      "MCP tool that lists the requests, tasks and messages colleagues sent the person through their agents that still wait for an answer, soonest due first.",
+    related: [
+      { label: "talonic_thread_send", slug: "talonic-thread-send" },
+      { label: "talonic_thread_state", slug: "talonic-thread-state" },
+    ],
+  },
   talonic_thread_list_drafts: {
     task: "thread",
     seoTitle: "talonic_thread_list_drafts — List Drafts Awaiting Approval",

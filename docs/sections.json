@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**244 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**245 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -6226,6 +6226,7 @@
           "[`talonic_thread_send`](/docs/mcp/tools/thread-send): Send one message to the person's thread, as them, and wait up to `wait_seconds` for the answer.",
           "[`talonic_thread_send_files`](/docs/mcp/tools/thread-send-files): Hand the person's thread up to five files with an optional message.",
           "[`talonic_thread_decide_approval`](/docs/mcp/tools/thread-decide-approval): Approve or decline an action the thread is holding for the person (an approval card without a draft).",
+          "[`talonic_thread_open_asks`](/docs/mcp/tools/thread-open-asks): List what colleagues sent the person through their agents that still waits for them: requests, tasks and messages from the last 30 days, soonest due first.",
           "[`talonic_thread_list_drafts`](/docs/mcp/tools/thread-list-drafts): List the drafts the thread prepared and is waiting for the person to approve: an email, a start of one of their processes, or sharing one of their documents.",
           "[`talonic_thread_decide_draft`](/docs/mcp/tools/thread-decide-draft): Approve or decline one prepared draft, naming the version the person saw.",
           "[`talonic_thread_list_sheets`](/docs/mcp/tools/thread-list-sheets): List the person's screens: tasks over a set of records (contracts to renew, invoices to check) the thread opened for them.",
@@ -33415,6 +33416,108 @@
       {
         "label": "talonic_thread_decide_draft",
         "slug": "mcp-talonic-thread-decide-draft"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-open-asks",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_open_asks",
+    "seoTitle": "talonic_thread_open_asks — List Requests Waiting for You",
+    "description": "MCP tool that lists the requests, tasks and messages colleagues sent the person through their agents that still wait for an answer, soonest due first.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "List what colleagues sent the person through their agents that still waits for them: requests, tasks and messages from the last 30 days, soonest due first. Read straight from the workspace, no agent turn and no credits."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the person asks what to work on, what is open for them, or what colleagues are waiting for.",
+          "**Not for:** answering a request (send the answer with talonic_thread_send); drafts waiting for approval (talonic_thread_list_drafts).",
+          "**Arguments:** optional `limit` (1-100, default 50).",
+          "**Returns:** { asks[] { id, kind message|task|request, from, text, answer_shape, choices[], due, sent_at, still_open[] } }. still_open: steps that tick off by themselves once done."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "limit",
+            "type": "integer",
+            "required": false,
+            "description": "Most requests to return (1-100, default 50). Range: 1 to 100."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_send",
+        "slug": "mcp-talonic-thread-send"
+      },
+      {
+        "label": "talonic_thread_state",
+        "slug": "mcp-talonic-thread-state"
       }
     ],
     "faq": [],

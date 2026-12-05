@@ -6723,6 +6723,26 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_thread_open_asks",
+    "group": "thread",
+    "title": "List requests waiting for you",
+    "description": "List what colleagues sent the person through their agents that still waits for them: requests, tasks and messages from the last 30 days, soonest due first. Read straight from the workspace, no agent turn and no credits.\nUSE WHEN: the person asks what to work on, what is open for them, or what colleagues are waiting for.\nNOT FOR: answering a request (send the answer with talonic_thread_send); drafts waiting for approval (talonic_thread_list_drafts).\n\nARGS: optional `limit` (1-100, default 50).\nRETURNS: { asks[] { id, kind message|task|request, from, text, answer_shape, choices[], due, sent_at, still_open[] } }. still_open: steps that tick off by themselves once done.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "limit",
+        "type": "integer",
+        "required": false,
+        "description": "Most requests to return (1-100, default 50).",
+        "minimum": 1,
+        "maximum": 100
+      }
+    ]
+  },
+  {
     "name": "talonic_thread_list_drafts",
     "group": "thread",
     "title": "List prepared drafts",

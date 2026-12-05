@@ -273,6 +273,35 @@ export function handleDecideApproval(
   )
 }
 
+const OPEN_ASKS_DESCRIPTION = [
+  "List what colleagues sent the person through their agents that still waits for them: requests, tasks and messages from the last 30 days, soonest due first. Read straight from the workspace, no agent turn and no credits.",
+  "USE WHEN: the person asks what to work on, what is open for them, or what colleagues are waiting for.",
+  "NOT FOR: answering a request (send the answer with talonic_thread_send); drafts waiting for approval (talonic_thread_list_drafts).",
+  "",
+  "ARGS: optional `limit` (1-100, default 50).",
+  "RETURNS: { asks[] { id, kind message|task|request, from, text, answer_shape, choices[], due, sent_at, still_open[] } }. still_open: steps that tick off by themselves once done.",
+].join("\n")
+
+const openAsksInputSchema = {
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe("Most requests to return (1-100, default 50)."),
+}
+
+/** @internal */
+export function handleOpenAsks(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { limit?: number } = {},
+): Promise<ToolResult> {
+  const q = args.limit ? `?limit=${args.limit}` : ""
+  return runTool(() => apiJson(getToken, baseUrl, "GET", `/v1/thread/asks${q}`))
+}
+
 const DRAFTS_DESCRIPTION = [
   "List the drafts the thread prepared and is waiting for the person to approve: an email, a start of one of their processes, or sharing one of their documents. Each names what a decision must quote back.",
   "USE WHEN: before talonic_thread_decide_draft, to show the person exactly what would happen.",
@@ -539,6 +568,14 @@ export function registerThreadTools(
       approvalInputSchema,
       write(false, false, true),
       (a) => handleDecideApproval(getToken, baseUrl, a),
+    ],
+    [
+      "talonic_thread_open_asks",
+      "List requests waiting for you",
+      OPEN_ASKS_DESCRIPTION,
+      openAsksInputSchema,
+      readOnly,
+      (a) => handleOpenAsks(getToken, baseUrl, a),
     ],
     [
       "talonic_thread_list_drafts",
