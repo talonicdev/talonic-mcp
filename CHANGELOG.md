@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.110] - 2026-12-05
+
 ### Changed
 
 - **The hosted connector reaches the personal agent.** It now also requests `thread:read` and `thread:write`, so an OAuth session passes the thread probe and lists the `talonic_thread_*` tools. The platform caps both by the signed-in person's live permissions. Connections made before this release keep their old grant until they reconnect.
