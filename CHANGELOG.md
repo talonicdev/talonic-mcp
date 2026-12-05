@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **A connection made before the personal agent now says so.** An OAuth grant without `thread:read` used to list no thread tools and no reason. It now lists `talonic_thread_reconnect`, whose description tells the person to reconnect Talonic once. Calling it (or any `talonic_thread_*` tool) on such a grant answers HTTP 403 with `WWW-Authenticate: Bearer error="insufficient_scope"` naming the connector's full scope set, so a client that supports step-up authorization re-consents by itself.
+
 ## [0.1.111] - 2026-12-05
 
 ### Added

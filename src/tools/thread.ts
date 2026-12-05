@@ -513,6 +513,71 @@ export async function probeThreadAccess(token: string, baseUrl?: string): Promis
   }
 }
 
+/** The one tool a connector without the thread scopes lists in their place. */
+export const THREAD_RECONNECT_TOOL = "talonic_thread_reconnect"
+
+/** The scope every thread route needs at least. */
+export const THREAD_READ_SCOPE = "thread:read"
+
+/** What the person has to do, in their terms. Shown in the tool description too, so a client that cannot re-consent still tells them. */
+export const THREAD_RECONNECT_TEXT =
+  "This Talonic connection was made before the personal agent was part of it, so it cannot reach the agent yet. " +
+  "Reconnect Talonic once: in Claude, open Settings > Connectors, remove Talonic and add it again (in Claude Code: /mcp, Talonic, re-authenticate), " +
+  "then accept the Talonic consent screen. Your agent then acts with exactly your own Talonic permissions."
+
+/**
+ * True for an OAuth access token whose scopes visibly lack `thread:read`: a
+ * grant made before the hosted connector requested the thread scopes. API
+ * keys and tokens whose scopes cannot be read count as not lacking (the
+ * platform decides), so they never see the reconnect tool by mistake.
+ *
+ * @internal Exported for the hosted entrypoint and tests.
+ */
+export function tokenLacksThreadScopes(token: string): boolean {
+  if (token.startsWith("tlnc_")) return false
+  const parts = token.split(".")
+  if (parts.length !== 3) return false
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1] ?? "", "base64url").toString("utf8")) as {
+      scopes?: unknown
+    }
+    return Array.isArray(payload.scopes) && !payload.scopes.includes(THREAD_READ_SCOPE)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Register `talonic_thread_reconnect` in place of the thread tools for a
+ * connection whose grant predates them. The hosted entrypoint answers a call
+ * to it with an `insufficient_scope` challenge, so a client that supports
+ * step-up re-consents by itself; the handler below is what any other client
+ * (and a test) gets.
+ */
+export function registerThreadReconnectTool(server: McpServer): void {
+  server.registerTool(
+    THREAD_RECONNECT_TOOL,
+    {
+      title: "Connect your Talonic agent",
+      description: [
+        "The person's Talonic personal agent (their thread, requests colleagues sent them, drafts waiting for approval) is not reachable over this connection yet. " +
+          THREAD_RECONNECT_TEXT,
+        "USE WHEN: the person asks for their Talonic agent, their thread, what to work on, or open requests from colleagues.",
+        "ARGS: none.",
+        "RETURNS: what the person has to do; tell them in one or two sentences.",
+      ].join("\n"),
+      inputSchema: {},
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async () => ({ content: [{ type: "text" as const, text: THREAD_RECONNECT_TEXT }] }),
+  )
+}
+
 /** Register the `talonic_thread_*` tools. */
 export function registerThreadTools(
   server: McpServer,

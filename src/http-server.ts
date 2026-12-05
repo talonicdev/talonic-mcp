@@ -43,6 +43,7 @@ import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer } from "./server-factory.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
+import { THREAD_RECONNECT_TEXT, tokenLacksThreadScopes } from "./tools/thread.js"
 import { probeAccessState, type ProbeAnswer } from "./tools/_http.js"
 import { APP_WORKFLOW_GROUPS, probeAppWorkflowGroup } from "./tools/app-workflows.js"
 import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
@@ -468,6 +469,25 @@ function extractBearerToken(req: {
  * try first for a resource with a path component) whose `resource` is the
  * exact `/mcp` URL; the root endpoint points at the root document.
  */
+/**
+ * WWW-Authenticate value for a step-up challenge (RFC 6750 §3.1, MCP
+ * authorization "scope challenge"): the token is valid but its grant lacks
+ * a scope this call needs. `scope` names the full set the connector requests,
+ * since a new consent replaces the old grant rather than adding to it.
+ */
+export function insufficientScopeChallenge(path: string): string {
+  const suffix = isMcpPath(path) ? "/mcp" : ""
+  return `Bearer error="insufficient_scope", scope="${SCOPES_SUPPORTED.join(" ")}", resource_metadata="${RESOURCE_URL}/.well-known/oauth-protected-resource${suffix}", error_description="The personal agent needs the thread scopes; reconnect to grant them."`
+}
+
+/** The JSON-RPC id of a single `tools/call` for a `talonic_thread_*` tool, or undefined when the body is anything else. */
+function threadToolCallId(parsed: unknown): { id: unknown } | undefined {
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return undefined
+  const msg = parsed as { method?: unknown; params?: { name?: unknown }; id?: unknown }
+  if (msg.method !== "tools/call" || typeof msg.params?.name !== "string") return undefined
+  return msg.params.name.startsWith("talonic_thread_") ? { id: msg.id ?? null } : undefined
+}
+
 function wwwAuthenticate(path: string): string {
   const suffix = isMcpPath(path) ? "/mcp" : ""
   return `Bearer error="invalid_token", resource_metadata="${RESOURCE_URL}/.well-known/oauth-protected-resource${suffix}"`
@@ -930,6 +950,25 @@ export function createRequestHandler(
       (options.myDataAccess ?? myDataAccessCached)(token),
       (options.appWorkflowGroups ?? appWorkflowGroupsCached)(token),
     ])
+    // A grant made before the connector requested the thread scopes: list the
+    // reconnect tool instead of nothing, and answer a thread tool call with a
+    // step-up challenge so a client that supports it re-consents by itself.
+    const threadNeedsConsent = !includeThreadTools && tokenLacksThreadScopes(token)
+    const threadCall = threadNeedsConsent ? threadToolCallId(parsed) : undefined
+    if (threadCall) {
+      res.writeHead(403, {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": insufficientScopeChallenge(path),
+      })
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: threadCall.id,
+          error: { code: -32001, message: THREAD_RECONNECT_TEXT },
+        }),
+      )
+      return
+    }
     // An externally driven mining round is claimed, heartbeated and closed
     // through the decision-task tools, so an autonomous app lists them too.
     const includeDecisionTaskTools = externalAppsInUse || includeMiningDriverTools
@@ -964,6 +1003,7 @@ export function createRequestHandler(
       includeRecordsAdminTools,
       includeWorkspaceTools,
       includeThreadTools,
+      includeThreadReconnect: threadNeedsConsent,
       includeAgentTurnTools,
       includeMyDataTools,
       appWorkflowGroups,
