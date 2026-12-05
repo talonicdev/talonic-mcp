@@ -32,7 +32,7 @@ import {
   registerTeamAdminTools,
   registerWorkspaceTools,
 } from "./tools/governance.js"
-import { registerThreadTools } from "./tools/thread.js"
+import { registerThreadReconnectTool, registerThreadTools } from "./tools/thread.js"
 import { registerAgentTurnTools } from "./tools/agent-turns.js"
 import { registerMyDataTools } from "./tools/my-data.js"
 import { registerSubmissionsTools } from "./tools/submissions.js"
@@ -246,6 +246,12 @@ export interface CreateServerOptions {
    * every call as that person.
    */
   includeThreadTools?: boolean
+  /**
+   * List `talonic_thread_reconnect` instead of the thread tools: the hosted
+   * entrypoint sets it for an OAuth grant made before the thread scopes were
+   * requested. Ignored when the thread tools are listed.
+   */
+  includeThreadReconnect?: boolean
   includeAgentTurnTools?: boolean
   includeMyDataTools?: boolean
 
@@ -670,6 +676,9 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeSchemaReviewTools) {
     registerSchemaReviewTools(server, rawToken, baseUrl)
+  }
+  if (!options.includeThreadTools && options.includeThreadReconnect) {
+    registerThreadReconnectTool(server)
   }
   if (options.includeThreadTools) {
     registerThreadTools(server, rawToken, baseUrl)

@@ -539,3 +539,75 @@ describe("HTTP server routing", () => {
     expect(res.headers.get("www-authenticate")).toMatch(/^Bearer /)
   })
 })
+
+describe("personal agent on a grant without the thread scopes", () => {
+  const jwt = (scopes: string[]) =>
+    `h.${Buffer.from(JSON.stringify({ scopes })).toString("base64url")}.s`
+  const OLD = jwt(["documents:read", "extract:write"])
+  const NEW = jwt(["documents:read", "thread:read", "thread:write"])
+  const post = (h: HarnessServer, token: string, body: unknown) =>
+    fetch(`${h.baseUrl}/mcp`, {
+      method: "POST",
+      headers: { ...MCP_HEADERS, Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    })
+  let h: HarnessServer
+  afterEach(async () => {
+    await stopHarness(h)
+  })
+
+  it("lists talonic_thread_reconnect instead of nothing", async () => {
+    h = await startHarness({ threadAccess: async () => false })
+    const text = await (
+      await post(h, OLD, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+    ).text()
+    expect(text).toContain("talonic_thread_reconnect")
+    expect(text).toContain("Settings > Connectors")
+    expect(text).not.toContain("talonic_thread_send")
+  })
+
+  it("answers a thread tool call with an insufficient_scope step-up challenge", async () => {
+    h = await startHarness({ threadAccess: async () => false })
+    const res = await post(h, OLD, {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "talonic_thread_reconnect", arguments: {} },
+    })
+    expect(res.status).toBe(403)
+    const challenge = res.headers.get("www-authenticate") ?? ""
+    expect(challenge).toContain('error="insufficient_scope"')
+    expect(challenge).toMatch(/scope="[^"]*thread:read thread:write/)
+    expect(challenge).toContain("/.well-known/oauth-protected-resource/mcp")
+    const body = (await res.json()) as { id: number; error: { message: string } }
+    expect(body.id).toBe(7)
+    expect(body.error.message).toContain("Reconnect Talonic")
+  })
+
+  it("leaves other tool calls on an old grant alone", async () => {
+    h = await startHarness({ threadAccess: async () => false })
+    const res = await post(h, OLD, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })
+    expect(res.status).toBe(200)
+  })
+
+  it("shows no reconnect tool when the grant has the scopes, or for an API key", async () => {
+    h = await startHarness({ threadAccess: async () => false })
+    const withScopes = await (
+      await post(h, NEW, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+    ).text()
+    expect(withScopes).not.toContain("talonic_thread_reconnect")
+    const key = await (
+      await post(h, "tlnc_test", { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+    ).text()
+    expect(key).not.toContain("talonic_thread_reconnect")
+  })
+
+  it("lists the real thread tools, not the reconnect tool, when the probe passes", async () => {
+    h = await startHarness({ threadAccess: async () => true })
+    const text = await (
+      await post(h, NEW, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+    ).text()
+    expect(text).toContain("talonic_thread_send")
+    expect(text).not.toContain("talonic_thread_reconnect")
+  })
+})
