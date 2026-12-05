@@ -6,6 +6,7 @@ import {
   handleDecideSheet,
   handleEvents,
   handleListDrafts,
+  handleOpenAsks,
   handleSend,
   handleSendFiles,
   handleState,
@@ -174,6 +175,15 @@ describe("thread tool handlers", () => {
     const call3 = stub({ drafts: [] })
     await handleListDrafts(token, undefined)
     expect(call3().url).toBe("https://api.talonic.com/v1/thread/drafts")
+  })
+
+  it("open asks reads the inbox route, with an optional limit", async () => {
+    const call = stub({ asks: [] })
+    await handleOpenAsks(token, undefined, {})
+    expect(call()).toMatchObject({ url: "https://api.talonic.com/v1/thread/asks" })
+    const call2 = stub({ asks: [] })
+    await handleOpenAsks(token, undefined, { limit: 5 })
+    expect(call2().url).toBe("https://api.talonic.com/v1/thread/asks?limit=5")
   })
 
   it("sheet decisions carry the version and may take a decision back", async () => {
