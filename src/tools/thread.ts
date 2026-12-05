@@ -283,7 +283,13 @@ const OPEN_ASKS_DESCRIPTION = [
 ].join("\n")
 
 const openAsksInputSchema = {
-  limit: z.number().int().min(1).max(100).optional().describe("Most requests to return (1-100, default 50)."),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe("Most requests to return (1-100, default 50)."),
 }
 
 /** @internal */
