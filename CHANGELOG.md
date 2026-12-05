@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.111] - 2026-12-05
+
 ### Added
 
 - **`talonic_thread_open_asks`**: lists what colleagues sent the person through their agents that still waits for them (requests, tasks, messages), soonest due first, over the platform's new `GET /v1/thread/asks`. Read without an agent turn, so "what should I work on" answers at once.
