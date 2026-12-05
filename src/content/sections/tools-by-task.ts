@@ -90,7 +90,7 @@ export const TASKS: { task: ToolTask; id: string; title: string; intro: string }
     id: "thread",
     title: "Your thread, the agent and My Data",
     intro:
-      "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you.",
+      "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you. A connector session needs the thread:read and thread:write scopes, capped by your own permissions; a connector added before they were requested lists none of the thread tools until it reconnects.",
   },
   {
     task: "apps",
