@@ -390,6 +390,15 @@ export const PRODUCTS_SCOPES = [
   "reviews:write",
 ] as const
 
+/**
+ * The personal agent's scopes (`/v1/thread`). Without them an OAuth session's
+ * thread probe answers 403 and the `talonic_thread_*` tools are never listed,
+ * so a connector user could not reach their own agent. The platform caps them
+ * by the person's live permissions (`thread:write` needs `edit`), so the agent
+ * acts with exactly the signed-in user's rights.
+ */
+export const THREAD_SCOPES = ["thread:read", "thread:write"] as const
+
 /** @internal Exported for tests. The scopes the hosted connector requests. */
 export const SCOPES_SUPPORTED: readonly string[] = [
   ...new Set([
@@ -404,6 +413,7 @@ export const SCOPES_SUPPORTED: readonly string[] = [
     "documents:write",
     ...OPERATIONS_SCOPES,
     ...PRODUCTS_SCOPES,
+    ...THREAD_SCOPES,
   ]),
 ]
 

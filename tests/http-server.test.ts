@@ -211,6 +211,8 @@ describe("HTTP server routing", () => {
       "records:read",
       "records:write",
       "reviews:read",
+      "thread:read",
+      "thread:write",
     ])
   })
 
