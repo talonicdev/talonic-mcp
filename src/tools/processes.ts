@@ -150,6 +150,12 @@ const TRY_DESCRIPTION =
 const FORM_PREVIEW_DESCRIPTION =
   "How a form step of the draft looks to the person filling it in: title, intro, button and fields with their kinds and choices."
 
+const WRITE_SCREENS_DESCRIPTION =
+  "Have the screen written that a person works on at a sign-off or form step of the draft. Without `step_id`: every such step that has no screen yet, or whose screen no longer fits the step, gets the best screen for it. With `step_id`: that step's screen is written, or changed when `request` says how (in plain words; leave it out for the best screen). Answers at once with the jobs started; each screen takes a few minutes, is put into the draft, and goes live with the next talonic_process_publish. Follow a job with talonic_process_screen_status."
+
+const SCREEN_STATUS_DESCRIPTION =
+  "Where the writing of a step's screen stands, by the `job` from talonic_process_write_screens: `writing`, `ready` (the screen is in the draft) or `failed` (with why). Ask again after about a minute while it is `writing`."
+
 const EXAMPLES_DESCRIPTION =
   "Examples are items kept from runs that a draft is checked against with talonic_process_evaluate. Without `keep` or `remove` this lists them. `keep: { run_id, item_key, note? }` keeps an item of a run (the way it went and what it ended with; replaces an earlier example of the same item). `remove: example_id` removes one."
 
@@ -754,6 +760,57 @@ export function registerProcessesTools(
             baseUrl,
             "GET",
             `${BASE}/${pid(a)}/form-preview/${encodeURIComponent(a.step_id)}`,
+          ),
+        ),
+    ],
+    [
+      "talonic_process_write_screens",
+      "Write the screens people work on",
+      WRITE_SCREENS_DESCRIPTION,
+      {
+        process_id: zUuid(),
+        step_id: z
+          .string()
+          .min(1)
+          .max(80)
+          .optional()
+          .describe("One sign-off or form step; leave out for every step that needs a screen"),
+        request: z
+          .string()
+          .min(1)
+          .max(2000)
+          .optional()
+          .describe(
+            "What that step's screen should be or how it should change, in plain words; only with step_id",
+          ),
+      },
+      write,
+      (a) =>
+        runTool(() =>
+          a.step_id
+            ? apiJson(
+                getToken,
+                baseUrl,
+                "POST",
+                `${BASE}/${pid(a)}/steps/${encodeURIComponent(a.step_id)}/screen`,
+                { body: a.request ? { request: a.request } : {} },
+              )
+            : apiJson(getToken, baseUrl, "POST", `${BASE}/${pid(a)}/screens`, { body: {} }),
+        ),
+    ],
+    [
+      "talonic_process_screen_status",
+      "Where a screen being written stands",
+      SCREEN_STATUS_DESCRIPTION,
+      { process_id: zUuid(), job: zUuid() },
+      readOnly,
+      (a) =>
+        runTool(() =>
+          apiJson(
+            getToken,
+            baseUrl,
+            "GET",
+            `${BASE}/${pid(a)}/screen-jobs/${encodeURIComponent(a.job)}`,
           ),
         ),
     ],

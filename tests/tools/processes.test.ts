@@ -78,6 +78,8 @@ describe("talonic_process_* tools", () => {
         "talonic_process_extract_pipeline",
         "talonic_process_try",
         "talonic_process_form_preview",
+        "talonic_process_write_screens",
+        "talonic_process_screen_status",
         "talonic_process_examples",
         "talonic_process_evaluate",
         "talonic_process_scripts",
@@ -125,6 +127,29 @@ describe("talonic_process_* tools", () => {
       method: "POST",
       body: { items: ["a"], decision: "Pay" },
     })
+  })
+
+  it("has every screen written, one step's screen on request, and follows a job", async () => {
+    const JOB = "44444444-4444-4444-8444-444444444444"
+    let call = stub({ jobs: [{ stepId: "s_1", job: JOB }] })
+    await tools().talonic_process_write_screens.handler({ process_id: PROC })
+    expect(call()).toMatchObject({ url: `${API}/${PROC}/screens`, method: "POST", body: {} })
+    call = stub({ job: JOB })
+    await tools().talonic_process_write_screens.handler({
+      process_id: PROC,
+      step_id: "s_1",
+      request: "Lead with the total",
+    })
+    expect(call()).toMatchObject({
+      url: `${API}/${PROC}/steps/s_1/screen`,
+      method: "POST",
+      body: { request: "Lead with the total" },
+    })
+    call = stub({ state: "ready" })
+    await tools().talonic_process_screen_status.handler({ process_id: PROC, job: JOB })
+    expect(call()).toMatchObject({ url: `${API}/${PROC}/screen-jobs/${JOB}`, method: "GET" })
+    expect(tools().talonic_process_write_screens.annotations.readOnlyHint).toBe(false)
+    expect(tools().talonic_process_screen_status.annotations.readOnlyHint).toBe(true)
   })
 
   it("reads status and items of a run together, and filters runs", async () => {

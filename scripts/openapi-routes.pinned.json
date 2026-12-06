@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-03T08:44:21.659Z",
+  "fetched_at": "2026-12-06T10:23:19.829Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -3326,6 +3326,67 @@
         "id"
       ]
     },
+    "/v1/processes/{id}/measure": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/measurements": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/measurements/{measurementId}": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id",
+        "measurementId"
+      ]
+    },
+    "/v1/processes/{id}/branches/from-rules": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/rule-branches": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/steps/{stepId}/search/item-terms": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/tables": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/processes/tables/share": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/processes/{id}/address": {
       "methods": [
         "GET",
@@ -3407,6 +3468,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/contracts/answer-sheet": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/contracts/upcoming": {
       "methods": [
         "GET"
@@ -3447,6 +3514,13 @@
     },
     "/v1/contracts/import/all": {
       "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/contracts/setup": {
+      "methods": [
+        "GET",
         "POST"
       ],
       "uuid_params": []
@@ -4751,6 +4825,13 @@
       ],
       "uuid_params": []
     },
+    "/v1/contracts/settings/own-entities": {
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/portfolio": {
       "methods": [
         "GET"
@@ -5798,6 +5879,31 @@
       ],
       "uuid_params": [
         "id"
+      ]
+    },
+    "/v1/processes/{id}/screens": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/steps/{stepId}/screen": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/processes/{id}/screen-jobs/{job}": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id",
+        "job"
       ]
     },
     "/v1/processes/{id}/examples": {
@@ -7758,6 +7864,12 @@
         "approvalId"
       ]
     },
+    "/v1/thread/asks": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/thread/sheets": {
       "methods": [
         "GET"
@@ -8048,6 +8160,14 @@
       ]
     },
     "/v1/governance/access-requests/{id}/stop": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/governance/access-requests/{id}/withdraw": {
       "methods": [
         "POST"
       ],
