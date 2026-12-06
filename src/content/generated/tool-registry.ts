@@ -2024,6 +2024,57 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_process_write_screens",
+    "group": "processes",
+    "title": "Write the screens people work on",
+    "description": "Have the screen written that a person works on at a sign-off or form step of the draft. Without `step_id`: every such step that has no screen yet, or whose screen no longer fits the step, gets the best screen for it. With `step_id`: that step's screen is written, or changed when `request` says how (in plain words; leave it out for the best screen). Answers at once with the jobs started; each screen takes a few minutes, is put into the draft, and goes live with the next talonic_process_publish. Follow a job with talonic_process_screen_status.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "step_id",
+        "type": "string",
+        "required": false,
+        "description": "One sign-off or form step; leave out for every step that needs a screen"
+      },
+      {
+        "name": "request",
+        "type": "string",
+        "required": false,
+        "description": "What that step's screen should be or how it should change, in plain words; only with step_id"
+      }
+    ]
+  },
+  {
+    "name": "talonic_process_screen_status",
+    "group": "processes",
+    "title": "Where a screen being written stands",
+    "description": "Where the writing of a step's screen stands, by the `job` from talonic_process_write_screens: `writing`, `ready` (the screen is in the draft) or `failed` (with why). Ask again after about a minute while it is `writing`.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "job",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "name": "talonic_process_examples",
     "group": "processes",
     "title": "Examples a draft is checked against",

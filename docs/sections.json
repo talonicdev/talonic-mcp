@@ -49,7 +49,7 @@
         "type": "list",
         "items": [
           "**40 tools** are listed in every session.",
-          "**41 process tools** are listed when your role can see processes in the workspace.",
+          "**43 process tools** are listed when your role can see processes in the workspace.",
           "**245 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
@@ -6175,6 +6175,8 @@
           "[`talonic_process_extract_pipeline`](/docs/mcp/tools/process-extract-pipeline): Move the draft's document steps (reading, checking, reviewing documents) and its fields into a new reusable pipeline that other processes can use too; one pipeline step takes their place in the draft.",
           "[`talonic_process_try`](/docs/mcp/tools/process-try): Walk the draft with made-up values (by field id, from talonic_process_get) and sign-off choices (by step id): the steps an item would take and where it stops.",
           "[`talonic_process_form_preview`](/docs/mcp/tools/process-form-preview): How a form step of the draft looks to the person filling it in: title, intro, button and fields with their kinds and choices.",
+          "[`talonic_process_write_screens`](/docs/mcp/tools/process-write-screens): Have the screen written that a person works on at a sign-off or form step of the draft.",
+          "[`talonic_process_screen_status`](/docs/mcp/tools/process-screen-status): Where the writing of a step's screen stands, by the `job` from talonic_process_write_screens: `writing`, `ready` (the screen is in the draft) or `failed` (with why).",
           "[`talonic_process_examples`](/docs/mcp/tools/process-examples): Examples are items kept from runs that a draft is checked against with talonic_process_evaluate.",
           "[`talonic_process_evaluate`](/docs/mcp/tools/process-evaluate): Check the draft against every kept example: how many still go the same way, and for each that would now go another way, where the ways part.",
           "[`talonic_process_scripts`](/docs/mcp/tools/process-scripts): Per script step of the draft, the latest test (by the script's `hash`, passed or not, with results) and approval.",
@@ -14894,6 +14896,215 @@
       {
         "question": "Can I fill the form in from here?",
         "answer": "No. The preview only shows it."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-write-screens",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_write_screens",
+    "seoTitle": "talonic_process_write_screens — Write Step Screens",
+    "description": "MCP tool that has the screen written a person works on at a sign-off or form step of a Talonic process: for every step, or one from a request in plain words.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Have the screen written that a person works on at a sign-off or form step of the draft. Without `step_id`: every such step that has no screen yet, or whose screen no longer fits the step, gets the best screen for it. With `step_id`: that step's screen is written, or changed when `request` says how (in plain words; leave it out for the best screen). Answers at once with the jobs started; each screen takes a few minutes, is put into the draft, and goes live with the next talonic_process_publish. Follow a job with talonic_process_screen_status."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          },
+          {
+            "name": "step_id",
+            "type": "string",
+            "required": false,
+            "description": "One sign-off or form step; leave out for every step that needs a screen"
+          },
+          {
+            "name": "request",
+            "type": "string",
+            "required": false,
+            "description": "What that step's screen should be or how it should change, in plain words; only with step_id"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_write_screens({ \"process_id\": \"1111…\" })\n{ \"jobs\": [{ \"stepId\": \"s_review\", \"job\": \"4444…\" }] }\n\n// talonic_process_write_screens({ \"process_id\": \"1111…\", \"step_id\": \"s_review\", \"request\": \"Show the totals side by side\" })\n{ \"job\": \"5555…\" }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_screen_status",
+        "slug": "mcp-talonic-process-screen-status"
+      },
+      {
+        "label": "talonic_process_publish",
+        "slug": "mcp-talonic-process-publish"
+      }
+    ],
+    "faq": [
+      {
+        "question": "When does the screen go live?",
+        "answer": "It is put into the draft. People see it after the next talonic_process_publish, like any other change to the process."
+      },
+      {
+        "question": "Can a written screen sign on its own?",
+        "answer": "No. The screen only asks the app to act; the app checks every request and the assigned people and the four-eyes rule still decide."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-screen-status",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_screen_status",
+    "seoTitle": "talonic_process_screen_status — Screen Writing Status",
+    "description": "MCP tool that says where the writing of a Talonic process step's screen stands: still writing, ready and already in the draft, or failed with the reason why.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Where the writing of a step's screen stands, by the `job` from talonic_process_write_screens: `writing`, `ready` (the screen is in the draft) or `failed` (with why). Ask again after about a minute while it is `writing`."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          },
+          {
+            "name": "job",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_screen_status({ \"process_id\": \"1111…\", \"job\": \"4444…\" })\n{ \"state\": \"ready\", \"job\": \"4444…\" }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_write_screens",
+        "slug": "mcp-talonic-process-write-screens"
+      }
+    ],
+    "faq": [
+      {
+        "question": "How long does a screen take?",
+        "answer": "A few minutes. Ask again after about a minute while the state is writing."
       }
     ],
     "mentions": [

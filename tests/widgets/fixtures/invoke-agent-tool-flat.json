@@ -1,1 +1,4 @@
-{ "tool": "workspace_overview", "result": { "schemas": 212, "documents": 5549, "pipelines": 5, "dataCells": 364775 } }
+{
+  "tool": "workspace_overview",
+  "result": { "schemas": 212, "documents": 5549, "pipelines": 5, "dataCells": 364775 }
+}

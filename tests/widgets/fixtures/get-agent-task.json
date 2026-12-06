@@ -14,7 +14,12 @@
   "submitted_at": null,
   "created_at": "2026-09-22T09:00:00.000Z",
   "updated_at": "2026-09-22T09:10:00.000Z",
-  "input_snapshot": { "vendor_name": "Musterfirma AG", "total_amount": 1299, "currency": "EUR", "line_items": [{ "sku": "A-1", "qty": 2 }] },
+  "input_snapshot": {
+    "vendor_name": "Musterfirma AG",
+    "total_amount": 1299,
+    "currency": "EUR",
+    "line_items": [{ "sku": "A-1", "qty": 2 }]
+  },
   "output_contract": [
     { "key": "approval_decision", "dataType": "string", "required": true },
     { "key": "approver_note", "dataType": "string", "required": false }

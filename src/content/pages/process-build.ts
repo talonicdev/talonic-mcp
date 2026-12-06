@@ -154,6 +154,68 @@ export const PROCESS_BUILD_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["process", "workflow", "Process Plane"],
   },
+  talonic_process_write_screens: {
+    task: "build",
+    seoTitle: "talonic_process_write_screens — Write Step Screens",
+    description:
+      "MCP tool that has the screen written a person works on at a sign-off or form step of a Talonic process: for every step, or one from a request in plain words.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_write_screens({ "process_id": "1111…" })\n{ "jobs": [{ "stepId": "s_review", "job": "4444…" }] }\n\n// talonic_process_write_screens({ "process_id": "1111…", "step_id": "s_review", "request": "Show the totals side by side" })\n{ "job": "5555…" }',
+      },
+    ],
+    faq: [
+      {
+        question: "When does the screen go live?",
+        answer:
+          "It is put into the draft. People see it after the next talonic_process_publish, like any other change to the process.",
+      },
+      {
+        question: "Can a written screen sign on its own?",
+        answer:
+          "No. The screen only asks the app to act; the app checks every request and the assigned people and the four-eyes rule still decide.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_screen_status",
+        slug: "talonic-process-screen-status",
+      },
+      {
+        label: "talonic_process_publish",
+        slug: "talonic-process-publish",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
+  talonic_process_screen_status: {
+    task: "build",
+    seoTitle: "talonic_process_screen_status — Screen Writing Status",
+    description:
+      "MCP tool that says where the writing of a Talonic process step's screen stands: still writing, ready and already in the draft, or failed with the reason why.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_screen_status({ "process_id": "1111…", "job": "4444…" })\n{ "state": "ready", "job": "4444…" }',
+      },
+    ],
+    faq: [
+      {
+        question: "How long does a screen take?",
+        answer: "A few minutes. Ask again after about a minute while the state is writing.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_write_screens",
+        slug: "talonic-process-write-screens",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
   talonic_process_form_preview: {
     task: "build",
     seoTitle: "talonic_process_form_preview — Preview a Process Form Step",

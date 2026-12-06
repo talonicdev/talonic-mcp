@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **`talonic_process_write_screens`** and **`talonic_process_screen_status`**: have the screen written that a person works on at a sign-off or form step of a process draft (every step that needs one, or one step from a request in plain words), and follow the writing. Over the platform's `POST /v1/processes/:id/screens`, `POST /v1/processes/:id/steps/:stepId/screen` and `GET /v1/processes/:id/screen-jobs/:job`.
+
 ## [0.1.112] - 2026-12-05
 
 ### Added
