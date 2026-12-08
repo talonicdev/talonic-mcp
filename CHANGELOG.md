@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.113] - 2026-12-08
+
 ### Added
 
 - **Claude Code asks you in your Talonic thread.** New tools `talonic_thread_permission` (behind Claude Code's permission hook), `talonic_thread_ask_me`, `talonic_thread_decision`, `talonic_thread_away`, `talonic_thread_decision_rules` and `talonic_thread_revoke_rule`. While the person is away from the terminal, permission requests and questions come to their thread as cards with buttons (web, Slack, Telegram); only their press decides. "Always allow" sets a standing rule, so they are asked less over time. A long wait writes a keep-alive into the call's own stream.
