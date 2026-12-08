@@ -1,0 +1,310 @@
+import { z } from "zod"
+import { jsonOk, toolError, zUuid, type ToolResult } from "./_shared.js"
+import { apiJson, runTool } from "./_http.js"
+
+/**
+ * Decisions the person's own Claude Code brings to them through their thread
+ * instead of the terminal: a permission for one tool call (from Claude Code's
+ * PermissionRequest hook) or a question with two to four answers. Only the
+ * person decides a card, by pressing an answer on the web, in Slack or in
+ * Telegram; nothing here can decide one.
+ */
+
+/** One platform call waits at most this long; longer waits are several calls. */
+const PLATFORM_WAIT_MAX = 55
+/** Longest a tool call waits in total: below Claude Code's 600-second hook limit. */
+export const DECISION_WAIT_MAX = 570
+const DEFAULT_PERMISSION_WAIT = 240
+const DEFAULT_QUESTION_WAIT = 120
+/** How often a waiting call writes a keep-alive, so no proxy on the way closes it. */
+const KEEP_ALIVE_MS = 25_000
+
+export interface DecisionView {
+  id: string | null
+  status: "pending" | "decided" | "expired" | "cancelled" | "ask_here"
+  decision?: "allow" | "deny"
+  choice?: string
+  decided_by?: "person" | "rule"
+  rule?: string
+  always?: string
+  shown?: string
+  choices?: string[]
+}
+
+/** Keeps a long call's stream alive; a client that ignores it loses nothing. */
+type KeepAlive = () => Promise<void>
+
+/** Waits on one request in platform-sized steps until it is decided or `seconds` are up. */
+async function waitFor(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  first: DecisionView,
+  seconds: number,
+  keepAlive?: KeepAlive,
+): Promise<DecisionView> {
+  let view = first
+  const until = Date.now() + seconds * 1000
+  let lastBeat = Date.now()
+  while (view.status === "pending" && view.id && Date.now() < until) {
+    const left = Math.ceil((until - Date.now()) / 1000)
+    const step = Math.min(PLATFORM_WAIT_MAX, Math.max(1, left), Math.ceil(KEEP_ALIVE_MS / 1000))
+    view = await apiJson<DecisionView>(
+      getToken,
+      baseUrl,
+      "GET",
+      `/v1/thread/decisions/${view.id}`,
+      {
+        params: { wait_seconds: step },
+      },
+    )
+    if (keepAlive && Date.now() - lastBeat >= KEEP_ALIVE_MS) {
+      lastBeat = Date.now()
+      await keepAlive().catch(() => undefined)
+    }
+  }
+  return view
+}
+
+const waitSeconds = (raw: unknown, fallback: number) =>
+  Math.min(Math.max(Number.isFinite(Number(raw)) ? Number(raw) : fallback, 0), DECISION_WAIT_MAX)
+
+/** The PermissionRequest hook output for one outcome; `{}` lets Claude Code ask in the terminal as usual. PURE. */
+export function hookOutput(view: DecisionView): Record<string, unknown> {
+  if (view.status === "decided" && view.decision === "allow") {
+    const why =
+      view.decided_by === "rule"
+        ? `Talonic: allowed by your standing rule (${view.rule}).`
+        : view.always
+          ? `Talonic: you allowed this in your thread, and ${view.always} from now on.`
+          : "Talonic: you allowed this in your thread."
+    return {
+      hookSpecificOutput: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } },
+      systemMessage: why,
+    }
+  }
+  if (view.status === "decided" && view.decision === "deny") {
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PermissionRequest",
+        decision: {
+          behavior: "deny",
+          message:
+            "The person denied this in their Talonic thread. Do not try it another way; continue without it or ask them what they want instead.",
+        },
+      },
+      systemMessage: "Talonic: you denied this in your thread.",
+    }
+  }
+  if (view.status === "pending" || view.status === "expired") {
+    return {
+      systemMessage:
+        "Talonic: no answer in your thread yet, so asking here. A yes you give in the thread later still counts when this comes up again.",
+    }
+  }
+  return {}
+}
+
+export const PERMISSION_DESCRIPTION = [
+  "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output.",
+  "USE WHEN: Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.",
+  "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
+  "",
+  "ARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
+  'RETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: "allow" | "deny" } } } once decided, otherwise {} so the terminal asks.',
+].join("\n")
+
+const hookText = z.string().max(8000).optional()
+export const permissionInputSchema = {
+  tool: z.string().min(1).max(200).describe("The tool Claude Code wants to use."),
+  command: hookText.describe("For Bash: the command line."),
+  file_path: hookText.describe("For file edits: the file."),
+  url: hookText.describe("For fetches: the address."),
+  description: hookText.describe("What the call is for, as Claude Code describes it."),
+  cwd: hookText.describe("The working directory."),
+  session: z.string().max(200).optional().describe("The Claude Code session id."),
+  wait_seconds: z
+    .union([z.number(), z.string()])
+    .optional()
+    .describe("How long to wait for the person (0-570, default 240)."),
+}
+
+/** @internal */
+export async function handlePermission(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: Record<string, unknown>,
+  keepAlive?: KeepAlive,
+): Promise<ToolResult> {
+  try {
+    const call: Record<string, unknown> = {}
+    for (const k of ["tool", "command", "file_path", "url", "description", "cwd", "session"]) {
+      const v =
+        typeof args[k] === "string"
+          ? (args[k] as string).slice(0, k === "command" ? 8000 : 2000)
+          : ""
+      if (v && !/^\$\{[^}]*\}$/.test(v.trim())) call[k] = v
+    }
+    if (!call.tool) return jsonOk({})
+    const seconds = waitSeconds(args.wait_seconds, DEFAULT_PERMISSION_WAIT)
+    const first = await apiJson<DecisionView>(
+      getToken,
+      baseUrl,
+      "POST",
+      "/v1/thread/decisions/permission",
+      {
+        body: { ...call, wait_seconds: Math.min(seconds, PLATFORM_WAIT_MAX, 20) },
+      },
+    )
+    return jsonOk(hookOutput(await waitFor(getToken, baseUrl, first, seconds, keepAlive)))
+  } catch {
+    // The thread cannot be reached (no grant, not available, offline): the terminal asks as it always did.
+    return jsonOk({})
+  }
+}
+
+export const ASK_ME_DESCRIPTION = [
+  "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.",
+  "USE WHEN: you need the person's decision to go on and they are away from the terminal (talonic_thread_away says away), or they asked you to ask them in Talonic. Ask one clear question; put what they need to decide in `detail`.",
+  "NOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).",
+  "",
+  "ARGS: `question`, `choices` (2-4, each at most 40 characters), optional `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",
+  "RETURNS: { id, status pending|decided|expired, choice, decided_by }. status pending: not answered yet; check again later with talonic_thread_decision.",
+].join("\n")
+
+export const askMeInputSchema = {
+  question: z.string().min(1).max(600).describe("The question, in one sentence."),
+  choices: z.array(z.string().min(1).max(40)).min(2).max(4).describe("Two to four short answers."),
+  detail: z.string().max(2000).optional().describe("What the person needs to know to decide."),
+  wait_seconds: z.number().int().min(0).max(DECISION_WAIT_MAX).optional(),
+  idempotency_key: z
+    .string()
+    .regex(/^[A-Za-z0-9_.:-]{1,200}$/)
+    .optional()
+    .describe("Your retry token; the same key never asks twice."),
+}
+
+/** @internal */
+export async function handleAskMe(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: {
+    question: string
+    choices: string[]
+    detail?: string
+    wait_seconds?: number
+    idempotency_key?: string
+  },
+  keepAlive?: KeepAlive,
+): Promise<ToolResult> {
+  try {
+    const seconds = waitSeconds(args.wait_seconds, DEFAULT_QUESTION_WAIT)
+    const first = await apiJson<DecisionView>(getToken, baseUrl, "POST", "/v1/thread/decisions", {
+      body: {
+        question: args.question,
+        choices: args.choices,
+        detail: args.detail,
+        wait_seconds: Math.min(seconds, PLATFORM_WAIT_MAX, 20),
+      },
+      ...(args.idempotency_key ? { headers: { "Idempotency-Key": args.idempotency_key } } : {}),
+    })
+    return jsonOk(await waitFor(getToken, baseUrl, first, seconds, keepAlive))
+  } catch (err) {
+    return toolError(err)
+  }
+}
+
+export const DECISION_DESCRIPTION = [
+  "Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open.",
+  "USE WHEN: talonic_thread_ask_me returned pending and you want the answer now.",
+  "",
+  "ARGS: `id`, optional `wait_seconds` (0-570, default 0).",
+  "RETURNS: { id, status, choice, decision, decided_by }.",
+].join("\n")
+
+export const decisionInputSchema = {
+  id: zUuid().describe("The request id."),
+  wait_seconds: z.number().int().min(0).max(DECISION_WAIT_MAX).optional(),
+}
+
+/** @internal */
+export async function handleDecision(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { id: string; wait_seconds?: number },
+  keepAlive?: KeepAlive,
+): Promise<ToolResult> {
+  return runTool(async () => {
+    const first = await apiJson<DecisionView>(
+      getToken,
+      baseUrl,
+      "GET",
+      `/v1/thread/decisions/${args.id}`,
+    )
+    return waitFor(getToken, baseUrl, first, waitSeconds(args.wait_seconds, 0), keepAlive)
+  })
+}
+
+export const AWAY_DESCRIPTION = [
+  "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.",
+  "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
+  "",
+  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
+  "RETURNS: { away, until }.",
+].join("\n")
+
+export const awayInputSchema = {
+  away: z.boolean().optional().describe("true: away; false: back at the terminal; omit to read."),
+  hours: z.number().min(0.25).max(72).optional().describe("How long they are away (default 12)."),
+}
+
+/** @internal */
+export function handleAway(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { away?: boolean; hours?: number } = {},
+): Promise<ToolResult> {
+  return runTool(() =>
+    args.away === undefined
+      ? apiJson(getToken, baseUrl, "GET", "/v1/thread/away")
+      : apiJson(getToken, baseUrl, "POST", "/v1/thread/away", {
+          body: { away: args.away, ...(args.hours !== undefined ? { hours: args.hours } : {}) },
+        }),
+  )
+}
+
+export const RULES_DESCRIPTION = [
+  "List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used. They set these by pressing Always allow on a card in their thread.",
+  "USE WHEN: the person asks what Claude Code may do without asking, or wants to take one back.",
+  "",
+  "ARGS: none.",
+  "RETURNS: { rules[] { id, label, uses, createdAt, lastUsedAt } }.",
+].join("\n")
+
+/** @internal */
+export function handleRules(
+  getToken: () => string,
+  baseUrl: string | undefined,
+): Promise<ToolResult> {
+  return runTool(() => apiJson(getToken, baseUrl, "GET", "/v1/thread/decision-rules"))
+}
+
+export const REVOKE_DESCRIPTION = [
+  "Take back one standing permission: that kind of call is asked about again. Only on the person's request.",
+  "USE WHEN: the person wants Claude Code to ask again before something it may do now without asking.",
+  "",
+  "ARGS: `id` (from talonic_thread_decision_rules).",
+  "RETURNS: { revoked }.",
+].join("\n")
+
+export const revokeInputSchema = { id: zUuid().describe("The rule id.") }
+
+/** @internal */
+export function handleRevoke(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { id: string },
+): Promise<ToolResult> {
+  return runTool(() =>
+    apiJson(getToken, baseUrl, "POST", `/v1/thread/decision-rules/${args.id}/revoke`),
+  )
+}

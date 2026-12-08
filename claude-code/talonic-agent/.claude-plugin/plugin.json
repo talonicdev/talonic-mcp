@@ -1,0 +1,13 @@
+{
+  "name": "talonic-agent",
+  "version": "0.1.0",
+  "description": "Your Talonic personal agent in Claude Code: permissions and decisions come to your Talonic thread while you are away, and Always allow means you are asked less over time.",
+  "author": {
+    "name": "Talonic GmbH",
+    "url": "https://talonic.com"
+  },
+  "homepage": "https://talonic.com/docs/mcp",
+  "repository": "https://github.com/talonicdev/talonic-mcp",
+  "license": "MIT",
+  "privacyPolicyUrl": "https://talonic.com/privacy"
+}

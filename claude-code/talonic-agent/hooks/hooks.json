@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_permission",
+            "input": {
+              "tool": "${tool_name}",
+              "command": "${tool_input.command}",
+              "file_path": "${tool_input.file_path}",
+              "url": "${tool_input.url}",
+              "description": "${tool_input.description}",
+              "cwd": "${cwd}",
+              "session": "${session_id}",
+              "wait_seconds": "240"
+            },
+            "timeout": 600,
+            "statusMessage": "Asking you in Talonic",
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}
