@@ -501,12 +501,25 @@ export function handleFigure(
  * only for a person with `thread:read` whose thread is available. Listing
  * visibility only; the platform decides every call.
  */
-export async function probeThreadAccess(token: string, baseUrl?: string): Promise<boolean> {
+export async function probeThreadAccess(
+  token: string,
+  baseUrl?: string,
+  /** Filled with what the platform answered, for a caller that needs to know why it was refused. */
+  seen?: { status?: number; reason?: string },
+): Promise<boolean> {
   try {
     const res = await fetch(buildUrl(baseUrl, "/v1/thread/drafts"), {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(5_000),
     })
+    if (seen) {
+      seen.status = res.status
+      if (res.status === 403) {
+        const body = (await res.json().catch(() => null)) as { reason?: unknown; error?: unknown } | null
+        const why = body?.reason ?? body?.error
+        if (typeof why === "string") seen.reason = why
+      }
+    }
     return res.ok
   } catch {
     return false
@@ -547,21 +560,48 @@ export function tokenLacksThreadScopes(token: string): boolean {
   }
 }
 
+/** The same for a connection that carries a fixed API key the platform refuses for the agent's scopes. */
+export const THREAD_KEY_TEXT =
+  "This Talonic connection uses an API key that is not allowed to reach the personal agent (it lacks the thread:read and thread:write scopes), so the agent's tools are not listed. " +
+  "Either remove the key from the connection so it signs you in instead (in Claude Code: remove the Authorization header from the Talonic MCP entry, then /mcp, Talonic, authenticate), " +
+  "or create a key with those two scopes and use it. A key with the scopes acts with the permissions of the person it belongs to."
+
+/**
+ * Whether an API key is refused on the thread for its scopes: the platform
+ * answers 403 `insufficient_scope`. False for any other credential and any
+ * other answer (the agent is not on in that workspace, the key is invalid);
+ * "unknown" when the platform could not be asked.
+ *
+ * @internal Exported for the entrypoints and tests.
+ */
+export async function probeKeyLacksThreadScope(
+  token: string,
+  baseUrl?: string,
+): Promise<boolean | "unknown"> {
+  if (!token.startsWith("tlnc_")) return false
+  const seen: { status?: number; reason?: string } = {}
+  await probeThreadAccess(token, baseUrl, seen)
+  if (seen.status === undefined || seen.status >= 500) return "unknown"
+  return seen.status === 403 && seen.reason === "insufficient_scope"
+}
+
 /**
  * Register `talonic_thread_reconnect` in place of the thread tools for a
- * connection whose grant predates them. The hosted entrypoint answers a call
+ * connection whose grant predates them, or (`via: "key"`) whose API key lacks
+ * the thread scopes. The hosted entrypoint answers a call
  * to it with an `insufficient_scope` challenge, so a client that supports
  * step-up re-consents by itself; the handler below is what any other client
  * (and a test) gets.
  */
-export function registerThreadReconnectTool(server: McpServer): void {
+export function registerThreadReconnectTool(server: McpServer, via: "grant" | "key" = "grant"): void {
+  const text = via === "key" ? THREAD_KEY_TEXT : THREAD_RECONNECT_TEXT
   server.registerTool(
     THREAD_RECONNECT_TOOL,
     {
       title: "Connect your Talonic agent",
       description: [
         "The person's Talonic personal agent (their thread, requests colleagues sent them, drafts waiting for approval) is not reachable over this connection yet. " +
-          THREAD_RECONNECT_TEXT,
+          text,
         "USE WHEN: the person asks for their Talonic agent, their thread, what to work on, or open requests from colleagues.",
         "ARGS: none.",
         "RETURNS: what the person has to do; tell them in one or two sentences.",
@@ -574,7 +614,7 @@ export function registerThreadReconnectTool(server: McpServer): void {
         openWorldHint: false,
       },
     },
-    async () => ({ content: [{ type: "text" as const, text: THREAD_RECONNECT_TEXT }] }),
+    async () => ({ content: [{ type: "text" as const, text }] }),
   )
 }
 

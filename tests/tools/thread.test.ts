@@ -323,3 +323,28 @@ describe("probe gating", () => {
     }
   })
 })
+
+describe("probeKeyLacksThreadScope", () => {
+  const answer = (status: number, body: unknown) =>
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(body), { status }))
+  afterEach(() => vi.restoreAllMocks())
+
+  it("is true only for an API key refused for its scopes", async () => {
+    const { probeKeyLacksThreadScope } = await import("../../src/tools/thread.js")
+    answer(403, { reason: "insufficient_scope" })
+    expect(await probeKeyLacksThreadScope("tlnc_k")).toBe(true)
+    answer(403, { reason: "feature_disabled" })
+    expect(await probeKeyLacksThreadScope("tlnc_k")).toBe(false)
+    answer(200, {})
+    expect(await probeKeyLacksThreadScope("tlnc_k")).toBe(false)
+    answer(401, {})
+    expect(await probeKeyLacksThreadScope("tlnc_k")).toBe(false)
+    answer(503, {})
+    expect(await probeKeyLacksThreadScope("tlnc_k")).toBe("unknown")
+    // A sign-in is never asked: it has its own check.
+    const spy = vi.spyOn(globalThis, "fetch")
+    expect(await probeKeyLacksThreadScope("a.b.c")).toBe(false)
+    expect(spy).not.toHaveBeenCalled()
+  })
+})
+

@@ -17,7 +17,7 @@ import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
 import { probeApAccess } from "./tools/ap.js"
 import { probeMasterRecordsAccess } from "./tools/master-records.js"
-import { probeThreadAccess } from "./tools/thread.js"
+import { probeKeyLacksThreadScope, probeThreadAccess } from "./tools/thread.js"
 import { probeAgentTurnsAccess } from "./tools/agent-turns.js"
 import { probeMyDataAccess } from "./tools/my-data.js"
 import { probeSubmissionsAccess } from "./tools/submissions.js"
@@ -185,8 +185,11 @@ export async function main(
   // Unreachable platform at boot ("unknown") lists nothing; the boot probe has no cache to fall back on.
   const includeAppsToolset = appsToolsetAnswer === true
   const includeMiningDriverTools = miningAnswer === true
+  // A key the platform refuses on the thread for its scopes lists one tool that says what to change, not nothing.
+  const threadKeyNeedsScope = !includeThreadTools && (await probeKeyLacksThreadScope(apiKey, baseUrl)) === true
   const server = createServer({
     apiKey,
+    ...(threadKeyNeedsScope ? { includeThreadReconnect: true, threadReconnectVia: "key" as const } : {}),
     ...(baseUrl ? { baseUrl } : {}),
     includeGrowthTools,
     includeAdminAgentTaskTools,

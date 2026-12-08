@@ -67,7 +67,28 @@ When an agent needs structured data out of a PDF, scan, or messy document, the u
 
 ## Quick start
 
-### 1. Get an API key (30 seconds)
+### Default: sign in (no API key)
+
+Every client that can reach a remote MCP server should connect to the hosted one and sign in. There is no key to copy, store or rotate, and the connection acts as you, with your own Talonic permissions, including your personal agent (`talonic_thread_*`).
+
+```sh
+# Claude Code
+claude mcp add --transport http -s user talonic https://mcp.talonic.com/mcp
+# then, inside Claude Code: /mcp → talonic → Authenticate
+```
+
+```jsonc
+// Any client that takes a remote MCP entry
+{ "type": "http", "url": "https://mcp.talonic.com/mcp" }
+```
+
+No `headers`, no `Authorization`, no query string. A connection that carries a fixed API key keeps that key's scopes: a key without `thread:read` and `thread:write` cannot reach your personal agent, and the server then lists one tool, `talonic_thread_reconnect`, that says so.
+
+Use an API key only where signing in is not possible: a client that can only launch a local process, CI, or automation.
+
+### Alternative: local install with an API key
+
+#### 1. Get an API key (30 seconds)
 
 Each user runs against their own isolated Talonic workspace — your documents and schemas are private to you.
 
@@ -77,7 +98,7 @@ Each user runs against their own isolated Talonic workspace — your documents a
 
 > **You don't need an API key for Claude.ai.** The hosted connector uses [OAuth](#claudeai-hosted-connector) — Claude.ai handles auth via PKCE and stores its own short-lived tokens. The API key is only needed for **local-stdio installs** (Claude Desktop, Cursor, Cline, Continue, Cowork) and the API-key URL fallback.
 
-### 2. Install
+#### 2. Install
 
 Every local client launches the server the same way — a one-line `npx` invocation with your key in the `env` block. No clone, no build:
 

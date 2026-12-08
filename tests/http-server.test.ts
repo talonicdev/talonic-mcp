@@ -35,6 +35,7 @@ async function startHarness(options: CreateRequestHandlerOptions = {}): Promise<
       toolGroupsAccess: async () => [],
       operationsAccess: async () => [],
       tokenAccepted: async () => true,
+      threadKeyLacksScope: async () => false,
       ...options,
     }),
   )
@@ -591,7 +592,7 @@ describe("personal agent on a grant without the thread scopes", () => {
   })
 
   it("shows no reconnect tool when the grant has the scopes, or for an API key", async () => {
-    h = await startHarness({ threadAccess: async () => false })
+    h = await startHarness({ threadAccess: async () => false, threadKeyLacksScope: async () => false })
     const withScopes = await (
       await post(h, NEW, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
     ).text()
@@ -600,6 +601,25 @@ describe("personal agent on a grant without the thread scopes", () => {
       await post(h, "tlnc_test", { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
     ).text()
     expect(key).not.toContain("talonic_thread_reconnect")
+  })
+
+  it("tells an API key without the thread scopes what to change, instead of listing nothing", async () => {
+    h = await startHarness({ threadAccess: async () => false, threadKeyLacksScope: async () => true })
+    const list = await (
+      await post(h, "tlnc_test", { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+    ).text()
+    expect(list).toContain("talonic_thread_reconnect")
+    expect(list).toContain("thread:read")
+    expect(list).not.toContain("talonic_thread_open_asks")
+    // A key cannot re-consent: the call answers with the text, not a step-up challenge.
+    const call = await post(h, "tlnc_test", {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "talonic_thread_reconnect", arguments: {} },
+    })
+    expect(call.status).toBe(200)
+    expect(await call.text()).toContain("remove the key from the connection")
   })
 
   it("lists the real thread tools, not the reconnect tool, when the probe passes", async () => {

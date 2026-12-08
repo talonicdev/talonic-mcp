@@ -252,6 +252,8 @@ export interface CreateServerOptions {
    * requested. Ignored when the thread tools are listed.
    */
   includeThreadReconnect?: boolean
+  /** Why the reconnect tool is listed: an old sign-in (`grant`, the default) or an API key without the thread scopes (`key`). */
+  threadReconnectVia?: "grant" | "key"
   includeAgentTurnTools?: boolean
   includeMyDataTools?: boolean
 
@@ -678,7 +680,7 @@ export function createServer(options: CreateServerOptions): McpServer {
     registerSchemaReviewTools(server, rawToken, baseUrl)
   }
   if (!options.includeThreadTools && options.includeThreadReconnect) {
-    registerThreadReconnectTool(server)
+    registerThreadReconnectTool(server, options.threadReconnectVia)
   }
   if (options.includeThreadTools) {
     registerThreadTools(server, rawToken, baseUrl)

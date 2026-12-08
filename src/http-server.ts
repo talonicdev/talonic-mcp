@@ -43,7 +43,7 @@ import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer } from "./server-factory.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
-import { THREAD_RECONNECT_TEXT, tokenLacksThreadScopes } from "./tools/thread.js"
+import { THREAD_RECONNECT_TEXT, probeKeyLacksThreadScope, tokenLacksThreadScopes } from "./tools/thread.js"
 import { probeAccessState, type ProbeAnswer } from "./tools/_http.js"
 import { APP_WORKFLOW_GROUPS, probeAppWorkflowGroup } from "./tools/app-workflows.js"
 import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
@@ -115,6 +115,8 @@ export const apAccessCached = makeAccessCache(pathProbe("/v1/ap/config"))
 export const masterRecordsAccessCached = makeAccessCache(pathProbe("/v1/master-records/config"))
 /** @internal Exported for tests. A person whose thread is available. */
 export const threadAccessCached = makeAccessCache(pathProbe("/v1/thread/drafts"))
+/** @internal Exported for tests. An API key the platform refuses on the thread for its scopes. */
+export const threadKeyLacksScopeCached = makeAccessCache((t: string) => probeKeyLacksThreadScope(t, base()))
 /** @internal Exported for tests. A person with `agent:read`. */
 export const agentTurnsAccessCached = makeAccessCache(pathProbe("/v1/agent/home/page"))
 /** @internal Exported for tests. A person with `documents:read`. */
@@ -572,6 +574,8 @@ export interface CreateRequestHandlerOptions {
   decisionTasksAccess?: (token: string) => Promise<boolean>
   /** Override the thread, agent-turn and My Data tool visibility checks (primarily for tests). */
   threadAccess?: (token: string) => Promise<boolean>
+  /** Override the check that an API key lacks the thread scopes (primarily for tests). */
+  threadKeyLacksScope?: (token: string) => Promise<boolean>
   agentTurnsAccess?: (token: string) => Promise<boolean>
   myDataAccess?: (token: string) => Promise<boolean>
   /** Override the Apps toolset visibility check (primarily for tests). */
@@ -954,6 +958,9 @@ export function createRequestHandler(
     // reconnect tool instead of nothing, and answer a thread tool call with a
     // step-up challenge so a client that supports it re-consents by itself.
     const threadNeedsConsent = !includeThreadTools && tokenLacksThreadScopes(token)
+    // A fixed API key without the thread scopes cannot re-consent: it lists the same tool, which says what to change.
+    const threadKeyNeedsScope =
+      !includeThreadTools && token.startsWith("tlnc_") && (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
     const threadCall = threadNeedsConsent ? threadToolCallId(parsed) : undefined
     if (threadCall) {
       res.writeHead(403, {
@@ -1003,7 +1010,8 @@ export function createRequestHandler(
       includeRecordsAdminTools,
       includeWorkspaceTools,
       includeThreadTools,
-      includeThreadReconnect: threadNeedsConsent,
+      includeThreadReconnect: threadNeedsConsent || threadKeyNeedsScope,
+      ...(threadKeyNeedsScope ? { threadReconnectVia: "key" as const } : {}),
       includeAgentTurnTools,
       includeMyDataTools,
       appWorkflowGroups,
