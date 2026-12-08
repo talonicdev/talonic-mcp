@@ -43,7 +43,11 @@ import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer } from "./server-factory.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
-import { THREAD_RECONNECT_TEXT, probeKeyLacksThreadScope, tokenLacksThreadScopes } from "./tools/thread.js"
+import {
+  THREAD_RECONNECT_TEXT,
+  probeKeyLacksThreadScope,
+  tokenLacksThreadScopes,
+} from "./tools/thread.js"
 import { probeAccessState, type ProbeAnswer } from "./tools/_http.js"
 import { APP_WORKFLOW_GROUPS, probeAppWorkflowGroup } from "./tools/app-workflows.js"
 import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
@@ -116,7 +120,9 @@ export const masterRecordsAccessCached = makeAccessCache(pathProbe("/v1/master-r
 /** @internal Exported for tests. A person whose thread is available. */
 export const threadAccessCached = makeAccessCache(pathProbe("/v1/thread/drafts"))
 /** @internal Exported for tests. An API key the platform refuses on the thread for its scopes. */
-export const threadKeyLacksScopeCached = makeAccessCache((t: string) => probeKeyLacksThreadScope(t, base()))
+export const threadKeyLacksScopeCached = makeAccessCache((t: string) =>
+  probeKeyLacksThreadScope(t, base()),
+)
 /** @internal Exported for tests. A person with `agent:read`. */
 export const agentTurnsAccessCached = makeAccessCache(pathProbe("/v1/agent/home/page"))
 /** @internal Exported for tests. A person with `documents:read`. */
@@ -960,7 +966,9 @@ export function createRequestHandler(
     const threadNeedsConsent = !includeThreadTools && tokenLacksThreadScopes(token)
     // A fixed API key without the thread scopes cannot re-consent: it lists the same tool, which says what to change.
     const threadKeyNeedsScope =
-      !includeThreadTools && token.startsWith("tlnc_") && (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
+      !includeThreadTools &&
+      token.startsWith("tlnc_") &&
+      (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
     const threadCall = threadNeedsConsent ? threadToolCallId(parsed) : undefined
     if (threadCall) {
       res.writeHead(403, {

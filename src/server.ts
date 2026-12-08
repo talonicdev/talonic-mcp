@@ -186,10 +186,13 @@ export async function main(
   const includeAppsToolset = appsToolsetAnswer === true
   const includeMiningDriverTools = miningAnswer === true
   // A key the platform refuses on the thread for its scopes lists one tool that says what to change, not nothing.
-  const threadKeyNeedsScope = !includeThreadTools && (await probeKeyLacksThreadScope(apiKey, baseUrl)) === true
+  const threadKeyNeedsScope =
+    !includeThreadTools && (await probeKeyLacksThreadScope(apiKey, baseUrl)) === true
   const server = createServer({
     apiKey,
-    ...(threadKeyNeedsScope ? { includeThreadReconnect: true, threadReconnectVia: "key" as const } : {}),
+    ...(threadKeyNeedsScope
+      ? { includeThreadReconnect: true, threadReconnectVia: "key" as const }
+      : {}),
     ...(baseUrl ? { baseUrl } : {}),
     includeGrowthTools,
     includeAdminAgentTaskTools,

@@ -592,7 +592,10 @@ describe("personal agent on a grant without the thread scopes", () => {
   })
 
   it("shows no reconnect tool when the grant has the scopes, or for an API key", async () => {
-    h = await startHarness({ threadAccess: async () => false, threadKeyLacksScope: async () => false })
+    h = await startHarness({
+      threadAccess: async () => false,
+      threadKeyLacksScope: async () => false,
+    })
     const withScopes = await (
       await post(h, NEW, { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
     ).text()
@@ -604,7 +607,10 @@ describe("personal agent on a grant without the thread scopes", () => {
   })
 
   it("tells an API key without the thread scopes what to change, instead of listing nothing", async () => {
-    h = await startHarness({ threadAccess: async () => false, threadKeyLacksScope: async () => true })
+    h = await startHarness({
+      threadAccess: async () => false,
+      threadKeyLacksScope: async () => true,
+    })
     const list = await (
       await post(h, "tlnc_test", { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
     ).text()

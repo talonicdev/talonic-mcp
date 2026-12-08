@@ -326,7 +326,9 @@ describe("probe gating", () => {
 
 describe("probeKeyLacksThreadScope", () => {
   const answer = (status: number, body: unknown) =>
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify(body), { status }))
+    vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify(body), { status }))
   afterEach(() => vi.restoreAllMocks())
 
   it("is true only for an API key refused for its scopes", async () => {
@@ -347,4 +349,3 @@ describe("probeKeyLacksThreadScope", () => {
     expect(spy).not.toHaveBeenCalled()
   })
 })
-

@@ -515,7 +515,10 @@ export async function probeThreadAccess(
     if (seen) {
       seen.status = res.status
       if (res.status === 403) {
-        const body = (await res.json().catch(() => null)) as { reason?: unknown; error?: unknown } | null
+        const body = (await res.json().catch(() => null)) as {
+          reason?: unknown
+          error?: unknown
+        } | null
         const why = body?.reason ?? body?.error
         if (typeof why === "string") seen.reason = why
       }
@@ -593,7 +596,10 @@ export async function probeKeyLacksThreadScope(
  * step-up re-consents by itself; the handler below is what any other client
  * (and a test) gets.
  */
-export function registerThreadReconnectTool(server: McpServer, via: "grant" | "key" = "grant"): void {
+export function registerThreadReconnectTool(
+  server: McpServer,
+  via: "grant" | "key" = "grant",
+): void {
   const text = via === "key" ? THREAD_KEY_TEXT : THREAD_RECONNECT_TEXT
   server.registerTool(
     THREAD_RECONNECT_TOOL,
