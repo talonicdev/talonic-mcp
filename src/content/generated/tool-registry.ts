@@ -6896,6 +6896,189 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_thread_permission",
+    "group": "thread",
+    "title": "Ask permission in the thread",
+    "description": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output.\nUSE WHEN: Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.\nDecided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.\n\nARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).\nRETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "tool",
+        "type": "string",
+        "required": true,
+        "description": "The tool Claude Code wants to use."
+      },
+      {
+        "name": "command",
+        "type": "string",
+        "required": false,
+        "description": "For Bash: the command line."
+      },
+      {
+        "name": "file_path",
+        "type": "string",
+        "required": false,
+        "description": "For file edits: the file."
+      },
+      {
+        "name": "url",
+        "type": "string",
+        "required": false,
+        "description": "For fetches: the address."
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "required": false,
+        "description": "What the call is for, as Claude Code describes it."
+      },
+      {
+        "name": "cwd",
+        "type": "string",
+        "required": false,
+        "description": "The working directory."
+      },
+      {
+        "name": "session",
+        "type": "string",
+        "required": false,
+        "description": "The Claude Code session id."
+      },
+      {
+        "name": "wait_seconds",
+        "type": "number | string",
+        "required": false,
+        "description": "How long to wait for the person (0-570, default 240)."
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_ask_me",
+    "group": "thread",
+    "title": "Put a decision to the person",
+    "description": "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.\nUSE WHEN: you need the person's decision to go on and they are away from the terminal (talonic_thread_away says away), or they asked you to ask them in Talonic. Ask one clear question; put what they need to decide in `detail`.\nNOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).\n\nARGS: `question`, `choices` (2-4, each at most 40 characters), optional `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).\nRETURNS: { id, status pending|decided|expired, choice, decided_by }. status pending: not answered yet; check again later with talonic_thread_decision.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "question",
+        "type": "string",
+        "required": true,
+        "description": "The question, in one sentence."
+      },
+      {
+        "name": "choices",
+        "type": "string[]",
+        "required": true,
+        "description": "Two to four short answers."
+      },
+      {
+        "name": "detail",
+        "type": "string",
+        "required": false,
+        "description": "What the person needs to know to decide."
+      },
+      {
+        "name": "wait_seconds",
+        "type": "integer",
+        "required": false,
+        "minimum": 0,
+        "maximum": 570
+      },
+      {
+        "name": "idempotency_key",
+        "type": "string",
+        "required": false,
+        "description": "Your retry token; the same key never asks twice."
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_decision",
+    "group": "thread",
+    "title": "Read a decision",
+    "description": "Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open.\nUSE WHEN: talonic_thread_ask_me returned pending and you want the answer now.\n\nARGS: `id`, optional `wait_seconds` (0-570, default 0).\nRETURNS: { id, status, choice, decision, decided_by }.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "required": true,
+        "description": "The request id."
+      },
+      {
+        "name": "wait_seconds",
+        "type": "integer",
+        "required": false,
+        "minimum": 0,
+        "maximum": 570
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_away",
+    "group": "thread",
+    "title": "Away from the terminal",
+    "description": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).\nRETURNS: { away, until }.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "away",
+        "type": "boolean",
+        "required": false,
+        "description": "true: away; false: back at the terminal; omit to read."
+      },
+      {
+        "name": "hours",
+        "type": "number",
+        "required": false,
+        "description": "How long they are away (default 12).",
+        "minimum": 0.25,
+        "maximum": 72
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_decision_rules",
+    "group": "thread",
+    "title": "List standing permissions",
+    "description": "List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used. They set these by pressing Always allow on a card in their thread.\nUSE WHEN: the person asks what Claude Code may do without asking, or wants to take one back.\n\nARGS: none.\nRETURNS: { rules[] { id, label, uses, createdAt, lastUsedAt } }.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": []
+  },
+  {
+    "name": "talonic_thread_revoke_rule",
+    "group": "thread",
+    "title": "Take back a standing permission",
+    "description": "Take back one standing permission: that kind of call is asked about again. Only on the person's request.\nUSE WHEN: the person wants Claude Code to ask again before something it may do now without asking.\n\nARGS: `id` (from talonic_thread_decision_rules).\nRETURNS: { revoked }.",
+    "readOnly": false,
+    "destructive": true,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "id",
+        "type": "string",
+        "required": true,
+        "description": "The rule id."
+      }
+    ]
+  },
+  {
     "name": "talonic_agent_get_turn",
     "group": "agent_turns",
     "title": "Read an agent turn",

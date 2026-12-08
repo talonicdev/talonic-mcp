@@ -2,6 +2,25 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiHttpError, validationError, zUuid, type ToolResult } from "./_shared.js"
 import { apiJson, buildUrl, resolveFetch, runTool, sleep } from "./_http.js"
+import {
+  ASK_ME_DESCRIPTION,
+  AWAY_DESCRIPTION,
+  DECISION_DESCRIPTION,
+  PERMISSION_DESCRIPTION,
+  REVOKE_DESCRIPTION,
+  RULES_DESCRIPTION,
+  askMeInputSchema,
+  awayInputSchema,
+  decisionInputSchema,
+  handleAskMe,
+  handleAway,
+  handleDecision,
+  handlePermission,
+  handleRevoke,
+  handleRules,
+  permissionInputSchema,
+  revokeInputSchema,
+} from "./thread-decisions.js"
 
 /**
  * Thread tools: the person's own conversation with Talonic (the one they have
@@ -637,7 +656,7 @@ export function registerThreadTools(
       string,
       Record<string, z.ZodTypeAny>,
       Record<string, boolean>,
-      (a: any) => Promise<ToolResult>,
+      (a: any, keepAlive: () => Promise<void>) => Promise<ToolResult>,
     ]
   > = [
     [
@@ -744,12 +763,67 @@ export function registerThreadTools(
       readOnly,
       (a) => handleFigure(getToken, baseUrl, a),
     ],
+    [
+      "talonic_thread_permission",
+      "Ask permission in the thread",
+      PERMISSION_DESCRIPTION,
+      permissionInputSchema,
+      write(false),
+      (a, keepAlive) => handlePermission(getToken, baseUrl, a, keepAlive),
+    ],
+    [
+      "talonic_thread_ask_me",
+      "Put a decision to the person",
+      ASK_ME_DESCRIPTION,
+      askMeInputSchema,
+      write(false),
+      (a, keepAlive) => handleAskMe(getToken, baseUrl, a, keepAlive),
+    ],
+    [
+      "talonic_thread_decision",
+      "Read a decision",
+      DECISION_DESCRIPTION,
+      decisionInputSchema,
+      readOnly,
+      (a, keepAlive) => handleDecision(getToken, baseUrl, a, keepAlive),
+    ],
+    [
+      "talonic_thread_away",
+      "Away from the terminal",
+      AWAY_DESCRIPTION,
+      awayInputSchema,
+      write(true),
+      (a) => handleAway(getToken, baseUrl, a),
+    ],
+    [
+      "talonic_thread_decision_rules",
+      "List standing permissions",
+      RULES_DESCRIPTION,
+      {},
+      readOnly,
+      () => handleRules(getToken, baseUrl),
+    ],
+    [
+      "talonic_thread_revoke_rule",
+      "Take back a standing permission",
+      REVOKE_DESCRIPTION,
+      revokeInputSchema,
+      write(true, true),
+      (a) => handleRevoke(getToken, baseUrl, a),
+    ],
   ]
   for (const [name, title, description, inputSchema, annotations, handler] of tools) {
     server.registerTool(
       name,
       { title, description, inputSchema, annotations: { title, ...annotations } },
-      async (args: unknown) => handler(args),
+      async (args: unknown, extra: any) =>
+        handler(args, async () => {
+          // A line in the call's own stream while the person decides: keeps every proxy on the way from closing it.
+          await extra?.sendNotification?.({
+            method: "notifications/message",
+            params: { level: "debug", logger: "talonic", data: "waiting for the person" },
+          })
+        }),
     )
   }
 }

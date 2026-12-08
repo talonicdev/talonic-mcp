@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "talonic": {
+      "type": "http",
+      "url": "https://mcp.talonic.com/mcp"
+    }
+  }
+}

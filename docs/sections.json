@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**245 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**251 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -334,6 +334,15 @@
         "level": 3,
         "id": "claude-code",
         "text": "Claude Code"
+      },
+      {
+        "type": "paragraph",
+        "text": "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, its permission requests and questions come to your thread on the web, in Slack or in Telegram as cards you answer with one press, and Always allow means you are asked less over time. Type /talonic-agent:away when you leave and /talonic-agent:back when you return."
+      },
+      {
+        "type": "code",
+        "language": "bash",
+        "code": "claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp\n# then run /mcp inside Claude Code, choose plugin:talonic-agent:talonic and Authenticate"
       },
       {
         "type": "paragraph",
@@ -6234,6 +6243,12 @@
           "[`talonic_thread_decide_sheet`](/docs/mcp/tools/thread-decide-sheet): Record, change or take back (decision null) the person's decision on one record of a screen, naming the record version they saw.",
           "[`talonic_thread_close_sheet`](/docs/mcp/tools/thread-close-sheet): Mark one of the person's screens done.",
           "[`talonic_thread_figure`](/docs/mcp/tools/thread-figure): Check one figure the thread stated: how it was counted, the records behind it, and whether anything changed since.",
+          "[`talonic_thread_permission`](/docs/mcp/tools/thread-permission): Ask the person, through their Talonic thread, whether Claude Code may make one tool call.",
+          "[`talonic_thread_ask_me`](/docs/mcp/tools/thread-ask-me): Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer.",
+          "[`talonic_thread_decision`](/docs/mcp/tools/thread-decision): Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open.",
+          "[`talonic_thread_away`](/docs/mcp/tools/thread-away): Say whether the person is away from their terminal.",
+          "[`talonic_thread_decision_rules`](/docs/mcp/tools/thread-decision-rules): List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used.",
+          "[`talonic_thread_revoke_rule`](/docs/mcp/tools/thread-revoke-rule): Take back one standing permission: that kind of call is asked about again.",
           "[`talonic_agent_get_turn`](/docs/mcp/tools/agent-get-turn): Read one of the person's agent turns: status (awaiting_confirmation while a step waits for their decision), events and result.",
           "[`talonic_agent_confirm_turn`](/docs/mcp/tools/agent-confirm-turn): Run (confirmed true) or decline (false) the step one of the person's turns is waiting for.",
           "[`talonic_agent_home_page`](/docs/mcp/tools/agent-home-page): Read the person's own home page in the workspace: its HTML, when it was built, and how many builds back it can be stepped.",
@@ -34264,6 +34279,669 @@
       {
         "label": "talonic_thread_events",
         "slug": "mcp-talonic-thread-events"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-permission",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_permission",
+    "seoTitle": "talonic_thread_permission — Ask Permission in the Thread",
+    "description": "MCP tool behind Claude Code's permission hook: a tool call comes to the person's thread as a card while they are away, and only their own press decides it.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.",
+          "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
+          "**Arguments:** `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
+          "**Returns:** the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "tool",
+            "type": "string",
+            "required": true,
+            "description": "The tool Claude Code wants to use."
+          },
+          {
+            "name": "command",
+            "type": "string",
+            "required": false,
+            "description": "For Bash: the command line."
+          },
+          {
+            "name": "file_path",
+            "type": "string",
+            "required": false,
+            "description": "For file edits: the file."
+          },
+          {
+            "name": "url",
+            "type": "string",
+            "required": false,
+            "description": "For fetches: the address."
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "description": "What the call is for, as Claude Code describes it."
+          },
+          {
+            "name": "cwd",
+            "type": "string",
+            "required": false,
+            "description": "The working directory."
+          },
+          {
+            "name": "session",
+            "type": "string",
+            "required": false,
+            "description": "The Claude Code session id."
+          },
+          {
+            "name": "wait_seconds",
+            "type": "number | string",
+            "required": false,
+            "description": "How long to wait for the person (0-570, default 240)."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"tool\": \"<tool>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_away",
+        "slug": "mcp-talonic-thread-away"
+      },
+      {
+        "label": "talonic_thread_decision_rules",
+        "slug": "mcp-talonic-thread-decision-rules"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-ask-me",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_ask_me",
+    "seoTitle": "talonic_thread_ask_me — Put a Decision to the Person",
+    "description": "MCP tool that puts a question with two to four answers to the person as a card in their thread, on the web, in Slack or in Telegram, and waits for their answer.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** you need the person's decision to go on and they are away from the terminal (talonic_thread_away says away), or they asked you to ask them in Talonic. Ask one clear question; put what they need to decide in `detail`.",
+          "**Not for:** telling them something (talonic_thread_send); tool permissions (the permission hook handles those).",
+          "**Arguments:** `question`, `choices` (2-4, each at most 40 characters), optional `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",
+          "**Returns:** { id, status pending|decided|expired, choice, decided_by }. status pending: not answered yet; check again later with talonic_thread_decision."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "question",
+            "type": "string",
+            "required": true,
+            "description": "The question, in one sentence."
+          },
+          {
+            "name": "choices",
+            "type": "string[]",
+            "required": true,
+            "description": "Two to four short answers."
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false,
+            "description": "What the person needs to know to decide."
+          },
+          {
+            "name": "wait_seconds",
+            "type": "integer",
+            "required": false,
+            "description": "Range: 0 to 570."
+          },
+          {
+            "name": "idempotency_key",
+            "type": "string",
+            "required": false,
+            "description": "Your retry token; the same key never asks twice."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"question\": \"<question>\",\n  \"choices\": [\n    \"<choice>\"\n  ]\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_decision",
+        "slug": "mcp-talonic-thread-decision"
+      },
+      {
+        "label": "talonic_thread_away",
+        "slug": "mcp-talonic-thread-away"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-decision",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_decision",
+    "seoTitle": "talonic_thread_decision — Read a Decision Put to the Person",
+    "description": "MCP tool that reads one decision put to the person in their thread, with the answer they pressed, and waits a while for that answer when it is still open.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** talonic_thread_ask_me returned pending and you want the answer now.",
+          "**Arguments:** `id`, optional `wait_seconds` (0-570, default 0).",
+          "**Returns:** { id, status, choice, decision, decided_by }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "id",
+            "type": "string",
+            "required": true,
+            "description": "The request id."
+          },
+          {
+            "name": "wait_seconds",
+            "type": "integer",
+            "required": false,
+            "description": "Range: 0 to 570."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"id\": \"<id>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_ask_me",
+        "slug": "mcp-talonic-thread-ask-me"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-away",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_away",
+    "seoTitle": "talonic_thread_away — Mark Yourself Away From the Terminal",
+    "description": "MCP tool that marks the person away from their terminal, so Claude Code's permission requests and questions come to their thread instead, or back at it.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
+          "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
+          "**Returns:** { away, until }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "away",
+            "type": "boolean",
+            "required": false,
+            "description": "true: away; false: back at the terminal; omit to read."
+          },
+          {
+            "name": "hours",
+            "type": "number",
+            "required": false,
+            "description": "How long they are away (default 12). Range: 0.25 to 72."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_permission",
+        "slug": "mcp-talonic-thread-permission"
+      },
+      {
+        "label": "talonic_thread_ask_me",
+        "slug": "mcp-talonic-thread-ask-me"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-decision-rules",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_decision_rules",
+    "seoTitle": "talonic_thread_decision_rules — List Standing Permissions",
+    "description": "MCP tool that lists what Claude Code may do without asking the person first, each set by their own Always allow press, with how often each one was used.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used. They set these by pressing Always allow on a card in their thread."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the person asks what Claude Code may do without asking, or wants to take one back.",
+          "**Arguments:** none.",
+          "**Returns:** { rules[] { id, label, uses, createdAt, lastUsedAt } }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_revoke_rule",
+        "slug": "mcp-talonic-thread-revoke-rule"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-revoke-rule",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_revoke_rule",
+    "seoTitle": "talonic_thread_revoke_rule — Take Back a Standing Permission",
+    "description": "MCP tool that takes back one standing permission the person gave Claude Code, so that kind of tool call is asked about again in their thread or terminal.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Take back one standing permission: that kind of call is asked about again. Only on the person's request."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the person wants Claude Code to ask again before something it may do now without asking.",
+          "**Arguments:** `id` (from talonic_thread_decision_rules).",
+          "**Returns:** { revoked }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Changes workspace data and can't be undone.** Call it only when the user asked."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "id",
+            "type": "string",
+            "required": true,
+            "description": "The rule id."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"id\": \"<id>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_decision_rules",
+        "slug": "mcp-talonic-thread-decision-rules"
       }
     ],
     "faq": [],

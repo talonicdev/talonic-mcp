@@ -381,6 +381,57 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
       { label: "talonic_thread_state", slug: "talonic-thread-state" },
     ],
   },
+  talonic_thread_permission: {
+    task: "thread",
+    seoTitle: "talonic_thread_permission — Ask Permission in the Thread",
+    description:
+      "MCP tool behind Claude Code's permission hook: a tool call comes to the person's thread as a card while they are away, and only their own press decides it.",
+    related: [
+      { label: "talonic_thread_away", slug: "talonic-thread-away" },
+      { label: "talonic_thread_decision_rules", slug: "talonic-thread-decision-rules" },
+    ],
+  },
+  talonic_thread_ask_me: {
+    task: "thread",
+    seoTitle: "talonic_thread_ask_me — Put a Decision to the Person",
+    description:
+      "MCP tool that puts a question with two to four answers to the person as a card in their thread, on the web, in Slack or in Telegram, and waits for their answer.",
+    related: [
+      { label: "talonic_thread_decision", slug: "talonic-thread-decision" },
+      { label: "talonic_thread_away", slug: "talonic-thread-away" },
+    ],
+  },
+  talonic_thread_decision: {
+    task: "thread",
+    seoTitle: "talonic_thread_decision — Read a Decision Put to the Person",
+    description:
+      "MCP tool that reads one decision put to the person in their thread, with the answer they pressed, and waits a while for that answer when it is still open.",
+    related: [{ label: "talonic_thread_ask_me", slug: "talonic-thread-ask-me" }],
+  },
+  talonic_thread_away: {
+    task: "thread",
+    seoTitle: "talonic_thread_away — Mark Yourself Away From the Terminal",
+    description:
+      "MCP tool that marks the person away from their terminal, so Claude Code's permission requests and questions come to their thread instead, or back at it.",
+    related: [
+      { label: "talonic_thread_permission", slug: "talonic-thread-permission" },
+      { label: "talonic_thread_ask_me", slug: "talonic-thread-ask-me" },
+    ],
+  },
+  talonic_thread_decision_rules: {
+    task: "thread",
+    seoTitle: "talonic_thread_decision_rules — List Standing Permissions",
+    description:
+      "MCP tool that lists what Claude Code may do without asking the person first, each set by their own Always allow press, with how often each one was used.",
+    related: [{ label: "talonic_thread_revoke_rule", slug: "talonic-thread-revoke-rule" }],
+  },
+  talonic_thread_revoke_rule: {
+    task: "thread",
+    seoTitle: "talonic_thread_revoke_rule — Take Back a Standing Permission",
+    description:
+      "MCP tool that takes back one standing permission the person gave Claude Code, so that kind of tool call is asked about again in their thread or terminal.",
+    related: [{ label: "talonic_thread_decision_rules", slug: "talonic-thread-decision-rules" }],
+  },
   talonic_thread_list_drafts: {
     task: "thread",
     seoTitle: "talonic_thread_list_drafts — List Drafts Awaiting Approval",

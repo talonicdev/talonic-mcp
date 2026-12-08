@@ -95,6 +95,15 @@ export const MCP_CLIENTS: McpClient[] = [
     id: "claude-code",
     label: "Claude Code",
     blocks: [
+      {
+        type: "paragraph",
+        text: "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, its permission requests and questions come to your thread on the web, in Slack or in Telegram as cards you answer with one press, and Always allow means you are asked less over time. Type /talonic-agent:away when you leave and /talonic-agent:back when you return.",
+      },
+      {
+        type: "code",
+        language: "bash",
+        code: "claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp\n# then run /mcp inside Claude Code, choose plugin:talonic-agent:talonic and Authenticate",
+      },
       { type: "paragraph", text: "Hosted, signed in with your Talonic account:" },
       {
         type: "code",

@@ -116,6 +116,15 @@ Every local client launches the server the same way — a one-line `npx` invocat
 
 ## Client setup
 
+### Claude Code with your personal agent
+
+```bash
+claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp
+```
+
+Inside Claude Code the same works as `/plugin install talonic-agent --marketplace talonicdev/talonic-mcp`. Then run `/mcp`, choose `plugin:talonic-agent:talonic` and sign in with your Talonic account. While you are away from the terminal (`/talonic-agent:away`, back with `/talonic-agent:back`), Claude Code's permission requests and questions come to your Talonic thread as cards with buttons, on the web, in Slack and in Telegram. **Always allow** on a card means that kind of call goes ahead without asking from then on; `/talonic-agent:allowed` lists those rules and takes one back. Only your own press decides a card.
+
+
 <details>
 <summary><strong>Claude Desktop</strong></summary>
 
