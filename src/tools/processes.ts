@@ -20,7 +20,7 @@ import { zUuid, type ToolResult } from "./_shared.js"
  * talonic_process_publish. Alongside: talonic_process_try / _evaluate against
  * kept _examples, script steps via _script_draft → _script_test →
  * _script_approve, _details, _export, _resources, _extract_pipeline,
- * _form_preview, _group, _build_lookup_data; operate: _sign_off, _retry_item. Building touches a draft only; publish, rollback,
+ * _form_preview, _group, _build_lookup_data; operate: _sign_off, _retry_item, _catch_up. Building touches a draft only; publish, rollback,
  * delete and replacing an address change what runs for real and are marked
  * destructive. No tool carries a secret's value.
  */
@@ -119,6 +119,9 @@ const ITEM_DESCRIPTION =
 
 const RETRY_DESCRIPTION =
   "Try every failed step of a run again. Steps that send or call will send or call again: use when the cause of the failure is fixed."
+
+const CATCH_UP_DESCRIPTION =
+  "Bring what is already there up to the LIVE version of a process. Two kinds of items start: those an earlier version already handled (steps added since run for them; nothing already sent, filed, moved or decided for an item is repeated), and documents that arrived in its sources before it went live and never went through it (handled now for the first time, for real: mail is sent, files are filed). Returns `again` (items started), `runId`, `version` and `more` (true: call again once these are through). Does nothing while the process is not live. Call only when the user asked for what already lies there to be handled too."
 
 const SEND_BACK_DESCRIPTION =
   "Send items back from a sign-off step with a reason, for the caller: the opposite of talonic_process_sign. Allowed only where the caller is assigned. Moves real work: call only when the user decides."
@@ -559,6 +562,14 @@ export function registerProcessesTools(
         runTool(() =>
           apiJson(getToken, baseUrl, "POST", `${BASE}/runs/${encodeURIComponent(a.run_id)}/retry`),
         ),
+    ],
+    [
+      "talonic_process_catch_up",
+      "Bring earlier items up to the live version",
+      CATCH_UP_DESCRIPTION,
+      { process_id: zUuid() },
+      destructive,
+      (a) => runTool(() => apiJson(getToken, baseUrl, "POST", `${BASE}/${pid(a)}/catch-up`)),
     ],
     [
       "talonic_process_send_back",

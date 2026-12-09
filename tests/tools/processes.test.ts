@@ -48,6 +48,7 @@ describe("talonic_process_* tools", () => {
     ).toEqual(
       [
         "talonic_process_address",
+        "talonic_process_catch_up",
         "talonic_process_change",
         "talonic_process_check",
         "talonic_process_create",
@@ -158,7 +159,7 @@ describe("talonic_process_* tools", () => {
       expect(t[`talonic_process_${n}`].annotations.readOnlyHint, n).toBe(false)
       expect(t[`talonic_process_${n}`].annotations.destructiveHint, n).toBe(false)
     }
-    for (const n of ["publish", "rollback", "delete", "address"])
+    for (const n of ["publish", "rollback", "delete", "address", "catch_up"])
       expect(t[`talonic_process_${n}`].annotations.destructiveHint, n).toBe(true)
   })
 
@@ -264,6 +265,7 @@ describe("talonic_process_* tools", () => {
       ],
       ["delete", { process_id: PROC }, "DELETE", `${API}/${PROC}`, undefined],
       ["retry", { run_id: RUN }, "POST", `${API}/runs/${RUN}/retry`, undefined],
+      ["catch_up", { process_id: PROC }, "POST", `${API}/${PROC}/catch-up`, undefined],
       [
         "send_back",
         { process_id: PROC, run_id: RUN, step_id: "s_1", items: ["a"], reason: "Wrong amount" },

@@ -2202,6 +2202,42 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["process", "workflow", "Process Plane"],
   },
+  talonic_process_catch_up: {
+    task: "automate",
+    seoTitle: "talonic_process_catch_up — Handle What Is Already There",
+    description:
+      "MCP tool that runs a live Talonic process on what was already there: items an earlier version handled, and documents that arrived before it went live.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_catch_up({ "process_id": "1111…" })\n{ "again": 9, "runId": null, "more": false, "version": 1 }',
+      },
+    ],
+    faq: [
+      {
+        question: "Is anything sent or filed twice?",
+        answer:
+          "No. For an item an earlier version already handled, what was sent, filed, moved or decided is not repeated; only what is new or changed in the live version happens.",
+      },
+      {
+        question: "What about documents that arrived before the process went live?",
+        answer:
+          "They go through the live version for the first time, for real. A process otherwise starts only on what arrives after it went live.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_publish",
+        slug: "talonic-process-publish",
+      },
+      {
+        label: "talonic_process_runs",
+        slug: "talonic-process-runs",
+      },
+    ],
+    mentions: ["process", "workflow", "Process Plane"],
+  },
   talonic_process_send_back: {
     task: "review",
     seoTitle: "talonic_process_send_back — Send Items Back in a Run",
