@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { zUuid, type ToolResult } from "./_shared.js"
-import { apiJson, buildUrl, runTool } from "./_http.js"
+import { apiJson, buildUrl, runTool, accessCheckHeaders } from "./_http.js"
 
 /**
  * Agent turn tools: the person's own agent turns and home page over
@@ -88,7 +88,7 @@ export function handleHomePage(
 export async function probeAgentTurnsAccess(token: string, baseUrl?: string): Promise<boolean> {
   try {
     const res = await fetch(buildUrl(baseUrl, "/v1/agent/home/page"), {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     return res.ok

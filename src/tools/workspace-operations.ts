@@ -75,7 +75,7 @@ export function probeOperationsFamily(
   token: string,
   baseUrl?: string,
 ): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, family.probe.path, () => true, family.probe.params ?? {})
+  return probeAccessState(token, baseUrl, family.probe.path, undefined, family.probe.params ?? {})
 }
 
 /**

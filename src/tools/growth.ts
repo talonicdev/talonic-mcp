@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiHttpError, jsonOk, toolError, type ToolResult } from "./_shared.js"
-import { resolveFetch } from "./_http.js"
+import { resolveFetch, accessCheckHeaders } from "./_http.js"
 
 /**
  * Growth analytics tools — Talonic-internal.
@@ -66,7 +66,7 @@ async function growthGet(
 export async function probeGrowthAccess(token: string, baseUrl?: string): Promise<boolean> {
   try {
     const res = await fetch(`${baseUrl ?? DEFAULT_BASE}/v1/growth/access`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     return res.ok
