@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, buildUrl, runTool } from "./_http.js"
+import { apiJson, buildUrl, runTool, accessCheckHeaders } from "./_http.js"
 import { validationError, type ToolResult, zUuid } from "./_shared.js"
 
 /**
@@ -599,7 +599,7 @@ export function handleSetTerm(
 export async function probeContractsAccess(token: string, baseUrl?: string): Promise<boolean> {
   try {
     const res = await fetch(buildUrl(baseUrl, "/v1/contracts/import/status"), {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     return res.ok

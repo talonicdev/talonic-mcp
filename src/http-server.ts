@@ -177,15 +177,15 @@ export const partiesAccessCached = makeAccessCache(pathProbe("/v1/parties/status
 export const reviewAccessCached = makeAccessCache(pathProbe("/v1/field-reviews/summary"))
 /** @internal Exported for tests. */
 export const casesAccessCached = makeAccessCache((t) =>
-  probeAccessState(t, base(), "/v1/relation-claims/cases", () => true, { limit: 1 }),
+  probeAccessState(t, base(), "/v1/relation-claims/cases", undefined, { limit: 1 }),
 )
 /** @internal Exported for tests. */
 export const dataProductsAccessCached = makeAccessCache((t) =>
-  probeAccessState(t, base(), "/v1/data-products", () => true, { limit: 1 }),
+  probeAccessState(t, base(), "/v1/data-products", undefined, { limit: 1 }),
 )
 /** @internal Exported for tests. */
 export const dataPoliciesAccessCached = makeAccessCache((t) =>
-  probeAccessState(t, base(), "/v1/data-policies", () => true, { limit: 1 }),
+  probeAccessState(t, base(), "/v1/data-policies", undefined, { limit: 1 }),
 )
 /** @internal Exported for tests. */
 export const workspaceDataAccessCached = makeAccessCache(pathProbe("/v1/catalog"))

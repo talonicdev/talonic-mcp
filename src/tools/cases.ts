@@ -344,7 +344,7 @@ export function casesTools(getToken: () => string, baseUrl?: string): CasesToolS
  */
 export async function probeCasesAccess(token: string, baseUrl?: string): Promise<boolean> {
   return (
-    (await probeAccessState(token, baseUrl, "/v1/relation-claims/cases", () => true, {
+    (await probeAccessState(token, baseUrl, "/v1/relation-claims/cases", undefined, {
       limit: 1,
     })) === true
   )

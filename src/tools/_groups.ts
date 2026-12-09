@@ -191,7 +191,7 @@ export function probeGroup(
   token: string,
   baseUrl: string | undefined,
 ): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, group.probe.path, () => true, group.probe.params ?? {})
+  return probeAccessState(token, baseUrl, group.probe.path, undefined, group.probe.params ?? {})
 }
 
 /** Description block in the house format (WHAT / USE WHEN / NOT FOR / ARGS / RETURNS). @internal */

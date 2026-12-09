@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, buildUrl, runTool, sleep as defaultSleep } from "./_http.js"
+import { apiJson, buildUrl, runTool, sleep as defaultSleep, accessCheckHeaders } from "./_http.js"
 import { validationError, type ToolResult, zUuid } from "./_shared.js"
 
 /**
@@ -1038,7 +1038,7 @@ export function handleGroupCompanies(
 export async function probePartiesAccess(token: string, baseUrl?: string): Promise<boolean> {
   try {
     const res = await fetch(buildUrl(baseUrl, "/v1/parties/status"), {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     return res.ok

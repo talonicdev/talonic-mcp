@@ -107,6 +107,23 @@ export async function apiJson<T = unknown>(
  */
 export type ProbeAnswer = boolean | "unknown"
 
+const bearerHeaders = (token: string) => ({
+  Authorization: `Bearer ${token}`,
+  Accept: "application/json",
+})
+
+/**
+ * Headers for a request that only asks whether the credential may call a
+ * route. A route that can answer from its access checks alone then does so
+ * (204) without doing its read; any other route ignores the extra header and
+ * answers as always. Use only where nothing but the status is read.
+ *
+ * @internal
+ */
+export function accessCheckHeaders(token: string): Record<string, string> {
+  return { ...bearerHeaders(token), "X-Talonic-Access-Check": "1" }
+}
+
 /**
  * GET `path` with the caller's token and classify the answer. A refusal
  * (401/403/404 and other 4xx) is a definite false; only a reachable 2xx is
@@ -118,12 +135,13 @@ export async function probeAccessState(
   token: string,
   baseUrl: string | undefined,
   path: string,
-  accept: (body: unknown) => boolean = () => true,
+  accept?: (body: unknown) => boolean,
   params: QueryParams = {},
 ): Promise<ProbeAnswer> {
   try {
     const res = await fetch(buildUrl(baseUrl, path, params), {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      // Without `accept` only the status is read, so the route may answer from its access checks alone.
+      headers: accept ? bearerHeaders(token) : accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     if (res.status >= 500 || res.status === 429) {
@@ -131,6 +149,7 @@ export async function probeAccessState(
       return "unknown"
     }
     if (!res.ok) return false
+    if (!accept) return true
     const body = await res.json().catch(() => null)
     return accept(body)
   } catch (err) {

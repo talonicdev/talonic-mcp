@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { createServer } from "../../src/server-factory"
 import { contractsAccessCached, decisionTasksAccessCached } from "../../src/http-server"
 import { handleListApps, probeAgentTasksInUse, probeExternalAppsInUse } from "../../src/tools/apps"
+import { probeAccessState } from "../../src/tools/_http"
 
 const names = (opts: Record<string, unknown>) =>
   Object.keys((createServer({ apiKey: "tlnc_test", ...opts }) as any)._registeredTools)
@@ -140,5 +141,31 @@ describe("probes", () => {
       enabled: true,
       standard: null,
     })
+  })
+})
+
+describe("access checks ask the route for its access answer only", () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const headersOf = (mock: ReturnType<typeof vi.fn>) =>
+    (mock.mock.calls[0]![1] as { headers: Record<string, string> }).headers
+
+  it("a status-only check sends the access-check header and reads no body", async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal("fetch", fetchMock)
+    expect(await probeAccessState("t", undefined, "/v1/events", undefined, { limit: 1 })).toBe(true)
+    expect(headersOf(fetchMock)["X-Talonic-Access-Check"]).toBe("1")
+  })
+  it("a check that reads the body asks for the real answer", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ apps: [] }), { status: 200 }))
+    vi.stubGlobal("fetch", fetchMock)
+    expect(await probeAccessState("t", undefined, "/v1/apps", () => false)).toBe(false)
+    expect(headersOf(fetchMock)["X-Talonic-Access-Check"]).toBeUndefined()
+  })
+  it("a refusal is still a refusal", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 403 })),
+    )
+    expect(await probeAccessState("t", undefined, "/v1/events")).toBe(false)
   })
 })

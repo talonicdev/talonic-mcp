@@ -1379,7 +1379,7 @@ export function probeAppWorkflowGroup(
   token: string,
   baseUrl?: string,
 ): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, group.probePath, () => true, group.probeParams ?? {})
+  return probeAccessState(token, baseUrl, group.probePath, undefined, group.probeParams ?? {})
 }
 
 /** The ids of the groups whose probe passed for this credential (stdio: once at boot). */

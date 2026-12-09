@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, buildUrl, runTool } from "./_http.js"
+import { apiJson, buildUrl, runTool, accessCheckHeaders } from "./_http.js"
 import { validationError, zUuid, type ToolResult } from "./_shared.js"
 
 /**
@@ -58,7 +58,7 @@ const PERSONAL_NOTE =
 export async function probeIntegrationsAccess(token: string, baseUrl?: string): Promise<boolean> {
   try {
     const res = await fetch(buildUrl(baseUrl, "/v1/integrations/connectors"), {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5_000),
     })
     return res.ok

@@ -38,7 +38,7 @@ const destructive = {
 /** True when the caller's credential can read data products (tools are listed only then). */
 export async function probeDataProductsAccess(token: string, baseUrl?: string): Promise<boolean> {
   return (
-    (await probeAccessState(token, baseUrl, "/v1/data-products", () => true, { limit: 1 })) === true
+    (await probeAccessState(token, baseUrl, "/v1/data-products", undefined, { limit: 1 })) === true
   )
 }
 

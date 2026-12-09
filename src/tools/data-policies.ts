@@ -25,7 +25,7 @@ const write = {
 /** True when the caller's credential can read data policies (tools are listed only then). */
 export async function probeDataPoliciesAccess(token: string, baseUrl?: string): Promise<boolean> {
   return (
-    (await probeAccessState(token, baseUrl, "/v1/data-policies", () => true, { limit: 1 })) === true
+    (await probeAccessState(token, baseUrl, "/v1/data-policies", undefined, { limit: 1 })) === true
   )
 }
 
