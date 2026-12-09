@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **Agentic Data Ingest sources.** New tools `talonic_agentic_sources`, `talonic_agentic_sources_create`, `talonic_agentic_sources_update` and `talonic_agentic_sources_add_records`: a named source you or your agent keep filled with data that has no connector (card statements, a bank export), one table in the workspace. Records are written by key, so sending an overlapping export again is safe. Listed when the workspace offers it.
+
 ### Fixed
 
 - **The Claude Code plugin installs beside the prospect-pages plugin.** Its marketplace was also named `talonic`, so `claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp` refused to add it; it is now `talonic-mcp`.
