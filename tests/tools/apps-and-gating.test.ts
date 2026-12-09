@@ -48,11 +48,46 @@ describe("probe cache never drops tools on a transient failure", () => {
       ),
     ).toBe(true)
   })
-  it("does not cache an unknown answer", async () => {
+  it("does not store an unknown answer: the platform is asked again after the retry window", async () => {
+    let t = 0
+    const now = () => t
     const probe = vi.fn(async () => "unknown" as const)
-    expect(await decisionTasksAccessCached("tok-new", probe)).toBe(false)
-    expect(await decisionTasksAccessCached("tok-new", probe)).toBe(false)
+    expect(await decisionTasksAccessCached("tok-new", probe, now)).toBe(false)
+    t += 31 * 1000
+    expect(await decisionTasksAccessCached("tok-new", probe, now)).toBe(false)
     expect(probe).toHaveBeenCalledTimes(2)
+    t += 31 * 1000
+    expect(await decisionTasksAccessCached("tok-new", async () => true, now)).toBe(true)
+  })
+  it("does not ask again on every request while the platform cannot be asked", async () => {
+    let t = 0
+    const now = () => t
+    const probe = vi.fn(async () => "unknown" as const)
+    expect(await decisionTasksAccessCached("tok-stall", probe, now)).toBe(false)
+    t += 1000
+    expect(await decisionTasksAccessCached("tok-stall", probe, now)).toBe(false)
+    t += 1000
+    expect(await decisionTasksAccessCached("tok-stall", probe, now)).toBe(false)
+    expect(probe).toHaveBeenCalledTimes(1)
+  })
+  it("keeps the last known answer during the retry window", async () => {
+    let t = 0
+    const now = () => t
+    expect(await contractsAccessCached("tok-keep", async () => true, now)).toBe(true)
+    t += 10 * 60 * 1000
+    const probe = vi.fn(async () => "unknown" as const)
+    expect(await contractsAccessCached("tok-keep", probe, now)).toBe(true)
+    expect(await contractsAccessCached("tok-keep", probe, now)).toBe(true)
+    expect(probe).toHaveBeenCalledTimes(1)
+  })
+  it("requests that arrive while a probe is running share it", async () => {
+    let release: (answer: boolean) => void = () => {}
+    const probe = vi.fn(() => new Promise<boolean>((resolve) => (release = resolve)))
+    const first = decisionTasksAccessCached("tok-shared", probe)
+    const second = decisionTasksAccessCached("tok-shared", probe)
+    release(true)
+    expect(await Promise.all([first, second])).toEqual([true, true])
+    expect(probe).toHaveBeenCalledTimes(1)
   })
 })
 

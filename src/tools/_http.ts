@@ -126,11 +126,17 @@ export async function probeAccessState(
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(5_000),
     })
-    if (res.status >= 500 || res.status === 429) return "unknown"
+    if (res.status >= 500 || res.status === 429) {
+      console.error(`access probe unanswered: ${path} (HTTP ${res.status})`)
+      return "unknown"
+    }
     if (!res.ok) return false
     const body = await res.json().catch(() => null)
     return accept(body)
-  } catch {
+  } catch (err) {
+    // Name the route: a probe that times out slows every connection, and
+    // nothing else records which one it was. stderr keeps stdio clean.
+    console.error(`access probe unanswered: ${path} (${err instanceof Error ? err.name : "error"})`)
     return "unknown"
   }
 }

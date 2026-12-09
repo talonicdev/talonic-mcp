@@ -78,16 +78,28 @@ const PORT = Number(process.env["PORT"] ?? 3000)
 const PROBE_TTL_MS = 5 * 60 * 1000
 
 /**
+ * How long an unknown probe answer stands before the platform is asked again.
+ * A probe that cannot be answered costs its full timeout, and a client sends
+ * several requests to connect, so asking again on each one made every
+ * connection wait that timeout several times over.
+ */
+const PROBE_UNKNOWN_RETRY_MS = 30 * 1000
+
+/**
  * One per-token access cache. A probe answers true / false, or "unknown"
  * when the platform could not be asked (timeout, network, 5xx, 429). An
  * unknown answer never removes tools a session already had: it reuses the
- * last known answer (even an expired one) and is not cached, so the next
- * request asks again. Before this, one slow probe silently dropped a whole
- * app's tools for five minutes, mid-conversation, and calls to them then
- * failed as "unknown tool".
+ * last known answer (even an expired one). It is not stored as an answer;
+ * the platform is asked again after PROBE_UNKNOWN_RETRY_MS, and requests in
+ * between reuse the last known answer without waiting. Requests that arrive
+ * while a probe is running share it. Before this, one slow probe silently
+ * dropped a whole app's tools for five minutes, mid-conversation, and calls
+ * to them then failed as "unknown tool".
  */
 function makeAccessCache(defaultProbe: (token: string) => Promise<ProbeAnswer>) {
   const cache = new Map<string, { ok: boolean; expiresAt: number }>()
+  const retryAfter = new Map<string, number>()
+  const running = new Map<string, Promise<ProbeAnswer>>()
   return async function accessCached(
     token: string,
     probe: (token: string) => Promise<ProbeAnswer> = defaultProbe,
@@ -95,13 +107,21 @@ function makeAccessCache(defaultProbe: (token: string) => Promise<ProbeAnswer>) 
   ): Promise<boolean> {
     const hit = cache.get(token)
     if (hit && hit.expiresAt > now()) return hit.ok
-    let answer: ProbeAnswer
-    try {
-      answer = await probe(token)
-    } catch {
-      answer = "unknown"
+    if ((retryAfter.get(token) ?? 0) > now()) return hit?.ok ?? false
+    let pending = running.get(token)
+    if (!pending) {
+      pending = (async () => probe(token))()
+        .catch((): ProbeAnswer => "unknown")
+        .finally(() => running.delete(token))
+      running.set(token, pending)
     }
-    if (answer === "unknown") return hit?.ok ?? false
+    const answer = await pending
+    if (answer === "unknown") {
+      if (retryAfter.size >= 1000) retryAfter.clear()
+      retryAfter.set(token, now() + PROBE_UNKNOWN_RETRY_MS)
+      return hit?.ok ?? false
+    }
+    retryAfter.delete(token)
     if (cache.size >= 1000) cache.clear()
     cache.set(token, { ok: answer, expiresAt: now() + PROBE_TTL_MS })
     return answer
