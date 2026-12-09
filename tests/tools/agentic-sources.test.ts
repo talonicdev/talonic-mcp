@@ -32,29 +32,29 @@ describe("agentic sources tools", () => {
     })
     vi.unstubAllGlobals()
     call = stub({})
-    await runGroupTool(tool("talonic_agentic_sources"), ctx, { source: "Amex card" })
-    expect(call().url).toBe("https://api.example.test/v1/agentic-ingest/sources/Amex%20card")
+    await runGroupTool(tool("talonic_agentic_sources"), ctx, { source: "Card export" })
+    expect(call().url).toBe("https://api.example.test/v1/agentic-ingest/sources/Card%20export")
   })
 
   it("creates and changes with the settings as the body", async () => {
     let call = stub({})
     await runGroupTool(tool("talonic_agentic_sources_create"), ctx, {
-      name: "Amex",
+      name: "Expenses",
       key_columns: ["reference"],
       remind_every_days: 7,
     })
     expect(call()).toMatchObject({
       method: "POST",
-      body: { name: "Amex", key_columns: ["reference"], remind_every_days: 7 },
+      body: { name: "Expenses", key_columns: ["reference"], remind_every_days: 7 },
     })
     vi.unstubAllGlobals()
     call = stub({})
     await runGroupTool(tool("talonic_agentic_sources_update"), ctx, {
-      source: "Amex",
+      source: "Expenses",
       remind_every_days: null,
     })
     expect(call()).toMatchObject({
-      url: "https://api.example.test/v1/agentic-ingest/sources/Amex",
+      url: "https://api.example.test/v1/agentic-ingest/sources/Expenses",
       method: "PATCH",
       body: { remind_every_days: null },
     })
@@ -63,11 +63,11 @@ describe("agentic sources tools", () => {
   it("hands records in as the body of the source's records route", async () => {
     const call = stub({ inserted: 1 })
     await runGroupTool(tool("talonic_agentic_sources_add_records"), ctx, {
-      source: "Amex",
+      source: "Expenses",
       records: [{ reference: "r1", amount: -5 }],
     })
     expect(call()).toEqual({
-      url: "https://api.example.test/v1/agentic-ingest/sources/Amex/records",
+      url: "https://api.example.test/v1/agentic-ingest/sources/Expenses/records",
       method: "POST",
       body: { records: [{ reference: "r1", amount: -5 }] },
     })

@@ -71,7 +71,7 @@ export const section: RawSection = {
       type: "code",
       language: "json",
       title: "Add a week of card transactions",
-      code: '{ "source": "Amex", "records": [{ "reference": "320261204…", "date": "2026-12-04", "description": "AWS EMEA", "amount": -84.20, "currency": "EUR" }] }\n\n→ { "inserted": 1, "updated": 0, "unchanged": 0, "row_count": 214 }',
+      code: '{ "source": "Card statements", "records": [{ "reference": "320261204…", "date": "2026-12-04", "description": "Cloud hosting", "amount": -84.20, "currency": "EUR" }] }\n\n→ { "inserted": 1, "updated": 0, "unchanged": 0, "row_count": 214 }',
     },
   ],
   related: [],

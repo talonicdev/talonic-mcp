@@ -116,7 +116,7 @@ export const agenticSourcesGroup: ToolGroup = {
       description: CREATE,
       route: "POST /v1/agentic-ingest/sources",
       inputSchema: {
-        name: z.string().min(1).max(120).describe('The source\'s name, e.g. "Amex"'),
+        name: z.string().min(1).max(120).describe("The source's name, in the person's words"),
         ...settings,
       },
       annotations: write(false),
