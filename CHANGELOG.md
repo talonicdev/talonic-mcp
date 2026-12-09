@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **`talonic_process_catch_up`: handle what was already there.** Starts the live version of a process on the items an earlier version handled (nothing already sent, filed, moved or decided is repeated) and on documents that arrived in its sources before it went live. Over the new `POST /v1/processes/{id}/catch-up`.
+
 ### Fixed
 
 - **The Claude Code plugin installs beside the prospect-pages plugin.** Its marketplace was also named `talonic`, so `claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp` refused to add it; it is now `talonic-mcp`.

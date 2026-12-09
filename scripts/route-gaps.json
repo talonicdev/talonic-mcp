@@ -70,6 +70,13 @@
       "kind": "pending-spec",
       "reason": "ships with platform #2411",
       "served_by": "platform PR #2375 (talonicdev/platform)"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/processes/{}/catch-up",
+      "kind": "pending-spec",
+      "reason": "ships with platform #3034",
+      "served_by": "platform PR #3034 (talonicdev/platform), packages/api/src/processes/processes-api.controller.ts"
     }
   ]
 }

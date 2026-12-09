@@ -1762,6 +1762,23 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_process_catch_up",
+    "group": "processes",
+    "title": "Bring earlier items up to the live version",
+    "description": "Bring what is already there up to the LIVE version of a process. Two kinds of items start: those an earlier version already handled (steps added since run for them; nothing already sent, filed, moved or decided for an item is repeated), and documents that arrived in its sources before it went live and never went through it (handled now for the first time, for real: mail is sent, files are filed). Returns `again` (items started), `runId`, `version` and `more` (true: call again once these are through). Does nothing while the process is not live. Call only when the user asked for what already lies there to be handled too.",
+    "readOnly": false,
+    "destructive": true,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "process_id",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "name": "talonic_process_send_back",
     "group": "processes",
     "title": "Send items back from a sign-off",

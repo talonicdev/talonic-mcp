@@ -49,7 +49,7 @@
         "type": "list",
         "items": [
           "**40 tools** are listed in every session.",
-          "**41 process tools** are listed when your role can see processes in the workspace.",
+          "**42 process tools** are listed when your role can see processes in the workspace.",
           "**251 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
@@ -6213,6 +6213,7 @@
           "[`talonic_process_runs`](/docs/mcp/tools/process-runs): Runs across all processes, newest first: state (running, completed, failed, stuck = open with a failed item), items done, waiting and failed.",
           "[`talonic_process_item`](/docs/mcp/tools/process-item): One item's way through a run, step by step (status, time, note such as why it stopped or where a mail went), and its values now.",
           "[`talonic_process_retry`](/docs/mcp/tools/process-retry): Try every failed step of a run again.",
+          "[`talonic_process_catch_up`](/docs/mcp/tools/process-catch-up): Bring what is already there up to the LIVE version of a process.",
           "[`talonic_process_sign_off`](/docs/mcp/tools/process-sign-off): One sign-off step as the caller sees it: the brief (who signs, instructions, fields, choices), whether the caller may sign, and only then the items waiting with the values to check and the latest decisions.",
           "[`talonic_process_retry_item`](/docs/mcp/tools/process-retry-item): Try one failed step again for one item of a run: an email or a call is sent again, an item a signer sent back goes back to its signers."
         ]
@@ -13870,6 +13871,105 @@
       {
         "question": "Does a retry repeat steps that succeeded?",
         "answer": "No. Only failed steps run again."
+      }
+    ],
+    "mentions": [
+      "process",
+      "workflow",
+      "Process Plane"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-process-catch-up",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_process_catch_up",
+    "seoTitle": "talonic_process_catch_up — Handle What Is Already There",
+    "description": "MCP tool that runs a live Talonic process on what was already there: items an earlier version handled, and documents that arrived before it went live.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Bring what is already there up to the LIVE version of a process. Two kinds of items start: those an earlier version already handled (steps added since run for them; nothing already sent, filed, moved or decided for an item is repeated), and documents that arrived in its sources before it went live and never went through it (handled now for the first time, for real: mail is sent, files are filed). Returns `again` (items started), `runId`, `version` and `more` (true: call again once these are through). Does nothing while the process is not live. Call only when the user asked for what already lies there to be handled too."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Changes workspace data and can't be undone.** Call it only when the user asked."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "process_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Example",
+        "code": "// talonic_process_catch_up({ \"process_id\": \"1111…\" })\n{ \"again\": 9, \"runId\": null, \"more\": false, \"version\": 1 }"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_process_publish",
+        "slug": "mcp-talonic-process-publish"
+      },
+      {
+        "label": "talonic_process_runs",
+        "slug": "mcp-talonic-process-runs"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Is anything sent or filed twice?",
+        "answer": "No. For an item an earlier version already handled, what was sent, filed, moved or decided is not repeated; only what is new or changed in the live version happens."
+      },
+      {
+        "question": "What about documents that arrived before the process went live?",
+        "answer": "They go through the live version for the first time, for real. A process otherwise starts only on what arrives after it went live."
       }
     ],
     "mentions": [
