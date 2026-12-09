@@ -269,6 +269,7 @@ describe("integrations tools", () => {
     expect(await integrationsAccessCached("tok-int", async () => true, clock)).toBe(true)
     now += 10 * 60_000
     expect(await integrationsAccessCached("tok-int", async () => "unknown", clock)).toBe(true)
+    now += 31_000 // past the wait before the platform is asked again
     expect(await integrationsAccessCached("tok-int", async () => false, clock)).toBe(false)
   })
 
