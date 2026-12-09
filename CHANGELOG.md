@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.114] - 2026-12-09
+
 ### Fixed
 
 - **The Claude Code plugin installs beside the prospect-pages plugin.** Its marketplace was also named `talonic`, so `claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp` refused to add it; it is now `talonic-mcp`.
