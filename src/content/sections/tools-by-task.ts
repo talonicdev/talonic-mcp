@@ -90,7 +90,7 @@ export const TASKS: { task: ToolTask; id: string; title: string; intro: string }
     id: "thread",
     title: "Your thread, the agent and My Data",
     intro:
-      "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you. A connector session needs the thread:read and thread:write scopes, capped by your own permissions; a connector added before they were requested lists only talonic_thread_reconnect, which tells the person to reconnect once; clients that support step-up authorization are asked to re-consent automatically.",
+      "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you. A connector session needs the thread:read and thread:write scopes, capped by your own permissions; a connector added before they were requested lists only talonic_thread_reconnect, which tells the person to reconnect once; clients that support step-up authorization are asked to re-consent automatically. A connection that carries a fixed API key without those two scopes lists the same tool, which says what to change: remove the key so the connection signs you in, or use a key that has the scopes.",
   },
   {
     task: "apps",
