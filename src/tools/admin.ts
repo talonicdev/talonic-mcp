@@ -3,9 +3,9 @@ import { zUuid } from "./_shared.js"
 import { READ, describe, write, type ToolGroup } from "./_groups.js"
 
 /**
- * Workspace administration over `/v1/account`, `/v1/webhooks` and
- * `/v1/billing/upgrade-link`: API keys (list, create, revoke), the account
- * snapshot, webhook configurations (CRUD plus the event types they accept),
+ * Workspace administration over `/v1/account`, `/v1/workspaces`, `/v1/team/organization`,
+ * `/v1/webhooks` and `/v1/billing/upgrade-link`: API keys (list, create, revoke), new
+ * workspaces and renaming, the account snapshot, webhook configurations (CRUD plus the event types they accept),
  * and the buy-credits link a person opens to pay.
  *
  * Policy lives on the platform and is applied on every call: key listing and
@@ -50,6 +50,26 @@ const CREATE_KEY = describe({
     "{ id, name, key (the secret, shown once), masked_prefix, scopes[], created_at, expires_at, warning }.",
   errors:
     "403 scope_not_grantable when a requested scope is not held by the calling credential; 403 when key creation is managed by Talonic for this workspace.",
+})
+
+const CREATE_WORKSPACE = describe({
+  what: "Create a new, empty workspace for the person behind this credential and get one API key into it. The person is its only member (owner); nothing from the current workspace is copied. The key is returned ONCE in `key`: hand it to the user straight away, tell them to store it, and never repeat it, summarize it, write it to a log, or pass it to another tool. It carries this credential's scopes unless `scopes` names fewer. Every later call into the new workspace (uploads, questions, apps, renaming) uses that key, not this one. Ask the user before creating a workspace.",
+  use: "the user wants a clean workspace, e.g. to try a new set of documents without mixing them into this one.",
+  not: "renaming a workspace (talonic_rename_workspace); a new key for this workspace (talonic_create_api_key).",
+  args: "`name` (1-200 characters, shown for the workspace), `key_name` (optional label of the key), `scopes` (optional subset of this credential's scopes).",
+  returns:
+    "{ workspace { id, name, plan }, key (the secret, shown once), masked_prefix, scopes[], expires_at, warning, next_steps[] }.",
+  errors:
+    "403 scope_not_grantable when a requested scope is not held by this credential; 429 when the person has created the most workspaces allowed in 24 hours.",
+})
+
+const RENAME_WORKSPACE = describe({
+  what: "Rename the workspace this credential belongs to. Only the name changes; members, documents and keys stay as they are. To rename a workspace made with talonic_create_workspace, call this with that workspace's key.",
+  use: "the user asks to rename the workspace.",
+  not: "creating a workspace (talonic_create_workspace).",
+  args: "`name` (1-200 characters).",
+  returns: "{ id, name }.",
+  errors: "403 when the person behind the credential may not manage the team.",
 })
 
 const REVOKE_KEY = describe({
@@ -173,6 +193,32 @@ export const adminGroup: ToolGroup = {
       route: "DELETE /v1/account/keys/{keyId}",
       inputSchema: { key_id: zUuid().describe("The key, from talonic_list_api_keys.") },
       annotations: write(true, true),
+    },
+    {
+      name: "talonic_create_workspace",
+      title: "Create a workspace",
+      description: CREATE_WORKSPACE,
+      route: "POST /v1/workspaces",
+      inputSchema: {
+        name: z.string().min(1).max(200).describe("Name shown for the new workspace."),
+        key_name: z.string().min(1).max(100).optional().describe("Label of the key minted in it."),
+        scopes: z
+          .array(z.enum(SCOPES))
+          .min(1)
+          .optional()
+          .describe("Subset of this credential's scopes; omitted = the same scopes."),
+      },
+      annotations: write(false),
+      body: ["name", "key_name", "scopes"],
+    },
+    {
+      name: "talonic_rename_workspace",
+      title: "Rename the workspace",
+      description: RENAME_WORKSPACE,
+      route: "PATCH /v1/team/organization",
+      inputSchema: { name: z.string().min(1).max(200).describe("The new name.") },
+      annotations: write(false, true),
+      body: ["name"],
     },
     {
       name: "talonic_get_account",

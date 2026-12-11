@@ -3490,6 +3490,58 @@
       {
         "type": "heading",
         "level": 3,
+        "id": "talonic-create-workspace",
+        "text": "talonic_create_workspace"
+      },
+      {
+        "type": "paragraph",
+        "text": "Creates a new, empty workspace for the person behind the credential, with that person as its only member, and returns one key into it, once in `key`. Nothing from the current workspace is copied. Use the returned key for every call into the new workspace. A person can create a limited number of workspaces per day."
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "Name shown for the workspace (1-200 characters)."
+          },
+          {
+            "name": "key_name",
+            "type": "string",
+            "description": "Label of the key minted in the new workspace."
+          },
+          {
+            "name": "scopes",
+            "type": "string[]",
+            "description": "Subset of the calling credential's scopes. Default: the same scopes."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "talonic-rename-workspace",
+        "text": "talonic_rename_workspace"
+      },
+      {
+        "type": "paragraph",
+        "text": "Renames the workspace the credential belongs to. To rename a workspace made with talonic_create_workspace, call it with that workspace's key."
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "The new name (1-200 characters)."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 3,
         "id": "talonic-revoke-api-key",
         "text": "talonic_revoke_api_key"
       },
