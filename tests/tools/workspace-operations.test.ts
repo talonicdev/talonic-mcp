@@ -341,6 +341,30 @@ const CASES: Array<[string, Record<string, unknown>, string, string, unknown?]> 
     "DELETE",
     `/v1/search/saved-filters/${ITEM}`,
   ],
+  // Reference tables
+  ["talonic_reference_tables_list", {}, "GET", "/v1/reference-data"],
+  [
+    "talonic_reference_tables_create",
+    {
+      name: "Price list",
+      data: [{ sku: "A-1", price: 3 }],
+      columns: [{ name: "sku", concept: "article_number" }, "price"],
+    },
+    "POST",
+    "/v1/reference-data",
+    {
+      name: "Price list",
+      data: [{ sku: "A-1", price: 3 }],
+      columns: [{ name: "sku", concept: "article_number" }, "price"],
+    },
+  ],
+  ["talonic_reference_tables_get", { table_id: ITEM }, "GET", `/v1/reference-data/${ITEM}`],
+  [
+    "talonic_reference_tables_rows",
+    { table_id: ITEM, page: 2, limit: 50 },
+    "GET",
+    `/v1/reference-data/${ITEM}/rows?page=2&limit=50`,
+  ],
   // Document types
   ["talonic_document_types_list", {}, "GET", "/v1/document-types"],
   [
@@ -412,7 +436,7 @@ describe("workspace operation tools: listing", () => {
     const all = OPERATIONS_TOOLS.map((t) => t.name)
     expect(new Set(all).size).toBe(all.length)
     expect(names()).toEqual([...all].sort())
-    expect(all.length).toBe(60)
+    expect(all.length).toBe(64)
   })
 
   it("has one mapping case per tool (the multipart import has its own)", () => {
@@ -427,7 +451,7 @@ describe("workspace operation tools: listing", () => {
 describe("workspace operation tools: contracts", () => {
   it.each(OPERATIONS_TOOLS.map((t) => [t.name, t] as const))("%s", (_name, t) => {
     expect(t.name).toMatch(
-      /^talonic_(pipeline|ingest|documents|collections|saved_filters|document_types)_[a-z_]+$/,
+      /^talonic_(pipeline|ingest|documents|collections|saved_filters|document_types|reference_tables)_[a-z_]+$/,
     )
     const { method, path } = parseRoute(t.route)
     expect(path.startsWith("/v1/")).toBe(true)
@@ -596,6 +620,7 @@ describe("probes", () => {
         `${API}/v1/documents/tags`,
         `${API}/v1/extract/queue-status`,
         `${API}/v1/pipelines?limit=1`,
+        `${API}/v1/reference-data`,
         `${API}/v1/search/saved-filters`,
         `${API}/v1/settings/ingest-stages`,
       ].sort(),

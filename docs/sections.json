@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**251 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**255 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -5929,7 +5929,11 @@
           "[`talonic_ingest_skipped_duplicates`](/docs/mcp/tools/ingest-skipped-duplicates): Uploads that were not processed because an identical document already existed, newest first (up to 1000), each naming the existing document.",
           "[`talonic_ingest_process_duplicate`](/docs/mcp/tools/ingest-process-duplicate): Create a new document for an upload that was skipped as a duplicate.",
           "[`talonic_ingest_settings`](/docs/mcp/tools/ingest-settings): Which optional steps run when documents arrive in this workspace, each on by default: `classification` (document types), `triage` (sensitivity tags), `grounding_gate` (checking low-confidence values against the page), `entity_linking` (links between documents), `delivery` (the `document.extracted` notification to webhooks and destinations) and `registry_binding` (matching values to the workspace's fields).",
-          "[`talonic_ingest_update_settings`](/docs/mcp/tools/ingest-update-settings): Turn optional ingest steps on or off; only the steps given change."
+          "[`talonic_ingest_update_settings`](/docs/mcp/tools/ingest-update-settings): Turn optional ingest steps on or off; only the steps given change.",
+          "[`talonic_reference_tables_list`](/docs/mcp/tools/reference-tables-list): The workspace's reference tables, newest first: name, how each arrived, its status (importing, ready, failed), row count and columns.",
+          "[`talonic_reference_tables_create`](/docs/mcp/tools/reference-tables-create): Keep a table of records the user handed you (rows of a price list, a ledger, a partner list) as a reference table of the workspace.",
+          "[`talonic_reference_tables_get`](/docs/mcp/tools/reference-tables-get): One reference table and where its import stands: status importing, ready (every row readable) or failed, with `error` saying why.",
+          "[`talonic_reference_tables_rows`](/docs/mcp/tools/reference-tables-rows): Rows of one reference table, page by page (limit up to 500)."
         ]
       },
       {
@@ -23427,6 +23431,423 @@
       {
         "label": "talonic_document_types_pending",
         "slug": "mcp-talonic-document-types-pending"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-reference-tables-list",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_reference_tables_list",
+    "seoTitle": "talonic_reference_tables_list — List Reference Tables",
+    "description": "MCP tool that lists the workspace's reference tables, newest first, with how each arrived, its import status, row count and columns, to find a table id to read.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "The workspace's reference tables, newest first: name, how each arrived, its status (importing, ready, failed), row count and columns."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Returns:** { data: [{ id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }] }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_reference_tables_rows",
+        "slug": "mcp-talonic-reference-tables-rows"
+      },
+      {
+        "label": "talonic_reference_tables_create",
+        "slug": "mcp-talonic-reference-tables-create"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-reference-tables-create",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_reference_tables_create",
+    "seoTitle": "talonic_reference_tables_create — Keep Rows as a Table",
+    "description": "MCP tool that keeps rows you hand it (a price list, a ledger, a partner list) as a reference table. Small tables are ready at once; larger ones import first.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Keep a table of records the user handed you (rows of a price list, a ledger, a partner list) as a reference table of the workspace."
+      },
+      {
+        "type": "paragraph",
+        "text": "A small table (up to 1,000 rows by default) is written before the answer (status ready). A larger table answers at once with status importing: poll talonic_reference_tables_get until it is ready, or failed (then `error` says why and no rows were kept)."
+      },
+      {
+        "type": "paragraph",
+        "text": "A column whose name is exactly the name of a field the workspace already has is read as that field. To say what a column is outright, give `columns` with `{ name, concept }`, the concept being a field name from talonic_list_fields."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Returns:** { id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }.",
+          "A 403 names its reason (insufficient_scope, insufficient_role, no_person, person_inactive, workspace_read_only): the key's person must be allowed the same action in the Talonic web app, and an OAuth connection must have granted the scope. Tell the user; do not retry."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "Table name."
+          },
+          {
+            "name": "data",
+            "type": "object[]",
+            "required": true,
+            "description": "Rows, each an object of column name to value."
+          },
+          {
+            "name": "columns",
+            "type": "string | object[]",
+            "required": false,
+            "description": "Columns in order; an object can state the field a column is."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"name\": \"<name>\",\n  \"data\": [\n    \"<data>\"\n  ]\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_reference_tables_get",
+        "slug": "mcp-talonic-reference-tables-get"
+      },
+      {
+        "label": "talonic_list_fields",
+        "slug": "mcp-talonic-list-fields"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-reference-tables-get",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_reference_tables_get",
+    "seoTitle": "talonic_reference_tables_get — Reference Table Status",
+    "description": "MCP tool that reads one reference table and where its import stands: importing, ready with every row readable, or failed with a reason. Poll it after a create.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "One reference table and where its import stands: status importing, ready (every row readable) or failed, with `error` saying why."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Returns:** { id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "table_id",
+            "type": "string",
+            "required": true,
+            "description": "The table, from talonic_reference_tables_list or the create answer."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"table_id\": \"<table_id>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_reference_tables_create",
+        "slug": "mcp-talonic-reference-tables-create"
+      },
+      {
+        "label": "talonic_reference_tables_rows",
+        "slug": "mcp-talonic-reference-tables-rows"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-reference-tables-rows",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_reference_tables_rows",
+    "seoTitle": "talonic_reference_tables_rows — Read Reference Table Rows",
+    "description": "MCP tool that reads the rows of one reference table page by page, up to 500 rows a page, with the total row count, so an agent can work through a table in full.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Rows of one reference table, page by page (limit up to 500)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Returns:** { data: [{ id, ...columns }], pagination: { page, limit, total } }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "table_id",
+            "type": "string",
+            "required": true,
+            "description": "The table, from talonic_reference_tables_list or the create answer."
+          },
+          {
+            "name": "page",
+            "type": "integer",
+            "required": false,
+            "description": "Page, from 1. Range: 1 to 9007199254740991."
+          },
+          {
+            "name": "limit",
+            "type": "integer",
+            "required": false,
+            "description": "Rows per page, default 100. Range: 1 to 500."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"table_id\": \"<table_id>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_reference_tables_list",
+        "slug": "mcp-talonic-reference-tables-list"
       }
     ],
     "faq": [],

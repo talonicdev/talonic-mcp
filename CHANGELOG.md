@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Reference table tools (workspace operations, listed when `GET /v1/reference-data` answers): `talonic_reference_tables_list`, `talonic_reference_tables_create` (rows in; a column can state the field it is), `talonic_reference_tables_get` (import status) and `talonic_reference_tables_rows`.
+
 ## [0.1.115] - 2026-12-09
 
 ### Changed

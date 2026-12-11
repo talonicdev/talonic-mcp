@@ -528,4 +528,41 @@ export const OPERATIONS_PAGES: Record<string, ToolPage> = {
       "MCP tool that dismisses one proposed document type without creating a type, clearing it from the list of proposals waiting for a decision in the workspace.",
     related: [{ label: "talonic_document_types_pending", slug: "talonic-document-types-pending" }],
   },
+  talonic_reference_tables_list: {
+    task: "sources",
+    seoTitle: "talonic_reference_tables_list — List Reference Tables",
+    description:
+      "MCP tool that lists the workspace's reference tables, newest first, with how each arrived, its import status, row count and columns, to find a table id to read.",
+    related: [
+      { label: "talonic_reference_tables_rows", slug: "talonic-reference-tables-rows" },
+      { label: "talonic_reference_tables_create", slug: "talonic-reference-tables-create" },
+    ],
+  },
+  talonic_reference_tables_create: {
+    task: "sources",
+    seoTitle: "talonic_reference_tables_create — Keep Rows as a Table",
+    description:
+      "MCP tool that keeps rows you hand it (a price list, a ledger, a partner list) as a reference table. Small tables are ready at once; larger ones import first.",
+    related: [
+      { label: "talonic_reference_tables_get", slug: "talonic-reference-tables-get" },
+      { label: "talonic_list_fields", slug: "talonic-list-fields" },
+    ],
+  },
+  talonic_reference_tables_get: {
+    task: "sources",
+    seoTitle: "talonic_reference_tables_get — Reference Table Status",
+    description:
+      "MCP tool that reads one reference table and where its import stands: importing, ready with every row readable, or failed with a reason. Poll it after a create.",
+    related: [
+      { label: "talonic_reference_tables_create", slug: "talonic-reference-tables-create" },
+      { label: "talonic_reference_tables_rows", slug: "talonic-reference-tables-rows" },
+    ],
+  },
+  talonic_reference_tables_rows: {
+    task: "sources",
+    seoTitle: "talonic_reference_tables_rows — Read Reference Table Rows",
+    description:
+      "MCP tool that reads the rows of one reference table page by page, up to 500 rows a page, with the total row count, so an agent can work through a table in full.",
+    related: [{ label: "talonic_reference_tables_list", slug: "talonic-reference-tables-list" }],
+  },
 }

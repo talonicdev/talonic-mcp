@@ -7,10 +7,11 @@ import { DOCUMENT_ORGANISING_TOOLS } from "./document-organising.js"
 import { COLLECTION_TOOLS } from "./collections.js"
 import { SAVED_FILTER_TOOLS } from "./saved-filters.js"
 import { DOCUMENT_TYPE_TOOLS } from "./document-types.js"
+import { REFERENCE_TABLE_TOOLS } from "./reference-tables.js"
 
 /**
  * Workspace operation tool families: running a Spec run, ingest operations,
- * organising documents, collections, saved filters and document types. Each
+ * organising documents, collections, saved filters, document types and reference tables. Each
  * family is listed only when its probe (a read of the family) answers 2xx for
  * the connection, so a credential without the scope, a workspace on a
  * platform that does not serve the routes yet, or a person without access
@@ -27,6 +28,7 @@ export type OperationsFamily =
   | "collections"
   | "saved_filters"
   | "document_types"
+  | "reference_tables"
 
 /** One family: its probe and its tools. */
 export interface OperationsFamilyDefinition {
@@ -64,6 +66,7 @@ export const OPERATIONS_FAMILIES: readonly OperationsFamilyDefinition[] = [
     probe: { path: "/v1/document-types/pending-confirmations/count" },
     tools: DOCUMENT_TYPE_TOOLS,
   },
+  { key: "reference_tables", probe: { path: "/v1/reference-data" }, tools: REFERENCE_TABLE_TOOLS },
 ]
 
 /** Every workspace operation tool, in family order. */
