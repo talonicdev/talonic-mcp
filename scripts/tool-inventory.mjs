@@ -64,10 +64,10 @@ export const GROUPS = [
   },
   {
     key: "workspace_operations",
-    label: "Workspace operations (`talonic_pipeline_*`, ingest, organising, collections, filters, document types)",
+    label: "Workspace operations (`talonic_pipeline_*`, ingest, organising, collections, filters, document types, reference tables)",
     audience: "optional",
-    gate: "one probe per family (seven `GET /v1/...` probes)",
-    flags: { operationsFamilies: ["pipelines", "ingest", "ingest_settings", "document_organising", "collections", "saved_filters", "document_types"] },
+    gate: "one probe per family (eight `GET /v1/...` probes)",
+    flags: { operationsFamilies: ["pipelines", "ingest", "ingest_settings", "document_organising", "collections", "saved_filters", "document_types", "reference_tables"] },
   },
   {
     key: "review",

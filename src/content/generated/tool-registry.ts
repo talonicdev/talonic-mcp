@@ -4141,6 +4141,99 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_reference_tables_list",
+    "group": "workspace_operations",
+    "title": "Reference tables",
+    "description": "The workspace's reference tables, newest first: name, how each arrived, its status (importing, ready, failed), row count and columns.\nRETURNS: { data: [{ id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }] }.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": []
+  },
+  {
+    "name": "talonic_reference_tables_create",
+    "group": "workspace_operations",
+    "title": "Create a reference table",
+    "description": "Keep a table of records the user handed you (rows of a price list, a ledger, a partner list) as a reference table of the workspace.\nA small table (up to 1,000 rows by default) is written before the answer (status ready). A larger table answers at once with status importing: poll talonic_reference_tables_get until it is ready, or failed (then `error` says why and no rows were kept).\nA column whose name is exactly the name of a field the workspace already has is read as that field. To say what a column is outright, give `columns` with `{ name, concept }`, the concept being a field name from talonic_list_fields.\nRETURNS: { id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }.\nA 403 names its reason (insufficient_scope, insufficient_role, no_person, person_inactive, workspace_read_only): the key's person must be allowed the same action in the Talonic web app, and an OAuth connection must have granted the scope. Tell the user; do not retry.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Table name."
+      },
+      {
+        "name": "data",
+        "type": "object[]",
+        "required": true,
+        "description": "Rows, each an object of column name to value."
+      },
+      {
+        "name": "columns",
+        "type": "string | object[]",
+        "required": false,
+        "description": "Columns in order; an object can state the field a column is."
+      }
+    ]
+  },
+  {
+    "name": "talonic_reference_tables_get",
+    "group": "workspace_operations",
+    "title": "Reference table",
+    "description": "One reference table and where its import stands: status importing, ready (every row readable) or failed, with `error` saying why.\nRETURNS: { id, kind: 'reference_table', name, source_type, status: importing | ready | failed, error, row_count, columns, created_at, links }.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "table_id",
+        "type": "string",
+        "required": true,
+        "description": "The table, from talonic_reference_tables_list or the create answer."
+      }
+    ]
+  },
+  {
+    "name": "talonic_reference_tables_rows",
+    "group": "workspace_operations",
+    "title": "Reference table rows",
+    "description": "Rows of one reference table, page by page (limit up to 500).\nRETURNS: { data: [{ id, ...columns }], pagination: { page, limit, total } }.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "table_id",
+        "type": "string",
+        "required": true,
+        "description": "The table, from talonic_reference_tables_list or the create answer."
+      },
+      {
+        "name": "page",
+        "type": "integer",
+        "required": false,
+        "description": "Page, from 1.",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "required": false,
+        "description": "Rows per page, default 100.",
+        "minimum": 1,
+        "maximum": 500
+      }
+    ]
+  },
+  {
     "name": "talonic_review_list",
     "group": "review",
     "title": "List review items",
