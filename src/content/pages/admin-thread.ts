@@ -355,10 +355,20 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     task: "thread",
     seoTitle: "talonic_thread_send_files — Hand Files to the Thread",
     description:
-      "MCP tool that hands the person's thread up to five files of 25 MB each with an optional message. Each file stays the person's own document, seen by no one else.",
+      "MCP tool that hands the person's thread up to five files, from a local path or as bytes. Each stays the person's own until they send it on to a colleague.",
     related: [
       { label: "talonic_thread_events", slug: "talonic-thread-events" },
       { label: "talonic_thread_send", slug: "talonic-thread-send" },
+    ],
+  },
+  talonic_thread_get_file: {
+    task: "thread",
+    seoTitle: "talonic_thread_get_file — Get a File a Colleague Sent",
+    description:
+      "MCP tool that fetches a file the person may open, such as one a colleague sent with a request, as text, as bytes, or saved to a folder on the local machine.",
+    related: [
+      { label: "talonic_thread_open_asks", slug: "talonic-thread-open-asks" },
+      { label: "talonic_thread_send_files", slug: "talonic-thread-send-files" },
     ],
   },
   talonic_thread_decide_approval: {

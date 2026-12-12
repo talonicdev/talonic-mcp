@@ -683,7 +683,7 @@ export function createServer(options: CreateServerOptions): McpServer {
     registerThreadReconnectTool(server, options.threadReconnectVia)
   }
   if (options.includeThreadTools) {
-    registerThreadTools(server, rawToken, baseUrl)
+    registerThreadTools(server, rawToken, baseUrl, { localFiles })
   }
   if (options.includeAgentTurnTools) {
     registerAgentTurnTools(server, rawToken, baseUrl)

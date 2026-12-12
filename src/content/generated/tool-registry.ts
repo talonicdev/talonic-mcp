@@ -6670,7 +6670,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_send_files",
     "group": "thread",
     "title": "Hand files to the thread",
-    "description": "Hand the person's thread up to five files with an optional message. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message.\nUSE WHEN: the person gives Talonic a receipt, a contract or a photo to read or file.\nNOT FOR: adding documents to the workspace for everyone (talonic_extract).\n\nARGS: `files[]` { filename, content_base64 } (at most 25 MB each), optional `text`, `tz`, `idempotency_key`.\nRETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq.",
+    "description": "Hand the person's thread up to five files with an optional message, as them. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message. To pass a file on to colleagues, say so in `text` (\"send this to Saurabh\"): the agent prepares the message with the file attached, and it goes out when the person sends it.\nUSE WHEN: the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.\nNOT FOR: adding documents to the workspace for everyone (talonic_extract).\n\nARGS: `files[]`, each { path } (a local file; only in a local install) or { filename, content_base64 }, at most 25 MB each; optional `text`, `tz`, `idempotency_key`.\nRETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -6680,7 +6680,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "files",
         "type": "object[]",
         "required": true,
-        "description": "The files, base64."
+        "description": "The files: a local path, or a name and base64 bytes."
       },
       {
         "name": "text",
@@ -6695,6 +6695,28 @@ export const TOOL_REGISTRY: RegistryTool[] = [
       },
       {
         "name": "idempotency_key",
+        "type": "string",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_get_file",
+    "group": "thread",
+    "title": "Get a file",
+    "description": "Get a file the person may open: one a colleague sent them (`files[].document_id` in talonic_thread_open_asks), one they handed in, or one of the workspace's. Their access rules decide.\nUSE WHEN: a request from a colleague came with a file and you need to read or work with it.\nNOT FOR: what a document says as structured fields (talonic_extract, talonic_to_markdown).\n\nARGS: `document_id`; optional `save_to` (a local directory or file path to write it to; local install only).\nRETURNS: { name, mime, bytes, saved_to } with `save_to`; otherwise { name, mime, bytes, text } for text files up to 1 MB or { name, mime, bytes, content_base64 } for other files up to 5 MB.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "document_id",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "save_to",
         "type": "string",
         "required": false
       }
