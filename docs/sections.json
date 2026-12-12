@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**251 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**252 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -6233,7 +6233,8 @@
           "[`talonic_thread_state`](/docs/mcp/tools/thread-state): Read the person's thread: the last exchange and any card waiting for their decision, plus the cursor to read later events from.",
           "[`talonic_thread_events`](/docs/mcp/tools/thread-events): Read everything written to the person's thread after a cursor, oldest first: their messages, the answers, decision cards and status rows.",
           "[`talonic_thread_send`](/docs/mcp/tools/thread-send): Send one message to the person's thread, as them, and wait up to `wait_seconds` for the answer.",
-          "[`talonic_thread_send_files`](/docs/mcp/tools/thread-send-files): Hand the person's thread up to five files with an optional message.",
+          "[`talonic_thread_send_files`](/docs/mcp/tools/thread-send-files): Hand the person's thread up to five files with an optional message, as them.",
+          "[`talonic_thread_get_file`](/docs/mcp/tools/thread-get-file): Get a file the person may open: one a colleague sent them (`files[].document_id` in talonic_thread_open_asks), one they handed in, or one of the workspace's.",
           "[`talonic_thread_decide_approval`](/docs/mcp/tools/thread-decide-approval): Approve or decline an action the thread is holding for the person (an approval card without a draft).",
           "[`talonic_thread_open_asks`](/docs/mcp/tools/thread-open-asks): List what colleagues sent the person through their agents that still waits for them: requests, tasks and messages from the last 30 days, soonest due first.",
           "[`talonic_thread_list_drafts`](/docs/mcp/tools/thread-list-drafts): List the drafts the thread prepared and is waiting for the person to approve: an email, a start of one of their processes, or sharing one of their documents.",
@@ -33214,11 +33215,11 @@
     "parentSlug": "mcp-tools",
     "title": "talonic_thread_send_files",
     "seoTitle": "talonic_thread_send_files — Hand Files to the Thread",
-    "description": "MCP tool that hands the person's thread up to five files of 25 MB each with an optional message. Each file stays the person's own document, seen by no one else.",
+    "description": "MCP tool that hands the person's thread up to five files, from a local path or as bytes. Each stays the person's own until they send it on to a colleague.",
     "content": [
       {
         "type": "paragraph",
-        "text": "Hand the person's thread up to five files with an optional message. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message."
+        "text": "Hand the person's thread up to five files with an optional message, as them. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message. To pass a file on to colleagues, say so in `text` (\"send this to Saurabh\"): the agent prepares the message with the file attached, and it goes out when the person sends it."
       },
       {
         "type": "heading",
@@ -33229,9 +33230,9 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** the person gives Talonic a receipt, a contract or a photo to read or file.",
+          "**Use it when:** the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.",
           "**Not for:** adding documents to the workspace for everyone (talonic_extract).",
-          "**Arguments:** `files[]` { filename, content_base64 } (at most 25 MB each), optional `text`, `tz`, `idempotency_key`.",
+          "**Arguments:** `files[]`, each { path } (a local file; only in a local install) or { filename, content_base64 }, at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
           "**Returns:** { event, replayed }. Read the answer with talonic_thread_events after event.seq."
         ]
       },
@@ -33270,7 +33271,7 @@
             "name": "files",
             "type": "object[]",
             "required": true,
-            "description": "The files, base64."
+            "description": "The files: a local path, or a name and base64 bytes."
           },
           {
             "name": "text",
@@ -33323,6 +33324,114 @@
       {
         "label": "talonic_thread_send",
         "slug": "mcp-talonic-thread-send"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-get-file",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_get_file",
+    "seoTitle": "talonic_thread_get_file — Get a File a Colleague Sent",
+    "description": "MCP tool that fetches a file the person may open, such as one a colleague sent with a request, as text, as bytes, or saved to a folder on the local machine.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Get a file the person may open: one a colleague sent them (`files[].document_id` in talonic_thread_open_asks), one they handed in, or one of the workspace's. Their access rules decide."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** a request from a colleague came with a file and you need to read or work with it.",
+          "**Not for:** what a document says as structured fields (talonic_extract, talonic_to_markdown).",
+          "**Arguments:** `document_id`; optional `save_to` (a local directory or file path to write it to; local install only).",
+          "**Returns:** { name, mime, bytes, saved_to } with `save_to`; otherwise { name, mime, bytes, text } for text files up to 1 MB or { name, mime, bytes, content_base64 } for other files up to 5 MB."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "document_id",
+            "type": "string",
+            "required": true,
+            "description": "—"
+          },
+          {
+            "name": "save_to",
+            "type": "string",
+            "required": false,
+            "description": "—"
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"document_id\": \"<document_id>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_open_asks",
+        "slug": "mcp-talonic-thread-open-asks"
+      },
+      {
+        "label": "talonic_thread_send_files",
+        "slug": "mcp-talonic-thread-send-files"
       }
     ],
     "faq": [],

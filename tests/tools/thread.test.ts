@@ -5,6 +5,7 @@ import {
   handleDecideDraft,
   handleDecideSheet,
   handleEvents,
+  handleGetFile,
   handleListDrafts,
   handleOpenAsks,
   handleSend,
@@ -150,6 +151,57 @@ describe("thread tool handlers", () => {
     const form = c.body as FormData
     expect(form.getAll("file")).toHaveLength(1)
     expect(form.get("text")).toBe("my receipt")
+  })
+
+  it("sends a local file by path in a local install, and refuses a path on the hosted server", async () => {
+    const { mkdtemp, writeFile, readFile } = await import("node:fs/promises")
+    const { join } = await import("node:path")
+    const { tmpdir } = await import("node:os")
+    const dir = await mkdtemp(join(tmpdir(), "thread-files-"))
+    await writeFile(join(dir, "handover.md"), "# Handover")
+    const call = stub({ event: { seq: 1 }, replayed: false })
+    await handleSendFiles(
+      token,
+      undefined,
+      { files: [{ path: join(dir, "handover.md") }], text: "send this to Saurabh" },
+      { localFiles: true },
+    )
+    const file = (call().body as FormData).get("file") as File
+    expect(file.name).toBe("handover.md")
+    expect(await file.text()).toBe("# Handover")
+    const hosted = await handleSendFiles(token, undefined, {
+      files: [{ path: join(dir, "handover.md") }],
+    })
+    expect(hosted.isError).toBe(true)
+
+    // A file a colleague sent comes back as text, or is saved into a folder.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("# Handover", {
+            headers: {
+              "content-type": "text/markdown",
+              "content-disposition": "attachment; filename*=UTF-8''handover.md",
+            },
+          }),
+      ),
+    )
+    const asText = await handleGetFile(token, undefined, { document_id: D })
+    expect(JSON.parse((asText.content[0] as { text: string }).text)).toMatchObject({
+      name: "handover.md",
+      text: "# Handover",
+    })
+    const saved = await handleGetFile(
+      token,
+      undefined,
+      { document_id: D, save_to: dir },
+      { localFiles: true },
+    )
+    expect(JSON.parse((saved.content[0] as { text: string }).text).saved_to).toBe(
+      join(dir, "handover.md"),
+    )
+    expect(await readFile(join(dir, "handover.md"), "utf8")).toBe("# Handover")
   })
 
   it("decisions name exactly the card the person saw", async () => {

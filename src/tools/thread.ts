@@ -1,6 +1,8 @@
+import { readFile, stat, writeFile } from "node:fs/promises"
+import { basename, join } from "node:path"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiHttpError, validationError, zUuid, type ToolResult } from "./_shared.js"
+import { apiHttpError, toolError, validationError, zUuid, type ToolResult } from "./_shared.js"
 import { apiJson, buildUrl, resolveFetch, runTool, sleep } from "./_http.js"
 import {
   ASK_ME_DESCRIPTION,
@@ -205,20 +207,40 @@ export function handleSend(
 }
 
 const FILES_DESCRIPTION = [
-  "Hand the person's thread up to five files with an optional message. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message.",
-  "USE WHEN: the person gives Talonic a receipt, a contract or a photo to read or file.",
+  "Hand the person's thread up to five files with an optional message, as them. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message. To pass a file on to colleagues, say so in `text` (\"send this to Saurabh\"): the agent prepares the message with the file attached, and it goes out when the person sends it.",
+  "USE WHEN: the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.",
   "NOT FOR: adding documents to the workspace for everyone (talonic_extract).",
   "",
-  "ARGS: `files[]` { filename, content_base64 } (at most 25 MB each), optional `text`, `tz`, `idempotency_key`.",
+  "ARGS: `files[]`, each { path } (a local file; only in a local install) or { filename, content_base64 }, at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
   "RETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq.",
 ].join("\n")
 
 export const sendFilesInputSchema = {
   files: z
-    .array(z.object({ filename: z.string().min(1).max(255), content_base64: z.string().min(1) }))
+    .array(
+      z.object({
+        path: z
+          .string()
+          .min(1)
+          .max(4096)
+          .optional()
+          .describe("A local file to send (local install only)."),
+        filename: z
+          .string()
+          .min(1)
+          .max(255)
+          .optional()
+          .describe("The file's name; taken from `path` when not given."),
+        content_base64: z
+          .string()
+          .min(1)
+          .optional()
+          .describe("The file's bytes, base64, when there is no `path`."),
+      }),
+    )
     .min(1)
     .max(5)
-    .describe("The files, base64."),
+    .describe("The files: a local path, or a name and base64 bytes."),
   text: z.string().max(8000).optional().describe("Words sent with the files."),
   tz: z.string().max(64).optional(),
   idempotency_key: z
@@ -228,24 +250,39 @@ export const sendFilesInputSchema = {
 }
 
 /** @internal */
-export function handleSendFiles(
+export async function handleSendFiles(
   getToken: () => string,
   baseUrl: string | undefined,
   args: {
-    files: Array<{ filename: string; content_base64: string }>
+    files: Array<{ path?: string; filename?: string; content_base64?: string }>
     text?: string
     tz?: string
     idempotency_key?: string
   },
+  opts: { localFiles?: boolean } = {},
 ): Promise<ToolResult> {
   const form = new FormData()
   for (const f of args.files) {
-    const bytes = Buffer.from(f.content_base64, "base64")
-    if (!bytes.length)
-      return Promise.resolve(
-        validationError(`${f.filename}: content_base64 is empty or not base64.`),
+    if (f.path !== undefined && !opts.localFiles)
+      return validationError(
+        "path works only in a local install; send filename and content_base64.",
       )
-    form.append("file", new Blob([bytes]), f.filename)
+    if ((f.path === undefined) === (f.content_base64 === undefined))
+      return validationError("give each file either a path or content_base64.")
+    let bytes: Buffer
+    if (f.path !== undefined) {
+      try {
+        bytes = await readFile(f.path)
+      } catch (err) {
+        return toolError(err)
+      }
+    } else {
+      bytes = Buffer.from(f.content_base64!, "base64")
+    }
+    const name = f.filename ?? (f.path !== undefined ? basename(f.path) : undefined)
+    if (!name) return validationError("filename is required with content_base64.")
+    if (!bytes.length) return validationError(`${name}: the file is empty or not base64.`)
+    form.append("file", new Blob([bytes]), name)
   }
   if (args.text) form.append("text", args.text)
   if (args.tz) form.append("tz", args.tz)
@@ -261,6 +298,68 @@ export function handleSendFiles(
     })
     if (!res.ok) throw await apiHttpError(res)
     return res.json()
+  })
+}
+
+const GET_FILE_DESCRIPTION = [
+  "Get a file the person may open: one a colleague sent them (`files[].document_id` in talonic_thread_open_asks), one they handed in, or one of the workspace's. Their access rules decide.",
+  "USE WHEN: a request from a colleague came with a file and you need to read or work with it.",
+  "NOT FOR: what a document says as structured fields (talonic_extract, talonic_to_markdown).",
+  "",
+  "ARGS: `document_id`; optional `save_to` (a local directory or file path to write it to; local install only).",
+  "RETURNS: { name, mime, bytes, saved_to } with `save_to`; otherwise { name, mime, bytes, text } for text files up to 1 MB or { name, mime, bytes, content_base64 } for other files up to 5 MB.",
+].join("\n")
+
+export const getFileInputSchema = {
+  document_id: zUuid(),
+  save_to: z.string().min(1).max(4096).optional(),
+}
+
+const TEXT_MIME = /^(text\/|application\/(json|xml|x-yaml|yaml|csv))/i
+const TEXT_NAME = /\.(md|markdown|txt|csv|json|ya?ml|xml|html?)$/i
+
+/** @internal */
+export async function handleGetFile(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { document_id: string; save_to?: string },
+  opts: { localFiles?: boolean } = {},
+): Promise<ToolResult> {
+  if (args.save_to !== undefined && !opts.localFiles)
+    return validationError("save_to works only in a local install.")
+  return runTool(async () => {
+    const res = await resolveFetch(getToken)(
+      buildUrl(baseUrl, `/v1/thread/documents/${encodeURIComponent(args.document_id)}`),
+      {
+        headers: { Authorization: `Bearer ${getToken()}` },
+      },
+    )
+    if (!res.ok) throw await apiHttpError(res)
+    const bytes = Buffer.from(await res.arrayBuffer())
+    const mime = res.headers.get("content-type") ?? "application/octet-stream"
+    const cd = res.headers.get("content-disposition") ?? ""
+    const star = /filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1]
+    const name = basename(star ? decodeURIComponent(star) : `${args.document_id}`)
+    if (args.save_to !== undefined) {
+      const target = (await stat(args.save_to).then(
+        (s) => s.isDirectory(),
+        () => false,
+      ))
+        ? join(args.save_to, name)
+        : args.save_to
+      await writeFile(target, bytes)
+      return { name, mime, bytes: bytes.length, saved_to: target }
+    }
+    if ((TEXT_MIME.test(mime) || TEXT_NAME.test(name)) && bytes.length <= 1_000_000)
+      return { name, mime, bytes: bytes.length, text: bytes.toString("utf8") }
+    if (bytes.length > 5_000_000)
+      return {
+        name,
+        mime,
+        bytes: bytes.length,
+        too_large: "Over 5 MB: get it with save_to in a local install.",
+      }
+    return { name, mime, bytes: bytes.length, content_base64: bytes.toString("base64") }
   })
 }
 
@@ -648,6 +747,7 @@ export function registerThreadTools(
   server: McpServer,
   getToken: () => string,
   baseUrl?: string,
+  opts: { localFiles?: boolean } = {},
 ): void {
   const tools: Array<
     [
@@ -689,7 +789,15 @@ export function registerThreadTools(
       FILES_DESCRIPTION,
       sendFilesInputSchema,
       write(false),
-      (a) => handleSendFiles(getToken, baseUrl, a),
+      (a) => handleSendFiles(getToken, baseUrl, a, opts),
+    ],
+    [
+      "talonic_thread_get_file",
+      "Get a file",
+      GET_FILE_DESCRIPTION,
+      getFileInputSchema,
+      readOnly,
+      (a) => handleGetFile(getToken, baseUrl, a, opts),
     ],
     [
       "talonic_thread_decide_approval",
