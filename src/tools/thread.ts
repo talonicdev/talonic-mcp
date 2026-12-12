@@ -282,7 +282,7 @@ export async function handleSendFiles(
     const name = f.filename ?? (f.path !== undefined ? basename(f.path) : undefined)
     if (!name) return validationError("filename is required with content_base64.")
     if (!bytes.length) return validationError(`${name}: the file is empty or not base64.`)
-    form.append("file", new Blob([bytes]), name)
+    form.append("file", new Blob([bytes], { type: mimeOf(name) }), name)
   }
   if (args.text) form.append("text", args.text)
   if (args.tz) form.append("tz", args.tz)
@@ -296,9 +296,46 @@ export async function handleSendFiles(
       },
       body: form,
     })
-    if (!res.ok) throw await apiHttpError(res)
+    if (!res.ok) {
+      // A block by the network edge in front of the API answers with an HTML page, not the API's JSON.
+      if (res.status === 403 && (res.headers.get("content-type") ?? "").includes("text/html")) {
+        throw new Error(
+          "The upload was stopped before it reached Talonic (a network filter in front of the API), most likely by text in the file that looks like code. Nothing was handed in. Try the file as a PDF, or tell Talonic support.",
+        )
+      }
+      throw await apiHttpError(res)
+    }
     return res.json()
   })
+}
+
+const MIME: Record<string, string> = {
+  pdf: "application/pdf",
+  md: "text/markdown",
+  markdown: "text/markdown",
+  txt: "text/plain",
+  csv: "text/csv",
+  json: "application/json",
+  html: "text/html",
+  htm: "text/html",
+  xml: "application/xml",
+  yaml: "application/yaml",
+  yml: "application/yaml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  heic: "image/heic",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  eml: "message/rfc822",
+}
+
+/** A file's type from its name, so the upload says what it carries. @internal */
+export function mimeOf(name: string): string {
+  return MIME[/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? "application/octet-stream"
 }
 
 const GET_FILE_DESCRIPTION = [
