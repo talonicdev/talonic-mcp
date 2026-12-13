@@ -33236,8 +33236,8 @@
         "items": [
           "**Use it when:** the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.",
           "**Not for:** adding documents to the workspace for everyone (talonic_extract).",
-          "**Arguments:** `files[]`, each { path } (a local file; only in a local install) or { filename, content_base64 }, at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
-          "**Returns:** { event, replayed }. Read the answer with talonic_thread_events after event.seq."
+          "**Arguments:** `files[]`, each { path } (a file on the person's machine, any size up to 25 MB) or { filename, content_base64 } (small files only), at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
+          "**Returns:** { event, replayed }. Read the answer with talonic_thread_events after event.seq. When the files are given as paths this server cannot read, it returns { handed_in: false, command, upload, next } instead: run `command` once in a shell on the machine that holds the files. That command hands the files in, and its output is the same { event, replayed }."
         ]
       },
       {
@@ -42370,6 +42370,16 @@
         "type": "callout",
         "variant": "warning",
         "text": "Hosted chat clients cap the size of a tool call (around 32 KB), which is smaller than most real documents. A file sent as `file_data` there arrives cut short and comes back with empty fields. Use an upload link instead."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "to-your-agent",
+        "text": "Handing a file to your own agent"
+      },
+      {
+        "type": "paragraph",
+        "text": "[`talonic_thread_send_files`](/docs/mcp/tools/thread-send-files) gives your personal agent up to five files, for example to pass on to a colleague. Give each file as a `path` on your machine. Where the server can read that path (a local install) the files are sent at once. Where it cannot (the hosted connector), the tool returns one upload command: the assistant runs it in a shell on your machine, and that hands the files in with the text you gave. Files of any size up to 25 MB go this way; nothing has to fit into the tool call."
       },
       {
         "type": "heading",

@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `talonic_my_data_work_status`: owners and admins read or set whether their workspace keeps project status.
 - The talonic-agent plugin for Claude Code notes the project being worked on with each message and tells the person once that their projects are kept track of.
 
+## [0.1.117] - 2026-12-13
+
+### Fixed
+
+- `talonic_thread_send_files` hands in files of any size up to 25 MB from the hosted connector. Given a `path` it cannot read, it now returns one upload command for the assistant to run on the person's machine, where it used to answer "path works only in a local install" and leave only inline base64, which a tool call cannot carry for a real document.
+
 ## [0.1.116] - 2026-12-12
 
 ### Changed

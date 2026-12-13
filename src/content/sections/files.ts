@@ -29,6 +29,16 @@ export const sections: RawSection[] = [
         variant: "warning",
         text: "Hosted chat clients cap the size of a tool call (around 32 KB), which is smaller than most real documents. A file sent as `file_data` there arrives cut short and comes back with empty fields. Use an upload link instead.",
       },
+      {
+        type: "heading",
+        level: 2,
+        id: "to-your-agent",
+        text: "Handing a file to your own agent",
+      },
+      {
+        type: "paragraph",
+        text: `${tool("talonic_thread_send_files")} gives your personal agent up to five files, for example to pass on to a colleague. Give each file as a \`path\` on your machine. Where the server can read that path (a local install) the files are sent at once. Where it cannot (the hosted connector), the tool returns one upload command: the assistant runs it in a shell on your machine, and that hands the files in with the text you gave. Files of any size up to 25 MB go this way; nothing has to fit into the tool call.`,
+      },
       { type: "heading", level: 2, id: "upload-link", text: "The upload link, step by step" },
       {
         type: "list",
