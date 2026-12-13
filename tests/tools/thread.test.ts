@@ -153,7 +153,83 @@ describe("thread tool handlers", () => {
     expect(form.get("text")).toBe("my receipt")
   })
 
-  it("sends a local file by path in a local install, and refuses a path on the hosted server", async () => {
+  it("given a path it cannot read, asks for an upload link and returns one command that hands the files in", async () => {
+    const call = stub({
+      upload_url: "https://api.talonic.com/v1/thread/hand-in/tok",
+      expires_at: "2030-01-01T00:15:00.000Z",
+      field: "file",
+      max_files: 5,
+      max_bytes: 26214400,
+    })
+    const res = await handleSendFiles(token, undefined, {
+      files: [
+        { path: "/Users/sam/Desktop/plan.html" },
+        { path: "/Users/sam/My Files/it's; a, plan.md" },
+      ],
+      text: "send this to Saurabh",
+      tz: "Europe/Berlin",
+      idempotency_key: "k1",
+    })
+    expect(res.isError).toBeFalsy()
+    const c = call()
+    expect(c.url).toBe("https://api.talonic.com/v1/thread/files/link")
+    expect(c.method).toBe("POST")
+    expect(c.body).toEqual({ text: "send this to Saurabh", tz: "Europe/Berlin" })
+    expect(c.headers.get("Idempotency-Key")).toBe("k1")
+    const out = JSON.parse(res.content[0]!.text as string)
+    expect(out.handed_in).toBe(false)
+    expect(out.upload).toEqual({
+      url: "https://api.talonic.com/v1/thread/hand-in/tok",
+      expires_at: "2030-01-01T00:15:00.000Z",
+    })
+    // A single quote in a path leaves the shell's quotes and comes back: '\''
+    expect(out.command).toBe(
+      [
+        "curl -sS",
+        `-F 'file=@"/Users/sam/Desktop/plan.html"'`,
+        `-F 'file=@"/Users/sam/My Files/it'\\''s; a, plan.md"'`,
+        "'https://api.talonic.com/v1/thread/hand-in/tok'",
+      ].join(" "),
+    )
+    expect(out.next).toMatch(/Run `command`/)
+    // The credential never appears in what the model is handed.
+    expect(res.content[0]!.text).not.toContain("tlnc_key")
+  })
+
+  it("the upload command keeps a given file name and survives quotes and backslashes in a path", async () => {
+    stub({
+      upload_url: "https://api.talonic.com/v1/thread/hand-in/tok",
+      expires_at: "2030-01-01T00:15:00.000Z",
+    })
+    const res = await handleSendFiles(token, undefined, {
+      files: [{ path: String.raw`C:\docs\a "b".pdf`, filename: "report.pdf" }],
+    })
+    const out = JSON.parse(res.content[0]!.text as string)
+    // Inside curl's double quotes a backslash and a double quote are each escaped with a backslash.
+    expect(out.command).toBe(
+      [
+        "curl -sS",
+        String.raw`-F 'file=@"C:\\docs\\a \"b\".pdf";filename="report.pdf"'`,
+        "'https://api.talonic.com/v1/thread/hand-in/tok'",
+      ].join(" "),
+    )
+  })
+
+  it("on the hosted server a call may not mix paths and inline bytes, and a refused link is an error", async () => {
+    const mixed = await handleSendFiles(token, undefined, {
+      files: [{ path: "/a.md" }, { filename: "b.md", content_base64: "eA==" }],
+    })
+    expect(mixed.isError).toBe(true)
+    expect(mixed.content[0]!.text).toMatch(/every file/)
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ message: "Not found" }, 404)),
+    )
+    const refused = await handleSendFiles(token, undefined, { files: [{ path: "/a.md" }] })
+    expect(refused.isError).toBe(true)
+  })
+
+  it("sends a local file by path in a local install", async () => {
     const { mkdtemp, writeFile, readFile } = await import("node:fs/promises")
     const { join } = await import("node:path")
     const { tmpdir } = await import("node:os")
@@ -169,10 +245,6 @@ describe("thread tool handlers", () => {
     const file = (call().body as FormData).get("file") as File
     expect(file.name).toBe("handover.md")
     expect(await file.text()).toBe("# Handover")
-    const hosted = await handleSendFiles(token, undefined, {
-      files: [{ path: join(dir, "handover.md") }],
-    })
-    expect(hosted.isError).toBe(true)
 
     // A file a colleague sent comes back as text, or is saved into a folder.
     vi.stubGlobal(
