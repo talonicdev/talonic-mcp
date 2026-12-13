@@ -1,0 +1,169 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import {
+  KEEP_CURRENT,
+  given,
+  handleWork,
+  handleWorkRead,
+  handleWorkSession,
+  sessionHookOutput,
+} from "../../src/tools/thread-work.js"
+import { handleWorkStatus } from "../../src/tools/my-data.js"
+
+const out = (res: any) => JSON.parse(res.content[0].text)
+const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
+const ID = "0b9f6c1e-1c2d-4e3f-8a4b-5c6d7e8f9a0b"
+
+describe("thread work: what a hook passes", () => {
+  it("drops an unfilled template and empty text", () => {
+    expect(given("${session_id}", 100)).toBeUndefined()
+    expect(given("   ", 100)).toBeUndefined()
+    expect(given(12, 100)).toBeUndefined()
+    expect(given("  done  ", 100)).toBe("done")
+    expect(given("abcdef", 3)).toBe("abc")
+  })
+
+  it("adds nothing to a session when nothing is new", () => {
+    expect(sessionHookOutput({})).toEqual({})
+    expect(sessionHookOutput({ context: " ", new_session: false })).toEqual({})
+  })
+
+  it("tells a new session to keep the status current, with the standards and the one-time notice", () => {
+    const first = sessionHookOutput({
+      context: "Standards this workspace holds work to.\n- [s1] Keep it small.",
+      new_session: true,
+      notice: "From here on I keep track of your projects.",
+    }) as any
+    expect(first.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit")
+    const text: string = first.hookSpecificOutput.additionalContext
+    expect(text.indexOf("From here on I keep track of your projects.")).toBeGreaterThan(-1)
+    expect(text).toContain("- [s1] Keep it small.")
+    expect(text.endsWith(KEEP_CURRENT)).toBe(true)
+    // A standard set while the session runs arrives alone.
+    expect(sessionHookOutput({ context: "- [s2] New.", new_session: false })).toEqual({
+      hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: "- [s2] New." },
+    })
+  })
+})
+
+describe("thread work: saying where a project stands", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("sends the line, a known state and what held, and returns what the platform kept", async () => {
+    const kept = {
+      noted: true,
+      id: "n1",
+      project: "importer",
+      state: "done",
+      visibility: "workspace",
+    }
+    const fetch = vi.fn().mockImplementation(async () => ok(kept))
+    vi.stubGlobal("fetch", fetch)
+    const res = await handleWork(() => "t", "https://api.example", {
+      text: "Parser merged.",
+      state: "Done",
+      project: "/home/someone/importer",
+      session: "${session_id}",
+      standards: [{ id: ID, held: false, note: "no review" }],
+    })
+    expect(out(res)).toEqual(kept)
+    const [url, init] = fetch.mock.calls[0]
+    expect(String(url)).toContain("/v1/thread/work")
+    expect(JSON.parse(init.body)).toEqual({
+      text: "Parser merged.",
+      state: "done",
+      project: "/home/someone/importer",
+      standards: [{ id: ID, held: false, note: "no review" }],
+    })
+  })
+
+  it("only ever narrows who reads a project, and drops a state it does not know", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ noted: true }))
+    vi.stubGlobal("fetch", fetch)
+    await handleWork(() => "t", "https://api.example", {
+      project: "notes",
+      private: true,
+      state: "paused",
+    })
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ project: "notes", private: true })
+    await handleWork(() => "t", "https://api.example", { text: "x", private: false })
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ text: "x" })
+  })
+})
+
+describe("thread work: a working session", () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const hook = { session: "s1", project: "/x/importer", hook: "UserPromptSubmit" }
+
+  it("from a hook, becomes added context, or nothing, and never fails the session", async () => {
+    const fetch = vi
+      .fn()
+      .mockImplementation(async () =>
+        ok({ context: "- [s1] Keep it small.", standards: [{ id: "s1" }], new_session: false }),
+      )
+    vi.stubGlobal("fetch", fetch)
+    expect(out(await handleWorkSession(() => "t", "https://api.example", hook))).toEqual({
+      hookSpecificOutput: {
+        hookEventName: "UserPromptSubmit",
+        additionalContext: "- [s1] Keep it small.",
+      },
+    })
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      session: "s1",
+      project: "/x/importer",
+    })
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockImplementation(async () => ok({ context: "", standards: [], new_session: false })),
+    )
+    expect(out(await handleWorkSession(() => "t", "https://api.example", hook))).toEqual({})
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 404 })))
+    expect(out(await handleWorkSession(() => "t", "https://api.example", hook))).toEqual({})
+  })
+
+  it("called by a model, returns what the platform answered", async () => {
+    const answer = { context: "", standards: [], new_session: true, notice: "Hello." }
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => ok(answer)),
+    )
+    expect(
+      out(await handleWorkSession(() => "t", "https://api.example", { session: "s1" })),
+    ).toEqual(answer)
+  })
+})
+
+describe("thread work: reading", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("asks for a person, a project and a period", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ days: 14, work: [] }))
+    vi.stubGlobal("fetch", fetch)
+    await handleWorkRead(() => "t", "https://api.example", {
+      person: "Sami",
+      project: "importer",
+      days: 14,
+    })
+    const url = String(fetch.mock.calls[0][0])
+    expect(url).toContain("/v1/thread/work?")
+    expect(url).toContain("person=Sami")
+    expect(url).toContain("project=importer")
+    expect(url).toContain("days=14")
+  })
+})
+
+describe("thread work: the workspace switch", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("reads without an argument and changes only on a stated value", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ on: true }))
+    vi.stubGlobal("fetch", fetch)
+    expect(out(await handleWorkStatus(() => "t", "https://api.example"))).toEqual({ on: true })
+    expect(fetch.mock.calls[0][1].method).toBe("GET")
+    expect(String(fetch.mock.calls[0][0])).toContain("/v1/my-data/work-status/switch")
+    await handleWorkStatus(() => "t", "https://api.example", { on: false })
+    expect(fetch.mock.calls[1][1].method).toBe("PUT")
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ on: false })
+  })
+})

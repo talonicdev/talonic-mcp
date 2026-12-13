@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- `talonic_thread_work`, `talonic_thread_work_session`, `talonic_thread_work_read`: an assistant keeps the status of the person's projects current for their workspace, is given the workspace's standards for the project, and reads where colleagues' work stands.
+- `talonic_my_data_work_status`: owners and admins read or set whether their workspace keeps project status.
+- The talonic-agent plugin for Claude Code notes the project being worked on with each message and tells the person once that their projects are kept track of.
+
 ## [0.1.116] - 2026-12-12
 
 ### Changed

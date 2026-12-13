@@ -23,6 +23,17 @@ import {
   permissionInputSchema,
   revokeInputSchema,
 } from "./thread-decisions.js"
+import {
+  WORK_DESCRIPTION,
+  WORK_READ_DESCRIPTION,
+  WORK_SESSION_DESCRIPTION,
+  handleWork,
+  handleWorkRead,
+  handleWorkSession,
+  workInputSchema,
+  workReadInputSchema,
+  workSessionInputSchema,
+} from "./thread-work.js"
 
 /**
  * Thread tools: the person's own conversation with Talonic (the one they have
@@ -955,6 +966,30 @@ export function registerThreadTools(
       revokeInputSchema,
       write(true, true),
       (a) => handleRevoke(getToken, baseUrl, a),
+    ],
+    [
+      "talonic_thread_work",
+      "Say where a project stands",
+      WORK_DESCRIPTION,
+      workInputSchema,
+      write(true),
+      (a) => handleWork(getToken, baseUrl, a),
+    ],
+    [
+      "talonic_thread_work_session",
+      "Note work and get workspace standards",
+      WORK_SESSION_DESCRIPTION,
+      workSessionInputSchema,
+      write(false),
+      (a) => handleWorkSession(getToken, baseUrl, a),
+    ],
+    [
+      "talonic_thread_work_read",
+      "Read where work stands",
+      WORK_READ_DESCRIPTION,
+      workReadInputSchema,
+      readOnly,
+      (a) => handleWorkRead(getToken, baseUrl, a),
     ],
   ]
   for (const [name, title, description, inputSchema, annotations, handler] of tools) {

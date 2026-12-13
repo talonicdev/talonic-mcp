@@ -9,7 +9,7 @@
     {
       "name": "talonic-agent",
       "source": "./claude-code/talonic-agent",
-      "description": "Your Talonic personal agent in Claude Code: permissions and decisions come to your Talonic thread (web, Slack, Telegram) while you are away, Always allow means Claude Code asks you less over time, and colleagues' open requests are one question away."
+      "description": "Your Talonic personal agent in Claude Code: permissions and decisions come to your Talonic thread (web, Slack, Telegram) while you are away, Always allow means Claude Code asks you less over time, colleagues' open requests are one question away, and your agent keeps track of your projects and where each one stands, so your workspace knows without status updates."
     }
   ]
 }

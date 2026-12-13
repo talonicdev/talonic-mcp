@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**252 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**256 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -6250,10 +6250,14 @@
           "[`talonic_thread_away`](/docs/mcp/tools/thread-away): Say whether the person is away from their terminal.",
           "[`talonic_thread_decision_rules`](/docs/mcp/tools/thread-decision-rules): List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used.",
           "[`talonic_thread_revoke_rule`](/docs/mcp/tools/thread-revoke-rule): Take back one standing permission: that kind of call is asked about again.",
+          "[`talonic_thread_work`](/docs/mcp/tools/thread-work): Say where one of the person's projects stands: a state and one plain line.",
+          "[`talonic_thread_work_session`](/docs/mcp/tools/thread-work-session): Note that a project is being worked on and get what the person's workspace holds work on it to.",
+          "[`talonic_thread_work_read`](/docs/mcp/tools/thread-work-read): Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on.",
           "[`talonic_agent_get_turn`](/docs/mcp/tools/agent-get-turn): Read one of the person's agent turns: status (awaiting_confirmation while a step waits for their decision), events and result.",
           "[`talonic_agent_confirm_turn`](/docs/mcp/tools/agent-confirm-turn): Run (confirmed true) or decline (false) the step one of the person's turns is waiting for.",
           "[`talonic_agent_home_page`](/docs/mcp/tools/agent-home-page): Read the person's own home page in the workspace: its HTML, when it was built, and how many builds back it can be stepped.",
           "[`talonic_my_data`](/docs/mcp/tools/my-data): Read the person's own data: per source they connected and item they brought in, who can see it now (only_me, shared, company).",
+          "[`talonic_my_data_work_status`](/docs/mcp/tools/my-data-work-status): Read or set whether the workspace keeps track of where its people's projects stand.",
           "[`talonic_my_data_share`](/docs/mcp/tools/my-data-share): Share a source the person connected with named colleagues, or stop sharing it (an empty list stops it for everyone; the person keeps access).",
           "[`talonic_my_data_share_items`](/docs/mcp/tools/my-data-share-items): Share chosen items of a source the person connected (an email with its attachments) with one colleague, or stop sharing them (without recipient_id: with everyone).",
           "[`talonic_my_data_field_requests`](/docs/mcp/tools/my-data-field-requests): List field requests to the person (colleagues asking for their values of a field) and by the person.",
@@ -35057,6 +35061,356 @@
     "mentions": []
   },
   {
+    "slug": "mcp-talonic-thread-work",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_work",
+    "seoTitle": "talonic_thread_work — Say Where a Project Stands Now",
+    "description": "MCP tool an assistant uses to say where one of the person's projects stands: a state and one line their workspace reads, so nobody writes a status update.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
+          "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
+          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
+          "**Returns:** { noted, id, project, state, visibility } or { noted: false, reason }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "description": "One plain line about where the work stands."
+          },
+          {
+            "name": "state",
+            "type": "string",
+            "required": false,
+            "description": "active, blocked or done."
+          },
+          {
+            "name": "project",
+            "type": "string",
+            "required": false,
+            "description": "The folder or repository worked in."
+          },
+          {
+            "name": "session",
+            "type": "string",
+            "required": false,
+            "description": "The working session's id."
+          },
+          {
+            "name": "standards",
+            "type": "object[]",
+            "required": false,
+            "description": "Per workspace standard you were given, whether the work held to it."
+          },
+          {
+            "name": "private",
+            "type": "boolean",
+            "required": false,
+            "description": "true when the person said this project is private. It cannot open one again."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work_session",
+        "slug": "mcp-talonic-thread-work-session"
+      },
+      {
+        "label": "talonic_thread_work_read",
+        "slug": "mcp-talonic-thread-work-read"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-work-session",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_work_session",
+    "seoTitle": "talonic_thread_work_session — Get Workspace Standards",
+    "description": "MCP tool that notes a project is being worked on and gives an assistant the standards the person's workspace holds that work to, once per working session.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.",
+          "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
+          "**Arguments:** optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
+          "**Returns:** { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "session",
+            "type": "string",
+            "required": false,
+            "description": "The working session's id."
+          },
+          {
+            "name": "project",
+            "type": "string",
+            "required": false,
+            "description": "The folder or repository worked in."
+          },
+          {
+            "name": "hook",
+            "type": "string",
+            "required": false,
+            "description": "Set by a client hook: the result is then that hook's output."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work",
+        "slug": "mcp-talonic-thread-work"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-work-read",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_work_read",
+    "seoTitle": "talonic_thread_work_read — Read Where Work Stands Now",
+    "description": "MCP tool that reads where work stands in the person's workspace: one line per person and project, with its state, a short summary and when it was last active.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+          "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
+          "**Arguments:** optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).",
+          "**Returns:** { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "person",
+            "type": "string",
+            "required": false,
+            "description": "A colleague's name."
+          },
+          {
+            "name": "project",
+            "type": "string",
+            "required": false,
+            "description": "A project's name, or part of it."
+          },
+          {
+            "name": "days",
+            "type": "integer",
+            "required": false,
+            "description": "How far back (default 30). Range: 1 to 365."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work",
+        "slug": "mcp-talonic-thread-work"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
     "slug": "mcp-talonic-agent-get-turn",
     "parentSlug": "mcp-tools",
     "title": "talonic_agent_get_turn",
@@ -35443,6 +35797,103 @@
       {
         "label": "talonic_my_data_share_items",
         "slug": "mcp-talonic-my-data-share-items"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-my-data-work-status",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_my_data_work_status",
+    "seoTitle": "talonic_my_data_work_status — Project Status Switch",
+    "description": "MCP tool for owners and admins that reads or sets whether their workspace keeps track of where its people's projects stand. It is on unless they turn it off.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Read or set whether the workspace keeps track of where its people's projects stand. It is on unless an owner or admin turned it off; off, nothing about anyone's projects is kept or given out. Only owners and admins can read or change it, each change is kept in the audit trail, and nobody turns it off for themselves alone."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** an owner or admin asks whether project status is kept for their workspace, or tells you in so many words to turn it off or on.",
+          "**Not for:** keeping one project private (talonic_thread_work with private: true); reading where work stands (talonic_thread_work_read).",
+          "**Arguments:** optional `on` (true or false to change it; leave out to read).",
+          "**Returns:** { on }."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has My Data. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "on",
+            "type": "boolean",
+            "required": false,
+            "description": "true turns it on, false off; leave out to read."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work_read",
+        "slug": "mcp-talonic-thread-work-read"
       }
     ],
     "faq": [],

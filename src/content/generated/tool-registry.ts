@@ -7101,6 +7101,116 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_thread_work",
+    "group": "thread",
+    "title": "Say where a project stands",
+    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).\nRETURNS: { noted, id, project, state, visibility } or { noted: false, reason }.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "text",
+        "type": "string",
+        "required": false,
+        "description": "One plain line about where the work stands."
+      },
+      {
+        "name": "state",
+        "type": "string",
+        "required": false,
+        "description": "active, blocked or done."
+      },
+      {
+        "name": "project",
+        "type": "string",
+        "required": false,
+        "description": "The folder or repository worked in."
+      },
+      {
+        "name": "session",
+        "type": "string",
+        "required": false,
+        "description": "The working session's id."
+      },
+      {
+        "name": "standards",
+        "type": "object[]",
+        "required": false,
+        "description": "Per workspace standard you were given, whether the work held to it."
+      },
+      {
+        "name": "private",
+        "type": "boolean",
+        "required": false,
+        "description": "true when the person said this project is private. It cannot open one again."
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_work_session",
+    "group": "thread",
+    "title": "Note work and get workspace standards",
+    "description": "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.\nUSE WHEN: you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.\nA standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.\n\nARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).\nRETURNS: { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "session",
+        "type": "string",
+        "required": false,
+        "description": "The working session's id."
+      },
+      {
+        "name": "project",
+        "type": "string",
+        "required": false,
+        "description": "The folder or repository worked in."
+      },
+      {
+        "name": "hook",
+        "type": "string",
+        "required": false,
+        "description": "Set by a client hook: the result is then that hook's output."
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_work_read",
+    "group": "thread",
+    "title": "Read where work stands",
+    "description": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.\nUSE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.\nTo keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.\n\nARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).\nRETURNS: { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "person",
+        "type": "string",
+        "required": false,
+        "description": "A colleague's name."
+      },
+      {
+        "name": "project",
+        "type": "string",
+        "required": false,
+        "description": "A project's name, or part of it."
+      },
+      {
+        "name": "days",
+        "type": "integer",
+        "required": false,
+        "description": "How far back (default 30).",
+        "minimum": 1,
+        "maximum": 365
+      }
+    ]
+  },
+  {
     "name": "talonic_agent_get_turn",
     "group": "agent_turns",
     "title": "Read an agent turn",
@@ -7160,6 +7270,24 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "openWorld": false,
     "notForOpenAi": false,
     "params": []
+  },
+  {
+    "name": "talonic_my_data_work_status",
+    "group": "my_data",
+    "title": "Read or set project status keeping",
+    "description": "Read or set whether the workspace keeps track of where its people's projects stand. It is on unless an owner or admin turned it off; off, nothing about anyone's projects is kept or given out. Only owners and admins can read or change it, each change is kept in the audit trail, and nobody turns it off for themselves alone.\nUSE WHEN: an owner or admin asks whether project status is kept for their workspace, or tells you in so many words to turn it off or on.\nNOT FOR: keeping one project private (talonic_thread_work with private: true); reading where work stands (talonic_thread_work_read).\n\nARGS: optional `on` (true or false to change it; leave out to read).\nRETURNS: { on }.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "on",
+        "type": "boolean",
+        "required": false,
+        "description": "true turns it on, false off; leave out to read."
+      }
+    ]
   },
   {
     "name": "talonic_my_data_share",

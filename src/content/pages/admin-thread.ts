@@ -442,6 +442,31 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
       "MCP tool that takes back one standing permission the person gave Claude Code, so that kind of tool call is asked about again in their thread or terminal.",
     related: [{ label: "talonic_thread_decision_rules", slug: "talonic-thread-decision-rules" }],
   },
+  talonic_thread_work: {
+    task: "thread",
+    seoTitle: "talonic_thread_work — Say Where a Project Stands Now",
+    description:
+      "MCP tool an assistant uses to say where one of the person's projects stands: a state and one line their workspace reads, so nobody writes a status update.",
+    related: [
+      { label: "talonic_thread_work_session", slug: "talonic-thread-work-session" },
+      { label: "talonic_thread_work_read", slug: "talonic-thread-work-read" },
+    ],
+  },
+  talonic_thread_work_session: {
+    task: "thread",
+    seoTitle: "talonic_thread_work_session — Get Workspace Standards",
+    description:
+      "MCP tool that notes a project is being worked on and gives an assistant the standards the person's workspace holds that work to, once per working session.",
+    related: [{ label: "talonic_thread_work", slug: "talonic-thread-work" }],
+  },
+  talonic_thread_work_read: {
+    task: "thread",
+    seoTitle: "talonic_thread_work_read — Read Where Work Stands Now",
+    description:
+      "MCP tool that reads where work stands in the person's workspace: one line per person and project, with its state, a short summary and when it was last active.",
+    related: [{ label: "talonic_thread_work", slug: "talonic-thread-work" }],
+  },
+
   talonic_thread_list_drafts: {
     task: "thread",
     seoTitle: "talonic_thread_list_drafts — List Drafts Awaiting Approval",
@@ -535,6 +560,13 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     description:
       "MCP tool that reads the person's own home page in the workspace: its HTML, when it was built, and how many builds back it can be stepped. HTML is null if none.",
     related: [{ label: "talonic_thread_state", slug: "talonic-thread-state" }],
+  },
+  talonic_my_data_work_status: {
+    task: "thread",
+    seoTitle: "talonic_my_data_work_status — Project Status Switch",
+    description:
+      "MCP tool for owners and admins that reads or sets whether their workspace keeps track of where its people's projects stand. It is on unless they turn it off.",
+    related: [{ label: "talonic_thread_work_read", slug: "talonic-thread-work-read" }],
   },
   talonic_my_data: {
     task: "thread",

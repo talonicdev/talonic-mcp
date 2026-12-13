@@ -196,6 +196,33 @@ export async function probeMyDataAccess(token: string, baseUrl?: string): Promis
   }
 }
 
+const WORK_STATUS_DESCRIPTION = [
+  "Read or set whether the workspace keeps track of where its people's projects stand. It is on unless an owner or admin turned it off; off, nothing about anyone's projects is kept or given out. Only owners and admins can read or change it, each change is kept in the audit trail, and nobody turns it off for themselves alone.",
+  "USE WHEN: an owner or admin asks whether project status is kept for their workspace, or tells you in so many words to turn it off or on.",
+  "NOT FOR: keeping one project private (talonic_thread_work with private: true); reading where work stands (talonic_thread_work_read).",
+  "",
+  "ARGS: optional `on` (true or false to change it; leave out to read).",
+  "RETURNS: { on }.",
+].join("\n")
+
+const workStatusInputSchema = {
+  on: z.boolean().optional().describe("true turns it on, false off; leave out to read."),
+}
+
+/** @internal */
+export function handleWorkStatus(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { on?: boolean } = {},
+): Promise<ToolResult> {
+  const path = "/v1/my-data/work-status/switch"
+  return runTool(() =>
+    typeof args.on === "boolean"
+      ? apiJson(getToken, baseUrl, "PUT", path, { body: { on: args.on } })
+      : apiJson(getToken, baseUrl, "GET", path),
+  )
+}
+
 /** Register the `talonic_my_data_*` tools. */
 export function registerMyDataTools(
   server: McpServer,
@@ -219,6 +246,14 @@ export function registerMyDataTools(
       {},
       readOnly,
       () => handleFeed(getToken, baseUrl),
+    ],
+    [
+      "talonic_my_data_work_status",
+      "Read or set project status keeping",
+      WORK_STATUS_DESCRIPTION,
+      workStatusInputSchema,
+      write(false),
+      (a) => handleWorkStatus(getToken, baseUrl, a),
     ],
     [
       "talonic_my_data_share",
