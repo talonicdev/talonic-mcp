@@ -211,8 +211,8 @@ const FILES_DESCRIPTION = [
   "USE WHEN: the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.",
   "NOT FOR: adding documents to the workspace for everyone (talonic_extract).",
   "",
-  "ARGS: `files[]`, each { path } (a local file; only in a local install) or { filename, content_base64 }, at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
-  "RETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq.",
+  "ARGS: `files[]`, each { path } (a file on the person's machine, any size up to 25 MB) or { filename, content_base64 } (small files only), at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
+  "RETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq. When the files are given as paths this server cannot read, it returns { handed_in: false, command, upload, next } instead: run `command` once in a shell on the machine that holds the files. That command hands the files in, and its output is the same { event, replayed }.",
 ].join("\n")
 
 export const sendFilesInputSchema = {
@@ -224,7 +224,9 @@ export const sendFilesInputSchema = {
           .min(1)
           .max(4096)
           .optional()
-          .describe("A local file to send (local install only)."),
+          .describe(
+            "A file on the person's machine, as an absolute path. Sent directly where this server can read it; otherwise the tool returns one upload command to run.",
+          ),
         filename: z
           .string()
           .min(1)
@@ -235,7 +237,7 @@ export const sendFilesInputSchema = {
           .string()
           .min(1)
           .optional()
-          .describe("The file's bytes, base64, when there is no `path`."),
+          .describe("The file's bytes, base64, when there is no `path`. For small files only."),
       }),
     )
     .min(1)
@@ -261,12 +263,36 @@ export async function handleSendFiles(
   },
   opts: { localFiles?: boolean } = {},
 ): Promise<ToolResult> {
+  // A server that cannot read the person's disk asks for an upload link and hands back the one command that uses it.
+  if (!opts.localFiles && args.files.some((f) => f.path !== undefined)) {
+    if (args.files.some((f) => f.path === undefined || f.content_base64 !== undefined))
+      return validationError(
+        "give every file as a path, or every file as filename and content_base64, not a mix.",
+      )
+    return runTool(async () => {
+      const link = await apiJson<{ upload_url: string; expires_at: string }>(
+        getToken,
+        baseUrl,
+        "POST",
+        "/v1/thread/files/link",
+        {
+          body: { ...(args.text ? { text: args.text } : {}), ...(args.tz ? { tz: args.tz } : {}) },
+          ...(args.idempotency_key ? { headers: { "Idempotency-Key": args.idempotency_key } } : {}),
+        },
+      )
+      return {
+        handed_in: false,
+        command: uploadCommand(
+          args.files as Array<{ path: string; filename?: string }>,
+          link.upload_url,
+        ),
+        upload: { url: link.upload_url, expires_at: link.expires_at },
+        next: "Nothing is handed in yet. Run `command` once in a shell on the machine that holds the files. It uploads them and hands them to the thread with the text given here; its output is { event, replayed }. The link works for one hand-in, until upload.expires_at, and is a secret: do not show or store it. Then read the answer with talonic_thread_events after event.seq.",
+      }
+    })
+  }
   const form = new FormData()
   for (const f of args.files) {
-    if (f.path !== undefined && !opts.localFiles)
-      return validationError(
-        "path works only in a local install; send filename and content_base64.",
-      )
     if ((f.path === undefined) === (f.content_base64 === undefined))
       return validationError("give each file either a path or content_base64.")
     let bytes: Buffer
@@ -307,6 +333,24 @@ export async function handleSendFiles(
     }
     return res.json()
   })
+}
+
+/**
+ * The command that uploads files to a hand-in link: one `-F` per file, each path in curl's own double quotes (so a
+ * `;` or `,` in a name is not read as an option) inside the shell's single quotes.
+ *
+ * @internal
+ */
+export function uploadCommand(
+  files: Array<{ path: string; filename?: string }>,
+  uploadUrl: string,
+): string {
+  const inCurl = (v: string) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+  const inShell = (v: string) => `'${v.replace(/'/g, `'\\''`)}'`
+  const parts = files.map((f) =>
+    inShell(`file=@"${inCurl(f.path)}"${f.filename ? `;filename="${inCurl(f.filename)}"` : ""}`),
+  )
+  return ["curl -sS", ...parts.map((p) => `-F ${p}`), inShell(uploadUrl)].join(" ")
 }
 
 const MIME: Record<string, string> = {
