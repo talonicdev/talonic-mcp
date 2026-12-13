@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.118] - 2026-12-13
+
 ### Added
 
 - `talonic_thread_work`, `talonic_thread_work_session`, `talonic_thread_work_read`: an assistant keeps the status of the person's projects current for their workspace, is given the workspace's standards for the project, and reads where colleagues' work stands.
