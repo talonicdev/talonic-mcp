@@ -7,11 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+> Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
+
 ### Fixed
 
 - `talonic_thread_send_files` hands in files of any size up to 25 MB from the hosted connector. Given a `path` it cannot read, it now returns one upload command for the assistant to run on the person's machine, where it used to answer "path works only in a local install" and leave only inline base64, which a tool call cannot carry for a real document.
-
-> Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
 ## [0.1.116] - 2026-12-12
 
