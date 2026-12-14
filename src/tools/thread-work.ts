@@ -125,7 +125,7 @@ export function handleWork(
 
 export const WORK_SESSION_DESCRIPTION = [
   "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.",
-  "USE WHEN: starting shared work outside Talonic. This can create a workspace-visible project. Skip it for private work, when tracking is declined or when a client hook already called it.",
+  "USE WHEN: starting shared work outside Talonic. Session-only projects stay with their owner until a status is reported. Skip it for private work, when tracking is declined or when a client hook already called it.",
   "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
   "",
   "ARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
@@ -133,6 +133,10 @@ export const WORK_SESSION_DESCRIPTION = [
 ].join("\n")
 
 export const workSessionInputSchema = {
+  private: z
+    .literal(true)
+    .optional()
+    .describe("Keep this project private from the first session onward."),
   session: z.string().max(400).optional().describe("The working session's id."),
   project: z.string().max(4000).optional().describe("The folder or repository worked in."),
   hook: z
@@ -157,7 +161,13 @@ export async function handleWorkSession(
       baseUrl,
       "POST",
       "/v1/thread/work/session",
-      { body: { ...(session ? { session } : {}), ...(project ? { project } : {}) } },
+      {
+        body: {
+          ...(session ? { session } : {}),
+          ...(project ? { project } : {}),
+          ...(args.private === true ? { private: true } : {}),
+        },
+      },
     )
     return jsonOk(fromHook ? sessionHookOutput(out) : out)
   } catch (err) {

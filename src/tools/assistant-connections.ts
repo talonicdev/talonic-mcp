@@ -11,10 +11,11 @@ import { apiJson, runTool } from "./_http.js"
 export const ASSISTANT_CONNECTIONS_DESCRIPTION = [
   "Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used.",
   "USE WHEN: the user asks whether someone is connected, which assistants people use, or when someone last used one.",
+  "This is authenticated request history. Active means recent activity, failed means the last recorded request returned an HTTP error. Empty history cannot rule out setup or failed sign-in. Do not claim live connectivity.",
   "NOT FOR: connected data sources (talonic_sources_connections); what someone is working on (talonic_thread_work_read).",
   "",
   "ARGS: optional `person` (a member's user id) to list only theirs.",
-  "RETURNS: { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others.",
+  "RETURNS: { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | failed | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others.",
 ].join("\n")
 
 /** Registers `talonic_thread_connections` (`GET /v1/connections/assistants`). */

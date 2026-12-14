@@ -74,7 +74,11 @@ export function makeTaggedFetch(
   return ((input: any, init?: any) => {
     try {
       const headers = new Headers(init?.headers)
-      const cn = getClientName()
+      const name = Array.from(getClientName() ?? "")
+        .slice(0, 120)
+        .join("")
+      // Fetch headers are byte strings. Escape Unicode and the marker itself.
+      const cn = /[^\x20-\x7e]|^utf8:/.test(name) ? `utf8:${encodeURIComponent(name)}` : name
       headers.set("user-agent", `talonic-mcp/${VERSION}${cn ? ` ${cn}` : ""}`)
       return baseFetch(input, { ...init, headers })
     } catch {
