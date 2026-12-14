@@ -42,6 +42,43 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(Edit|Write|NotebookEdit|MultiEdit)$",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_work_session",
+            "input": {
+              "session": "${session_id}",
+              "project": "${cwd}",
+              "hook": "PostToolUse"
+            },
+            "timeout": 8,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_work_session",
+            "input": {
+              "session": "${session_id}",
+              "project": "${cwd}",
+              "hook": "Stop"
+            },
+            "timeout": 8,
+            "onFailure": "continue"
+          }
+        ]
+      }
     ]
   }
 }

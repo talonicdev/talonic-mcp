@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Claude Code plugin 0.3.0 records successful edit and turn-end timestamps for matching project sessions. No file names, commands, prompts or output are included in observations. Update the plugin to enable the new hooks.
+- Person and team reads include visible assistant requests even when project status is unknown.
+
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
 ## [0.1.120] - 2026-12-14

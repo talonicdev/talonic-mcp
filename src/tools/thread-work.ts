@@ -152,10 +152,13 @@ export async function handleWorkSession(
   baseUrl: string | undefined,
   args: Record<string, unknown>,
 ): Promise<ToolResult> {
-  const fromHook = given(args.hook, 40) !== undefined
+  const hook = given(args.hook, 40)
+  const fromHook = hook !== undefined
+  const observation = hook === "PostToolUse" ? "edit" : hook === "Stop" ? "turn_end" : undefined
   try {
     const session = given(args.session, 200)
     const project = given(args.project, 2000)
+    if (observation && (!session || !project)) return jsonOk({})
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
@@ -163,12 +166,14 @@ export async function handleWorkSession(
       "/v1/thread/work/session",
       {
         body: {
+          ...(observation ? { observation } : {}),
           ...(session ? { session } : {}),
           ...(project ? { project } : {}),
           ...(args.private === true ? { private: true } : {}),
         },
       },
     )
+    if (observation) return jsonOk({})
     return jsonOk(fromHook ? sessionHookOutput(out) : out)
   } catch (err) {
     // A hook never stands in the way of the session.
@@ -179,6 +184,7 @@ export async function handleWorkSession(
 export const WORK_READ_DESCRIPTION = [
   "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.",
   "USE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+  "For person and team reads, include visible connections with no shared report as unknown. Requests can be probes. last_edit_at and last_turn_ended_at are observations only. Never infer completion from an edit or a turn ending.",
   "Follow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.",
   "For the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.",
   "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
