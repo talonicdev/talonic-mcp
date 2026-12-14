@@ -35212,7 +35212,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.",
+          "**Use it when:** starting shared work outside Talonic. This can create a workspace-visible project. Skip it for private work, when tracking is declined or when a client hook already called it.",
           "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
           "**Arguments:** optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
           "**Returns:** { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }."

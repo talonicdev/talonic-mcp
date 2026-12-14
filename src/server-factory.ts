@@ -387,14 +387,15 @@ export interface CreateServerOptions {
  * @internal
  */
 export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
-  "The person's Talonic workspace keeps where each person's work stands (per project: a",
-  "state and one plain line), so nobody has to write a status update. When you start",
-  "working on something for the person (documents, a report, an analysis, code), call",
-  "talonic_thread_work_session with the project: a short name for the folder,",
-  "repository, case or topic. When that work is finished, cannot go on without someone,",
-  "or reaches a point worth knowing, call talonic_thread_work once with the state and one",
-  "plain line (no secrets, no document contents). If the person says the work is private,",
-  "pass private: true; if they ask for it not to be noted, do not call these tools.",
+  "For work the person has asked you to do in this workspace, keep one short status",
+  "per project. If they decline tracking, call neither status tool. For private work,",
+  "skip talonic_thread_work_session and send private: true on every status report.",
+  "For work shared with the workspace, call talonic_thread_work_session at the start",
+  "with a short project label, unless a client hook already did. Relay any notice.",
+  "When blocked, done or at a meaningful milestone, call talonic_thread_work once",
+  "with the same project, state (blocked, done or active) and one factual line of text.",
+  "Use the same session ID when available. Keep secrets, document contents and personal",
+  "details out of both the label and text. Only say it was saved after noted: true.",
 ]
 
 /**

@@ -40,7 +40,10 @@ describe("generic executor visibility", () => {
 describe("server instructions", () => {
   const withExec = buildServerInstructions({ includeGenericExecutor: true })
   const withoutExec = buildServerInstructions({ includeGenericExecutor: false })
-  const withThread = buildServerInstructions({ includeGenericExecutor: false, includeThreadTools: true })
+  const withThread = buildServerInstructions({
+    includeGenericExecutor: false,
+    includeThreadTools: true,
+  })
 
   it.each([
     /you are mistaken/i,
@@ -59,6 +62,10 @@ describe("server instructions", () => {
   it("only ask for work status when the thread tools are registered", () => {
     expect(withThread).toContain("talonic_thread_work_session")
     expect(withThread).toContain("talonic_thread_work once")
+    expect(withThread).toContain("skip talonic_thread_work_session")
+    expect(withThread).toContain("private: true")
+    expect(withThread).toContain("same project")
+    expect(withThread).toContain("noted: true")
     expect(withExec).not.toContain("talonic_thread_work")
     expect(withoutExec).not.toContain("talonic_thread_work")
   })

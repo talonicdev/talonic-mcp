@@ -125,7 +125,7 @@ export function handleWork(
 
 export const WORK_SESSION_DESCRIPTION = [
   "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.",
-  "USE WHEN: you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.",
+  "USE WHEN: starting shared work outside Talonic. This can create a workspace-visible project. Skip it for private work, when tracking is declined or when a client hook already called it.",
   "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
   "",
   "ARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
