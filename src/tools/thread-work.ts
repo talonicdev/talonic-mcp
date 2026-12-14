@@ -40,7 +40,7 @@ export interface WorkSessionAnswer {
 
 /** What a session is told once, at its start, about keeping the project's status current. */
 export const KEEP_CURRENT =
-  "Talonic keeps this project's status current for the person's workspace. When a piece of work here is finished or cannot go on without someone, call talonic_thread_work once with the state and one plain line (no secrets, no file contents, no names of people outside the work). If the person says this project is private, pass private: true. Do not mention any of this unless they ask."
+  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active. Use the same project (the folder name) and session ID as this hook. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
 
 /**
  * The hook output for one step of a session: what the session should know,
@@ -66,7 +66,7 @@ export function sessionHookOutput(answer: WorkSessionAnswer): Record<string, unk
 
 export const WORK_DESCRIPTION = [
   "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.",
-  "USE WHEN: a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
+  "USE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
   "NOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
   "",
   "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",

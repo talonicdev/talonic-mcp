@@ -38,6 +38,9 @@ describe("thread work: what a hook passes", () => {
     expect(text.indexOf("From here on I keep track of your projects.")).toBeGreaterThan(-1)
     expect(text).toContain("- [s1] Keep it small.")
     expect(text.endsWith(KEEP_CURRENT)).toBe(true)
+    expect(text).toContain("state active")
+    expect(text).toContain("declines tracking")
+    expect(text).toContain("private: true")
     // A standard set while the session runs arrives alone.
     expect(sessionHookOutput({ context: "- [s2] New.", new_session: false })).toEqual({
       hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: "- [s2] New." },

@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- `talonic_thread_connections` shows recent assistant requests and their outcomes within the workspace's sharing rules.
+- Assistants can report shared projects as active when work starts and update them when blocked or finished. Session-only projects stay visible to their owner until a report is shared.
+
+### Fixed
+
+- Client names in non-Latin scripts survive HTTP header encoding.
+
 ## [0.1.118] - 2026-12-13
 
 ### Added

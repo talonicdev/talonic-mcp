@@ -35081,7 +35081,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
+          "**Use it when:** shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
           "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
           "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
           "**Returns:** { noted, id, project, state, visibility } or { noted: false, reason }."

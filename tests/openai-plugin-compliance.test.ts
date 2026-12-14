@@ -65,6 +65,9 @@ describe("server instructions", () => {
     expect(withThread).toContain("skip talonic_thread_work_session")
     expect(withThread).toContain("private: true")
     expect(withThread).toContain("same project")
+    expect(withThread).toContain(
+      "When shared work begins, call talonic_thread_work once with state active",
+    )
     expect(withThread).toContain("noted: true")
     expect(withExec).not.toContain("talonic_thread_work")
     expect(withoutExec).not.toContain("talonic_thread_work")

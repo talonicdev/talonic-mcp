@@ -392,10 +392,12 @@ export interface CreateServerOptions {
  */
 export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
   "For work the person has asked you to do in this workspace, keep one short status",
-  "per project. If they decline tracking, call neither status tool. For private work,",
+  "per project. If they decline tracking, call neither status tool. For private work or unclear sharing,",
   "skip talonic_thread_work_session and send private: true on every status report.",
   "For work shared with the workspace, call talonic_thread_work_session at the start",
   "with a short project label, unless a client hook already did. Relay any notice.",
+  "When shared work begins, call talonic_thread_work once with state active and the",
+  "same project. Skip that initial report for private work or unclear sharing.",
   "When blocked, done or at a meaningful milestone, call talonic_thread_work once",
   "with the same project, state (blocked, done or active) and one factual line of text.",
   "Use the same session ID when available. Keep secrets, document contents and personal",
