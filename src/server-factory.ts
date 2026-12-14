@@ -33,6 +33,7 @@ import {
   registerWorkspaceTools,
 } from "./tools/governance.js"
 import { registerThreadReconnectTool, registerThreadTools } from "./tools/thread.js"
+import { registerAssistantConnectionsTools } from "./tools/assistant-connections.js"
 import { registerAgentTurnTools } from "./tools/agent-turns.js"
 import { registerMyDataTools } from "./tools/my-data.js"
 import { registerSubmissionsTools } from "./tools/submissions.js"
@@ -708,6 +709,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeThreadTools) {
     registerThreadTools(server, rawToken, baseUrl, { localFiles })
+    registerAssistantConnectionsTools(server, rawToken, baseUrl)
   }
   if (options.includeAgentTurnTools) {
     registerAgentTurnTools(server, rawToken, baseUrl)

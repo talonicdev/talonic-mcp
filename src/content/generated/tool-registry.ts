@@ -7211,6 +7211,24 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_thread_connections",
+    "group": "thread",
+    "title": "Connected assistants",
+    "description": "Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used.\nUSE WHEN: the user asks whether someone is connected, which assistants people use, or when someone last used one.\nNOT FOR: connected data sources (talonic_sources_connections); what someone is working on (talonic_thread_work_read).\n\nARGS: optional `person` (a member's user id) to list only theirs.\nRETURNS: { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "person",
+        "type": "string",
+        "required": false,
+        "description": "A member's user id: only their connections."
+      }
+    ]
+  },
+  {
     "name": "talonic_agent_get_turn",
     "group": "agent_turns",
     "title": "Read an agent turn",

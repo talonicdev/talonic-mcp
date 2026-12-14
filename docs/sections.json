@@ -50,7 +50,7 @@
         "items": [
           "**40 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**256 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**257 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -6253,6 +6253,7 @@
           "[`talonic_thread_work`](/docs/mcp/tools/thread-work): Say where one of the person's projects stands: a state and one plain line.",
           "[`talonic_thread_work_session`](/docs/mcp/tools/thread-work-session): Note that a project is being worked on and get what the person's workspace holds work on it to.",
           "[`talonic_thread_work_read`](/docs/mcp/tools/thread-work-read): Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on.",
+          "[`talonic_thread_connections`](/docs/mcp/tools/thread-connections): Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used.",
           "[`talonic_agent_get_turn`](/docs/mcp/tools/agent-get-turn): Read one of the person's agent turns: status (awaiting_confirmation while a step waits for their decision), events and result.",
           "[`talonic_agent_confirm_turn`](/docs/mcp/tools/agent-confirm-turn): Run (confirmed true) or decline (false) the step one of the person's turns is waiting for.",
           "[`talonic_agent_home_page`](/docs/mcp/tools/agent-home-page): Read the person's own home page in the workspace: its HTML, when it was built, and how many builds back it can be stepped.",
@@ -35405,6 +35406,104 @@
       {
         "label": "talonic_thread_work",
         "slug": "mcp-talonic-thread-work"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-connections",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_connections",
+    "seoTitle": "talonic_thread_connections — See Connected Assistants",
+    "description": "MCP tool that lists which assistants people in the workspace connected to Talonic, such as Claude Code, ChatGPT or Cursor, and when each was last used.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the user asks whether someone is connected, which assistants people use, or when someone last used one.",
+          "**Not for:** connected data sources (talonic_sources_connections); what someone is working on (talonic_thread_work_read).",
+          "**Arguments:** optional `person` (a member's user id) to list only theirs.",
+          "**Returns:** { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "person",
+            "type": "string",
+            "required": false,
+            "description": "A member's user id: only their connections."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work_read",
+        "slug": "mcp-talonic-thread-work-read"
       }
     ],
     "faq": [],
