@@ -1514,7 +1514,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_process_check",
     "group": "processes",
     "title": "Check a process draft",
-    "description": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish and tell the user what is open.",
+    "description": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish. Report open settings and reviewerCoverage warnings. If verified is false, tell the user independent reviewers could not be checked.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,

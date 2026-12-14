@@ -12725,7 +12725,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish and tell the user what is open."
+        "text": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish. Report open settings and reviewerCoverage warnings. If verified is false, tell the user independent reviewers could not be checked."
       },
       {
         "type": "heading",
