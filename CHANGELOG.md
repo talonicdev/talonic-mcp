@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.123] - 2026-12-14
+
+### Changed
+
+- No user-facing changes.
+
 ## [0.1.122] - 2026-12-14
 
 - Talonic Agent 0.3.1 reports its version for personal connection checks. Persistent clients also report the assistant release when available. Claude reconnect guidance links to Connectors.
