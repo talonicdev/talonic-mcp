@@ -41,7 +41,7 @@ import { createHash, webcrypto } from "node:crypto"
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
-import { createServer } from "./server-factory.js"
+import { createServer, makeTaggedFetch } from "./server-factory.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
 import {
   THREAD_RECONNECT_TEXT,
@@ -283,10 +283,31 @@ const MAX_ANON_BODY_BYTES = 64 * 1024
  * re-authorizes every tool call, this exists to answer 401 per the MCP auth spec
  * and to stop an invalid token before the per-app probes fan out.
  */
-async function probeTokenAccepted(token: string): Promise<boolean> {
+export async function probeTokenAccepted(
+  token: string,
+  plugin?: string,
+  request?: unknown,
+): Promise<boolean> {
   try {
     const base = process.env["TALONIC_BASE_URL"] ?? "https://api.talonic.com"
-    const res = await fetch(`${base}/v1/account`, {
+    // Stateless HTTP has the host version only at initialize. Attach releases
+    // to the existing OAuth account check without creating an extra request.
+    const msg = request as {
+      method?: string
+      params?: { clientInfo?: { version?: unknown } }
+    } | null
+    const version = msg?.method === "initialize" ? msg.params?.clientInfo?.version : undefined
+    const send = token.startsWith("tlnc_")
+      ? fetch
+      : makeTaggedFetch(
+          () => undefined,
+          fetch,
+          () => ({
+            plugin,
+            assistant: typeof version === "string" ? version : undefined,
+          }),
+        )
+    const res = await send(`${base}/v1/account`, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(5000),
     })
@@ -895,7 +916,15 @@ export function createRequestHandler(
 
     // ── Auth ───────────────────────────────────────────────────────────
     const token = extractBearerToken(req)
-    if (!token || !(await (options.tokenAccepted ?? tokenAcceptedCached)(token))) {
+    const header = req.headers["x-talonic-plugin-version"]
+    const pluginVersion = typeof header === "string" ? header : undefined
+    const accepted =
+      options.tokenAccepted ??
+      ((value: string) =>
+        tokenAcceptedCached(value, (credential) =>
+          probeTokenAccepted(credential, pluginVersion, parsed),
+        ))
+    if (!token || !(await accepted(token))) {
       res.writeHead(401, {
         "Content-Type": "application/json",
         "WWW-Authenticate": wwwAuthenticate(path),
@@ -1007,7 +1036,6 @@ export function createRequestHandler(
     // An externally driven mining round is claimed, heartbeated and closed
     // through the decision-task tools, so an autonomous app lists them too.
     const includeDecisionTaskTools = externalAppsInUse || includeMiningDriverTools
-    const pluginVersion = req.headers["x-talonic-plugin-version"]
     const mcpServer = createServer({
       ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
