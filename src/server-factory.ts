@@ -71,6 +71,7 @@ import { SERVER_NAME, VERSION } from "./version.js"
 export function makeTaggedFetch(
   getClientName: () => string | undefined,
   baseFetch: typeof fetch = fetch,
+  versions?: () => { plugin?: string; assistant?: string },
 ): typeof fetch {
   return ((input: any, init?: any) => {
     try {
@@ -81,6 +82,14 @@ export function makeTaggedFetch(
       // Fetch headers are byte strings. Escape Unicode and the marker itself.
       const cn = /[^\x20-\x7e]|^utf8:/.test(name) ? `utf8:${encodeURIComponent(name)}` : name
       headers.set("user-agent", `talonic-mcp/${VERSION}${cn ? ` ${cn}` : ""}`)
+      const reported = versions?.()
+      for (const [kind, value] of [
+        ["plugin", reported?.plugin],
+        ["assistant", reported?.assistant],
+      ]) {
+        if (value && /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(value))
+          headers.set(`x-talonic-${kind}-version`, value)
+      }
       return baseFetch(input, { ...init, headers })
     } catch {
       return baseFetch(input, init)
@@ -254,6 +263,8 @@ export interface CreateServerOptions {
   includeThreadTools?: boolean
   /** Enable private daily tool counts in the first-party connectors. */
   recordToolActivity?: boolean
+  /** Optional Talonic Agent release reported by the plugin. Never used for access. */
+  pluginVersion?: string
   /**
    * List `talonic_thread_reconnect` instead of the thread tools: the hosted
    * entrypoint sets it for an OAuth grant made before the thread scopes were
@@ -523,7 +534,15 @@ export function createServer(options: CreateServerOptions): McpServer {
   const baseUrl = options.baseUrl
 
   let clientName: string | undefined
-  const taggedFetch = makeTaggedFetch(() => clientName)
+  let assistantVersion: string | undefined
+  const taggedFetch = makeTaggedFetch(
+    () => clientName,
+    fetch,
+    () => ({
+      plugin: options.pluginVersion,
+      assistant: assistantVersion,
+    }),
+  )
 
   // Build the token getter. Drives raw-fetch resources (webhook reference)
   // and is the source of truth for SDK rebuild when using tokenProvider.
@@ -603,6 +622,7 @@ export function createServer(options: CreateServerOptions): McpServer {
     prevOnInitialized?.()
     try {
       clientName = server.server.getClientVersion()?.name
+      assistantVersion = server.server.getClientVersion()?.version
     } catch {
       /* never let telemetry capture affect the handshake */
     }

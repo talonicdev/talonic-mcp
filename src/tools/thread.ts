@@ -747,9 +747,9 @@ export const THREAD_READ_SCOPE = "thread:read"
 
 /** What the person has to do, in their terms. Shown in the tool description too, so a client that cannot re-consent still tells them. */
 export const THREAD_RECONNECT_TEXT =
-  "This Talonic connection was made before the personal agent was part of it, so it cannot reach the agent yet. " +
-  "Reconnect Talonic once: in Claude, open Settings > Connectors, remove Talonic and add it again (in Claude Code: /mcp, Talonic, re-authenticate), " +
-  "then accept the Talonic consent screen. Your agent then acts with exactly your own Talonic permissions."
+  "This connection needs permission to reach your personal agent. " +
+  "Reconnect Talonic in Claude under Settings > Connectors at https://claude.ai/settings/connectors. In Claude Code, run /mcp, select Talonic and choose Authenticate. " +
+  "Accept the Talonic consent screen. Your agent then acts with exactly your own Talonic permissions."
 
 /**
  * True for an OAuth access token whose scopes visibly lack `thread:read`: a

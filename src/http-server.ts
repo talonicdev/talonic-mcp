@@ -1007,7 +1007,9 @@ export function createRequestHandler(
     // An externally driven mining round is claimed, heartbeated and closed
     // through the decision-task tools, so an autonomous app lists them too.
     const includeDecisionTaskTools = externalAppsInUse || includeMiningDriverTools
+    const pluginVersion = req.headers["x-talonic-plugin-version"]
     const mcpServer = createServer({
+      ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
       includeGrowthTools,
       includeAdminAgentTaskTools,
