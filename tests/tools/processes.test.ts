@@ -204,6 +204,7 @@ describe("talonic_process_* tools", () => {
   it("reads the check together with what publishing would change, and publishes with a reason", async () => {
     let call = stub({ canPublish: true })
     await tools().talonic_process_check.handler({ process_id: PROC })
+    expect(call(2)).toMatchObject({ url: `${API}/${PROC}/reviewer-coverage`, method: "GET" })
     expect([call(0).url, call(1).url].sort()).toEqual([
       `${API}/${PROC}/changes`,
       `${API}/${PROC}/check`,
