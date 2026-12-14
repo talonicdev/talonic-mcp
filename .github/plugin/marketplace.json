@@ -1,0 +1,14 @@
+{
+  "name": "talonic-mcp",
+  "owner": {
+    "name": "Talonic GmbH"
+  },
+  "plugins": [
+    {
+      "name": "talonic-agent",
+      "description": "Use your Talonic workspace, read project updates, and keep shared work current.",
+      "version": "0.3.1",
+      "source": "./plugins/talonic-agent"
+    }
+  ]
+}

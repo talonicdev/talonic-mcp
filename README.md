@@ -71,11 +71,16 @@ When an agent needs structured data out of a PDF, scan, or messy document, the u
 
 Every client that can reach a remote MCP server should connect to the hosted one and sign in. There is no key to copy, store or rotate, and the connection acts as you, with your own Talonic permissions, including your personal agent (`talonic_thread_*`).
 
-```sh
-# Claude Code
-claude mcp add --transport http -s user talonic https://mcp.talonic.com/mcp
-# then, inside Claude Code: /mcp → talonic → Authenticate
-```
+### Native clients
+
+- [Claude Code](#claude-code-with-your-personal-agent) bundles project hooks and permission cards.
+- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp`. Sign in with `codex mcp login talonic` if prompted. Start a new session and review the hooks in `/hooks`. Approved hooks send the session ID, working directory and event on prompt submission and turn end. Talonic keeps the folder name. Prompt text and file contents stay out of these events.
+- **GitHub Copilot CLI** — run `copilot plugin install talonicdev/talonic-mcp:plugins/talonic-agent`. Sign in through `/mcp` and ask the Talonic skill to track a project.
+- **ChatGPT** — open Settings → Apps and connect Talonic where available. If your workspace allows custom apps, add the hosted URL below with OAuth. In **Claude Chat**, use Settings → Connectors.
+
+Each plugin includes the hosted server. If you already have a server called `talonic`, check which entry is active before signing in. Use one connection per client. Ask “Use Talonic to share a one-line update on this project” and check the result. Session activity stays personal until a shared update is recorded. Copilot CLI, chat and generic MCP clients depend on Talonic tool calls. Connecting alone gives no access to conversations.
+
+### Hosted MCP
 
 ```jsonc
 // Any client that takes a remote MCP entry

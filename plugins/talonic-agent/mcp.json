@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "talonic": {
+      "type": "streamable-http",
+      "url": "https://mcp.talonic.com/mcp",
+      "headers": { "X-Talonic-Plugin-Version": "0.3.1" }
+    }
+  }
+}
