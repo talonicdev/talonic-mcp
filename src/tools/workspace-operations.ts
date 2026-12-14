@@ -7,10 +7,12 @@ import { DOCUMENT_ORGANISING_TOOLS } from "./document-organising.js"
 import { COLLECTION_TOOLS } from "./collections.js"
 import { SAVED_FILTER_TOOLS } from "./saved-filters.js"
 import { DOCUMENT_TYPE_TOOLS } from "./document-types.js"
+import { WORKSPACE_READINESS_TOOLS } from "./workspace-readiness.js"
 
 /**
  * Workspace operation tool families: running a Spec run, ingest operations,
- * organising documents, collections, saved filters and document types. Each
+ * organising documents, collections, saved filters, document types and the
+ * workspace readiness view. Each
  * family is listed only when its probe (a read of the family) answers 2xx for
  * the connection, so a credential without the scope, a workspace on a
  * platform that does not serve the routes yet, or a person without access
@@ -27,6 +29,7 @@ export type OperationsFamily =
   | "collections"
   | "saved_filters"
   | "document_types"
+  | "readiness"
 
 /** One family: its probe and its tools. */
 export interface OperationsFamilyDefinition {
@@ -63,6 +66,11 @@ export const OPERATIONS_FAMILIES: readonly OperationsFamilyDefinition[] = [
     key: "document_types",
     probe: { path: "/v1/document-types/pending-confirmations/count" },
     tools: DOCUMENT_TYPE_TOOLS,
+  },
+  {
+    key: "readiness",
+    probe: { path: "/v1/workspace/readiness" },
+    tools: WORKSPACE_READINESS_TOOLS,
   },
 ]
 
