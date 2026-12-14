@@ -376,6 +376,27 @@ export interface CreateServerOptions {
 }
 
 /**
+ * How every connected assistant keeps the person's work status current: the
+ * same rule the Claude Code plugin's hook gives a session, here for every
+ * client with the thread tools (ChatGPT, Claude Desktop, Cursor, Claude Code
+ * without the plugin). Generic on purpose: it names no tool, repository or
+ * kind of work beyond "a project", so document work in a chat counts as much
+ * as code. Only listed when the thread tools are, since it names them.
+ *
+ * @internal
+ */
+export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
+  "The person's Talonic workspace keeps where each person's work stands (per project: a",
+  "state and one plain line), so nobody has to write a status update. When you start",
+  "working on something for the person (documents, a report, an analysis, code), call",
+  "talonic_thread_work_session with the project: a short name for the folder,",
+  "repository, case or topic. When that work is finished, cannot go on without someone,",
+  "or reaches a point worth knowing, call talonic_thread_work once with the state and one",
+  "plain line (no secrets, no document contents). If the person says the work is private,",
+  "pass private: true; if they ask for it not to be noted, do not call these tools.",
+]
+
+/**
  * Server-level instructions sent in the MCP initialize result. Kept factual
  * and scoped to the user's request: OpenAI's plugin review holds instructions
  * that override the host's judgment about tool availability, advertise
@@ -389,6 +410,7 @@ export function buildServerInstructions(opts: {
   includeDecisionTaskTools?: boolean
   includeAppsToolset?: boolean
   includeMiningDriverTools?: boolean
+  includeThreadTools?: boolean
 }): string {
   return [
     "Talonic turns unstructured documents (PDFs, scans, images, DOCX, emails) into",
@@ -453,6 +475,7 @@ export function buildServerInstructions(opts: {
           "decision-task tools; in between, call its tools with talonic_mining_call_round_tool.",
         ]
       : []),
+    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Tools that change workspace data (saving schemas, app updates, decisions) should only",
     "be called when the user asked for that change. Every error ends with a 'Next step'",
     "line: follow it.",
@@ -555,6 +578,7 @@ export function createServer(options: CreateServerOptions): McpServer {
         includeDecisionTaskTools: options.includeDecisionTaskTools !== false,
         includeAppsToolset: options.includeAppsToolset === true,
         includeMiningDriverTools: options.includeMiningDriverTools === true,
+        includeThreadTools: options.includeThreadTools === true,
       }),
     },
   )

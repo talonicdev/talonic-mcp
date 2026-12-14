@@ -20,6 +20,7 @@ describe("server instructions describe the tools, not the host", () => {
   const variants = [
     buildServerInstructions({ includeGenericExecutor: true }),
     buildServerInstructions({ includeGenericExecutor: false }),
+    buildServerInstructions({ includeGenericExecutor: true, includeThreadTools: true }),
   ]
 
   it.each([

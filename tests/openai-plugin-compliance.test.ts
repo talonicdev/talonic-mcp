@@ -40,6 +40,7 @@ describe("generic executor visibility", () => {
 describe("server instructions", () => {
   const withExec = buildServerInstructions({ includeGenericExecutor: true })
   const withoutExec = buildServerInstructions({ includeGenericExecutor: false })
+  const withThread = buildServerInstructions({ includeGenericExecutor: false, includeThreadTools: true })
 
   it.each([
     /you are mistaken/i,
@@ -52,6 +53,14 @@ describe("server instructions", () => {
     /prefer (it|using)/i,
   ])("contain no steering or pricing language: %s", (re) => {
     expect(withExec).not.toMatch(re)
+    expect(withThread).not.toMatch(re)
+  })
+
+  it("only ask for work status when the thread tools are registered", () => {
+    expect(withThread).toContain("talonic_thread_work_session")
+    expect(withThread).toContain("talonic_thread_work once")
+    expect(withExec).not.toContain("talonic_thread_work")
+    expect(withoutExec).not.toContain("talonic_thread_work")
   })
 
   it("only mention the executor when it is registered", () => {
