@@ -391,6 +391,42 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_claim_workspace",
+    "group": "core",
+    "title": "Keep this trial workspace",
+    "description": "Keep a trial workspace: mail a six-digit code to the person who should own it.\n\nUSE WHEN: you started a trial workspace yourself (POST /v1/auth/trial) and the person wants to keep it. Ask them for their email, call this, then ask them for the code from the mail.\nNOT FOR: workspaces that already belong to an account (403) · creating API keys (talonic_create_api_key).\nARGS: email.\nRETURNS: { status: 'code_sent', email, expires_in_seconds }. The code is valid for 10 minutes. Next: talonic_claim_workspace_verify.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": true,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "email",
+        "type": "string",
+        "required": true,
+        "description": "The email of the person who should own the workspace."
+      }
+    ]
+  },
+  {
+    "name": "talonic_claim_workspace_verify",
+    "group": "core",
+    "title": "Confirm the code",
+    "description": "Finish keeping a trial workspace: check the code the person received.\n\nUSE WHEN: after talonic_claim_workspace, the person gives you the six-digit code from their mail.\nNOT FOR: anything before a code was sent (call talonic_claim_workspace first).\nARGS: code (six digits).\nRETURNS: { status: 'claimed', email, sign_in_url, existing_account }. The workspace, its documents, keys and credits now belong to that email's account; your key keeps working. Five wrong codes end the attempt: send a new code.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "required": true,
+        "description": "The six-digit code from the mail."
+      }
+    ]
+  },
+  {
     "name": "talonic_list_fields",
     "group": "core",
     "title": "List fields",

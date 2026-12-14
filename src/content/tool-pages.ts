@@ -711,6 +711,36 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["account", "company", "portfolio company", "upload"],
   },
+  talonic_claim_workspace: {
+    task: "workspace",
+    seoTitle: "talonic_claim_workspace — Keep an Agent's Trial Workspace",
+    description:
+      "MCP tool that mails a six-digit code to the person who should own a trial workspace an agent started, the first step to keeping it as their own account.",
+    faq: [
+      {
+        question: "Where does a trial workspace come from?",
+        answer:
+          "An agent can start one for itself with POST /v1/auth/trial: a free workspace with no sign-up, ready to use at once. This tool is how the person keeps it.",
+      },
+    ],
+    related: [{ label: "talonic_claim_workspace_verify", slug: "talonic-claim-workspace-verify" }],
+    mentions: ["trial", "sign up", "account", "email code"],
+  },
+  talonic_claim_workspace_verify: {
+    task: "workspace",
+    seoTitle: "talonic_claim_workspace_verify — Confirm the Emailed Code",
+    description:
+      "MCP tool that checks the six-digit code the person received, after which the trial workspace, its documents, keys and credits belong to their account.",
+    faq: [
+      {
+        question: "What if the email already has an account?",
+        answer:
+          "The workspace is added to that account. Otherwise a new account is created for the email.",
+      },
+    ],
+    related: [{ label: "talonic_claim_workspace", slug: "talonic-claim-workspace" }],
+    mentions: ["trial", "sign up", "account", "email code"],
+  },
   talonic_list_fields: {
     task: "find",
     seoTitle: "talonic_list_fields — List the Fields Your Documents Carry",

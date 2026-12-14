@@ -48,7 +48,7 @@
       {
         "type": "list",
         "items": [
-          "**40 tools** are listed in every session.",
+          "**42 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
           "**257 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
@@ -6386,6 +6386,8 @@
           "[`talonic_get_usage`](/docs/mcp/tools/get-usage): Read the workspace's per-function credit consumption over a trailing window: where the credits actually went.",
           "[`talonic_list_accounts`](/docs/mcp/tools/list-accounts): List the workspace's accounts: the companies (portfolio companies, clients, entities) whose documents it keeps apart.",
           "[`talonic_create_account`](/docs/mcp/tools/create-account): Create an account: a company whose documents the workspace keeps apart, so answers about it never mix in another company's files.",
+          "[`talonic_claim_workspace`](/docs/mcp/tools/claim-workspace): Keep a trial workspace: mail a six-digit code to the person who should own it.",
+          "[`talonic_claim_workspace_verify`](/docs/mcp/tools/claim-workspace-verify): Finish keeping a trial workspace: check the code the person received.",
           "[`talonic_workspace_billing`](/docs/mcp/tools/workspace-billing): Plan, credit balance, auto-reload settings, whether the workspace may buy credits directly, and the credit packs.",
           "[`talonic_workspace_buy_credits_link`](/docs/mcp/tools/workspace-buy-credits-link): A URL a person opens to buy prepaid credits.",
           "[`talonic_workspace_billing_portal_link`](/docs/mcp/tools/workspace-billing-portal-link): A one-time URL a person opens to manage payment methods and download invoices.",
@@ -8409,6 +8411,221 @@
       "company",
       "portfolio company",
       "upload"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-claim-workspace",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_claim_workspace",
+    "seoTitle": "talonic_claim_workspace — Keep an Agent's Trial Workspace",
+    "description": "MCP tool that mails a six-digit code to the person who should own a trial workspace an agent started, the first step to keeping it as their own account.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Keep a trial workspace: mail a six-digit code to the person who should own it."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** you started a trial workspace yourself (POST /v1/auth/trial) and the person wants to keep it. Ask them for their email, call this, then ask them for the code from the mail.",
+          "**Not for:** workspaces that already belong to an account (403) · creating API keys (talonic_create_api_key).",
+          "**Arguments:** email.",
+          "**Returns:** { status: 'code_sent', email, expires_in_seconds }. The code is valid for 10 minutes. Next: talonic_claim_workspace_verify."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data.",
+          "**Can reach outside the workspace**, for example a public file URL you pass."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "description": "The email of the person who should own the workspace."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"email\": \"<email>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_claim_workspace_verify",
+        "slug": "mcp-talonic-claim-workspace-verify"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Where does a trial workspace come from?",
+        "answer": "An agent can start one for itself with POST /v1/auth/trial: a free workspace with no sign-up, ready to use at once. This tool is how the person keeps it."
+      }
+    ],
+    "mentions": [
+      "trial",
+      "sign up",
+      "account",
+      "email code"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-claim-workspace-verify",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_claim_workspace_verify",
+    "seoTitle": "talonic_claim_workspace_verify — Confirm the Emailed Code",
+    "description": "MCP tool that checks the six-digit code the person received, after which the trial workspace, its documents, keys and credits belong to their account.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Finish keeping a trial workspace: check the code the person received."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** after talonic_claim_workspace, the person gives you the six-digit code from their mail.",
+          "**Not for:** anything before a code was sent (call talonic_claim_workspace first).",
+          "**Arguments:** code (six digits).",
+          "**Returns:** { status: 'claimed', email, sign_in_url, existing_account }. The workspace, its documents, keys and credits now belong to that email's account; your key keeps working. Five wrong codes end the attempt: send a new code."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "code",
+            "type": "string",
+            "required": true,
+            "description": "The six-digit code from the mail."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"code\": \"<code>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_claim_workspace",
+        "slug": "mcp-talonic-claim-workspace"
+      }
+    ],
+    "faq": [
+      {
+        "question": "What if the email already has an account?",
+        "answer": "The workspace is added to that account. Otherwise a new account is created for the email."
+      }
+    ],
+    "mentions": [
+      "trial",
+      "sign up",
+      "account",
+      "email code"
     ]
   },
   {

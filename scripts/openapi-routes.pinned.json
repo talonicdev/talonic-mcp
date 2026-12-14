@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-14T21:07:37.971Z",
+  "fetched_at": "2026-12-14T21:37:09.938Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -995,6 +995,24 @@
     "/v1/account": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/auth/trial": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/account/claim": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/account/claim/verify": {
+      "methods": [
+        "POST"
       ],
       "uuid_params": []
     },
