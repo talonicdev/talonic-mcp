@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+<<<<<<< HEAD
 ## [0.1.124] - 2026-12-14
 
 ### Changed
@@ -20,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - No user-facing changes.
+=======
+- **Keep a trial workspace.** `talonic_claim_workspace` and `talonic_claim_workspace_verify`: an agent that started a free trial workspace for itself (`POST /v1/auth/trial`) lets the person keep it with their email and the six-digit code mailed to them.
+>>>>>>> 6cc51d3 (Add talonic_claim_workspace tools: a person keeps an agent's trial workspace)
 
 ## [0.1.122] - 2026-12-14
 
