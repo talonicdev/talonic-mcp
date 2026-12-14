@@ -7188,12 +7188,26 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work_read",
     "group": "thread",
     "title": "Read where work stands",
-    "description": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.\nUSE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.\nTo keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.\n\nARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).\nRETURNS: { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off.",
+    "description": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.\nUSE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.\nFollow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.\nFor the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.\nTo keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.\n\nARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).\nRETURNS: { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "offset",
+        "type": "integer",
+        "required": false,
+        "description": "Continue a project list from next_offset.",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "activity",
+        "type": "boolean",
+        "required": false,
+        "description": "Read only my private MCP tool counts by UTC day."
+      },
       {
         "name": "person",
         "type": "string",

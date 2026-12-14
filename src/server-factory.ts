@@ -1,5 +1,6 @@
 import { Talonic } from "@talonic/node"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { countToolActivity } from "./tool-activity.js"
 import { withFetch } from "./tools/_http.js"
 import { registerSchemasResource } from "./resources/schemas-resource.js"
 import { registerWebhooksResource } from "./resources/webhooks-resource.js"
@@ -251,6 +252,8 @@ export interface CreateServerOptions {
    * every call as that person.
    */
   includeThreadTools?: boolean
+  /** Enable private daily tool counts in the first-party connectors. */
+  recordToolActivity?: boolean
   /**
    * List `talonic_thread_reconnect` instead of the thread tools: the hosted
    * entrypoint sets it for an OAuth grant made before the thread scopes were
@@ -603,6 +606,10 @@ export function createServer(options: CreateServerOptions): McpServer {
     } catch {
       /* never let telemetry capture affect the handshake */
     }
+  }
+
+  if (options.includeThreadTools && options.recordToolActivity) {
+    countToolActivity(server, rawToken, baseUrl)
   }
 
   // Tool registrations.

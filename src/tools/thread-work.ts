@@ -179,6 +179,8 @@ export async function handleWorkSession(
 export const WORK_READ_DESCRIPTION = [
   "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.",
   "USE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+  "Follow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.",
+  "For the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.",
   "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
   "",
   "ARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).",
@@ -186,6 +188,8 @@ export const WORK_READ_DESCRIPTION = [
 ].join("\n")
 
 export const workReadInputSchema = {
+  offset: z.number().int().min(0).optional().describe("Continue a project list from next_offset."),
+  activity: z.boolean().optional().describe("Read only my private MCP tool counts by UTC day."),
   person: z.string().max(120).optional().describe("A colleague's name."),
   project: z.string().max(120).optional().describe("A project's name, or part of it."),
   days: z.number().int().min(1).max(365).optional().describe("How far back (default 30)."),
@@ -195,11 +199,19 @@ export const workReadInputSchema = {
 export function handleWorkRead(
   getToken: () => string,
   baseUrl: string | undefined,
-  args: { person?: string; project?: string; days?: number } = {},
+  args: {
+    person?: string
+    project?: string
+    days?: number
+    activity?: boolean
+    offset?: number
+  } = {},
 ): Promise<ToolResult> {
   return runTool(() =>
     apiJson(getToken, baseUrl, "GET", "/v1/thread/work", {
       params: {
+        ...(args.offset !== undefined ? { offset: args.offset } : {}),
+        ...(args.activity === true ? { activity: true } : {}),
         ...(args.person ? { person: args.person } : {}),
         ...(args.project ? { project: args.project } : {}),
         ...(args.days ? { days: args.days } : {}),

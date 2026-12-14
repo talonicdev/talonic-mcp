@@ -35328,6 +35328,8 @@
         "type": "list",
         "items": [
           "**Use it when:** the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+          "Follow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.",
+          "For the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.",
           "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
           "**Arguments:** optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).",
           "**Returns:** { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off."
@@ -35365,6 +35367,18 @@
       {
         "type": "param-table",
         "params": [
+          {
+            "name": "offset",
+            "type": "integer",
+            "required": false,
+            "description": "Continue a project list from next_offset. Range: 0 to 9007199254740991."
+          },
+          {
+            "name": "activity",
+            "type": "boolean",
+            "required": false,
+            "description": "Read only my private MCP tool counts by UTC day."
+          },
           {
             "name": "person",
             "type": "string",

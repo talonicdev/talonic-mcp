@@ -221,6 +221,7 @@ export async function main(
     includeRecordsAdminTools,
     includeWorkspaceTools,
     includeThreadTools,
+    recordToolActivity: true,
     includeAgentTurnTools,
     includeMyDataTools,
     appWorkflowGroups,

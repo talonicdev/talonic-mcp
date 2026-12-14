@@ -1038,6 +1038,7 @@ export function createRequestHandler(
       includeRecordsAdminTools,
       includeWorkspaceTools,
       includeThreadTools,
+      recordToolActivity: true,
       includeThreadReconnect: threadNeedsConsent || threadKeyNeedsScope,
       ...(threadKeyNeedsScope ? { threadReconnectVia: "key" as const } : {}),
       includeAgentTurnTools,

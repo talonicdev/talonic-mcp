@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- When work tracking is enabled, connected assistants with thread access record private daily counts of successful Talonic tool calls. Ask for your own activity with `talonic_thread_work_read` and `activity: true`. Counts exclude project tracking operations and contain no browser pages, prompts, tool inputs or outputs.
+
 ## [0.1.119] - 2026-12-14
 
 ### Added
