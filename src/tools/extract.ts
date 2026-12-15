@@ -5,7 +5,7 @@ import { workspaceSchema, jsonOk, toolError, validationError, type ToolResult } 
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
-  "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Use talonic_get_account when available to check the destination workspace before writing.",
+  "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. The response identifies the destination workspace. Completed results can include per-field confidence and, with include_provenance, available source evidence.",
   "",
   "USE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.",
   "NOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).",
@@ -315,6 +315,11 @@ export async function handleExtract(
     }
     const parsed = extractResponse.safeParse(wire)
     if (!parsed.success) {
+      if (["error", "failed", "ocr_failed", "extraction_failed"].includes(result.status)) {
+        return validationError(
+          `Extraction failed (${result.status}, request ${result.request_id ?? "unknown"}). Do not upload again automatically.`,
+        )
+      }
       return validationError(
         `Unexpected extraction response (request ${result.request_id ?? "unknown"}). Check document status before retrying. Do not upload again.`,
       )

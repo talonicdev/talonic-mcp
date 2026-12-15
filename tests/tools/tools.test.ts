@@ -415,6 +415,22 @@ describe("registered extraction contracts", () => {
     }
   })
 
+  it("preserves cached pending responses and names a failed replay", async () => {
+    const { talonic, fetchFn } = makeTalonic({
+      ...complete,
+      status: "ocr_failed",
+      cached: true,
+      request_id: "req_failed",
+    })
+    fetchFn.mockResolvedValueOnce(jsonResponse({ ...pending, cached: true }, 202))
+    const args = { document_id: "doc_1", auto_schema: true }
+    const accepted = await handleExtract(talonic, args)
+    expect(accepted.structuredContent).toMatchObject({ cached: true, status: "processing" })
+    const failed = await handleExtract(talonic, args)
+    expect(failed.isError).toBe(true)
+    expect(JSON.stringify(failed.content)).toContain("ocr_failed, request req_failed")
+  })
+
   it.each([
     { ...pending, poll_url: undefined },
     { ...complete, data: undefined },

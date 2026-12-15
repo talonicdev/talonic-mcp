@@ -7470,7 +7470,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Use talonic_get_account when available to check the destination workspace before writing."
+        "text": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. The response identifies the destination workspace. Completed results can include per-field confidence and, with include_provenance, available source evidence."
       },
       {
         "type": "heading",
