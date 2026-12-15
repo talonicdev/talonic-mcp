@@ -198,3 +198,127 @@ describe("row-level growth tool handlers", () => {
     ])
   })
 })
+
+describe("growth journey tool handlers", () => {
+  it("map args to the new /v1/growth routes and query params", async () => {
+    const g = await import("../../src/tools/growth")
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await g.handleGrowthSignupAttempts(() => "t", undefined, { range: "30d" })
+    await g.handleGrowthSignupAttempts(() => "t", undefined, { days: 14, include_flagged: true })
+    await g.handleGrowthDropoffs(() => "t", undefined, { range: "7d", limit: 50 })
+    await g.handleGrowthLifecycleDropoffs(() => "t", undefined, { weeks: 8, dimension: "source" })
+    await g.handleGrowthCohorts(() => "t", undefined, {
+      weeks: 12,
+      dimension: "channel",
+      variant: "claude_ai",
+    })
+    await g.handleGrowthEngagement(() => "t", undefined, { days: 28, by: "account", limit: 10 })
+    await g.handleGrowthChanges(() => "t", undefined)
+    await g.handleGrowthPeople(() => "t", undefined, { email: "a@b.co" })
+    await g.handleGrowthWorkspace(() => "t", undefined, {
+      customer_id: "11111111-2222-4333-8444-555555555555",
+    })
+
+    expect(fetchMock.mock.calls.map((c) => (c as [string])[0])).toEqual([
+      "https://api.talonic.com/v1/growth/signup-attempts?range=30d",
+      "https://api.talonic.com/v1/growth/signup-attempts?days=14&include_flagged=true",
+      "https://api.talonic.com/v1/growth/dropoffs?range=7d&limit=50",
+      "https://api.talonic.com/v1/growth/lifecycle-dropoffs?weeks=8&dimension=source",
+      "https://api.talonic.com/v1/growth/cohorts?weeks=12&dimension=channel&variant=claude_ai",
+      "https://api.talonic.com/v1/growth/engagement?days=28&by=account&limit=10",
+      "https://api.talonic.com/v1/growth/changes",
+      "https://api.talonic.com/v1/growth/people?email=a%40b.co",
+      "https://api.talonic.com/v1/growth/workspaces/11111111-2222-4333-8444-555555555555",
+    ])
+  })
+
+  it("answers a 404 as 'not available on this deployment yet', not an error", async () => {
+    const { handleGrowthSignupAttempts } = await import("../../src/tools/growth")
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ message: "Cannot GET /v1/growth/signup-attempts", statusCode: 404 }, 404),
+        ),
+    )
+
+    const result = await handleGrowthSignupAttempts(() => "t", undefined, {})
+    expect(result.isError).toBeUndefined()
+    const body = JSON.parse(result.content[0]?.text ?? "")
+    expect(body.available).toBe(false)
+    expect(body.message).toContain("not available on this Talonic deployment yet")
+    expect(body.reason).toBeUndefined()
+  })
+
+  it("keeps the platform's own 404 reason (growth data not published)", async () => {
+    const { handleGrowthChanges } = await import("../../src/tools/growth")
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ message: "Growth data is not published on this deployment." }, 404),
+        ),
+    )
+
+    const result = await handleGrowthChanges(() => "t", undefined)
+    expect(result.isError).toBeUndefined()
+    expect(JSON.parse(result.content[0]?.text ?? "").reason).toBe(
+      "Growth data is not published on this deployment.",
+    )
+  })
+
+  it("older growth tools still treat a 404 as an error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({}, 404)))
+    const result = await handleGrowthTraffic(() => "t", undefined, {})
+    expect(result.isError).toBe(true)
+  })
+
+  it("says identified access is needed when an identified read is refused", async () => {
+    const { handleGrowthPeople, handleGrowthEngagement } = await import("../../src/tools/growth")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => jsonResponse({}, 403)),
+    )
+
+    const person = await handleGrowthPeople(() => "t", undefined, { user_id: "u1" })
+    expect(person.isError).toBe(true)
+    expect(person.content[0]?.text).toContain("identified growth access")
+    const counts = await handleGrowthEngagement(() => "t", undefined, {})
+    expect(counts.content[0]?.text).toContain("superadmin or growth-reader")
+  })
+
+  it("people needs a user_id or an email before any call", async () => {
+    const { handleGrowthPeople } = await import("../../src/tools/growth")
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+
+    const result = await handleGrowthPeople(() => "t", undefined, {})
+    expect(result.isError).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("registers all eight journey tools with the growth group", () => {
+    const names = Object.keys(
+      (
+        createServer({ apiKey: "tlnc_test", includeGrowthTools: true }) as unknown as {
+          _registeredTools: object
+        }
+      )._registeredTools,
+    )
+    for (const tool of [
+      "talonic_growth_signup_attempts",
+      "talonic_growth_dropoffs",
+      "talonic_growth_lifecycle_dropoffs",
+      "talonic_growth_cohorts",
+      "talonic_growth_engagement",
+      "talonic_growth_changes",
+      "talonic_growth_people",
+      "talonic_growth_workspace",
+    ])
+      expect(names).toContain(tool)
+  })
+})
