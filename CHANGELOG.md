@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.126] - 2026-12-15
+
 - Talonic Agent 0.4.0 for Codex and Copilot. Codex setup includes sign-in. Automatic Codex activity moves to the optional Talonic Activity plugin so disconnected sessions can run quietly.
 
 ## [0.1.125] - 2026-12-14
