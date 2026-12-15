@@ -22,8 +22,8 @@ export const sections: RawSection[] = [
       { type: "heading", level: 2, id: "connecting", text: "Connecting" },
       ...issue(
         "api-key-required",
-        '"TALONIC_API_KEY environment variable is required"',
-        "The local server could not read the key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough).",
+        '"Only synthetic sample tools appear"',
+        "The local server started without a workspace key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough).",
       ),
       ...issue(
         "not-listed",

@@ -195,6 +195,21 @@ describe("talonic_invoke_agent_tool steers questions to talonic_ask", () => {
       vi.fn(async () => new Response(JSON.stringify(body), { status })),
     )
 
+  it("keeps registry evidence usable without steering the agent to a paid question", async () => {
+    respond(200, {
+      tool: "workspace_overview",
+      ok: true,
+      content: '{"reference_tables":{"data":[]}}',
+    })
+    const res = await handleInvokeAgentTool(() => "t", undefined, {
+      name: "workspace_overview",
+      args: {},
+    })
+    expect(JSON.parse(res.content[0]!.text).result.reference_tables.data).toEqual([])
+    expect(res.content).toHaveLength(1)
+    expect(res.structuredContent).not.toHaveProperty("next_step")
+  })
+
   it("appends the ask hint to query_data results", async () => {
     respond(200, { tool: "query_data", ok: true, content: '{"rows":[{"n":1}],"rowCount":1}' })
     const res = await handleInvokeAgentTool(() => "t", undefined, {

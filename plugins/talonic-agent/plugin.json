@@ -1,15 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-agent",
-  "version": "0.4.0",
-  "description": "Use your Talonic workspace, read project updates, and keep shared work current.",
+  "version": "0.4.1",
+  "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
   "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
   "homepage": "https://talonic.com/docs/mcp",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Talonic Agent",
-        "shortDescription": "Connect your workspace and track project updates.",
+        "shortDescription": "Reconcile data, reuse checks and track work.",
         "developerName": "Talonic GmbH",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],

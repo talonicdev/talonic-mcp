@@ -2,10 +2,7 @@
   "mcpServers": {
     "talonic": {
       "command": "npx",
-      "args": ["-y", "@talonic/mcp@latest"],
-      "env": {
-        "TALONIC_API_KEY": ""
-      }
+      "args": ["-y", "@talonic/mcp@latest"]
     }
   }
 }

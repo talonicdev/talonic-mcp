@@ -6,8 +6,8 @@
   "plugins": [
     {
       "name": "talonic-agent",
-      "description": "Use your Talonic workspace, read project updates, and keep shared work current.",
-      "version": "0.4.0",
+      "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
+      "version": "0.4.1",
       "source": "./plugins/talonic-agent"
     }
   ]

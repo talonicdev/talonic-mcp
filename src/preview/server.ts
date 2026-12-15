@@ -1,0 +1,173 @@
+import { createHash } from "node:crypto"
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { z } from "zod"
+import sample from "./sample.json" with { type: "json" }
+import { SERVER_NAME, VERSION } from "../version.js"
+
+// Only the reviewed public projection from platform/packages/api/src/api/sandbox.
+// No credential, URL, workspace client or mutable session in this server.
+const snapshot = createHash("sha256").update(JSON.stringify(sample)).digest("hex")
+const size = 9
+const rows = sample.tables.map(({ path, columns, rows }) =>
+  rows.map(([record, ...values]) => {
+    if (typeof record !== "number" || values.length !== columns.length)
+      throw Error("Invalid preview row")
+    return {
+      path,
+      record,
+      cells: Object.fromEntries(columns.map((c, i) => [c, String(values[i])])),
+    }
+  }),
+)
+type Row = (typeof rows)[number][number]
+const links = sample.links.map(({ src, dst, ref, key }) => {
+  const targets = new Map(rows[dst]!.map((row) => [row.cells[key], row]))
+  if (targets.size !== rows[dst]!.length || targets.has(undefined) || targets.has(""))
+    throw Error("Ambiguous preview key")
+  return { from: sample.tables[src]!.path, to: sample.tables[dst]!.path, ref, key, targets }
+})
+const catalog = sample.tables.map(({ path, columns, rows }) => ({
+  path,
+  columns,
+  records: rows.length,
+}))
+const all = rows.flat()
+const offset = z
+  .number()
+  .int()
+  .min(0)
+  .max(all.length)
+  .optional()
+  .describe("Continue with the previous next offset and the same inputs.")
+function page<T>(items: T[], start: number) {
+  return {
+    total: items.length,
+    evidence: items.slice(start, start + size),
+    next: start + size < items.length ? start + size : null,
+  }
+}
+function trace(value: string, start = 0) {
+  const hits = all.filter((row) => Object.values(row.cells).includes(value))
+  const seen = new Map<Row, { path: string; record: number; ref: string; key: string } | null>()
+  for (const hit of hits) {
+    if (seen.has(hit)) continue
+    seen.set(hit, null)
+    const queue = [hit]
+    for (const source of queue) {
+      for (const link of links) {
+        if (source.path !== link.from) continue
+        const target = link.targets.get(source.cells[link.ref])
+        if (!target) throw Error("Broken preview link")
+        if (seen.has(target)) continue
+        seen.set(target, { path: source.path, record: source.record, ref: link.ref, key: link.key })
+        queue.push(target)
+      }
+    }
+  }
+  const linked = [...seen.keys()]
+  const { table, column, unit } = sample.measure
+  const path = sample.tables[table]!.path
+  const amounts = linked.filter((r) => r.path === path).map((r) => r.cells[column])
+  const sum = amounts.reduce((n, x) => n + Number(x?.replace(".", "")), 0)
+  const aggregate =
+    amounts.length &&
+    amounts.every((x) => x && /^-?\d+\.\d{2}$/.test(x)) &&
+    Number.isSafeInteger(sum)
+      ? { path, column, unit, sum: sum / 100, records: amounts.length }
+      : null
+  return {
+    direct: hits.length,
+    aggregate,
+    ...page(
+      linked.map((row) => ({ ...row, via: seen.get(row) })),
+      start,
+    ),
+  }
+}
+function result(payload: Record<string, unknown>) {
+  const data = {
+    synthetic: true,
+    snapshot,
+    scope: "Offline sample only. No workspace was queried.",
+    ...payload,
+  }
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(data) }],
+    structuredContent: data,
+  }
+}
+const annotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+}
+export function createPreviewServer() {
+  const server = new McpServer(
+    { name: SERVER_NAME, version: VERSION },
+    {
+      instructions:
+        "Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. Configure TALONIC_API_KEY in the client environment and restart for authorized workspace access.",
+    },
+  )
+  server.registerTool(
+    "talonic_explore",
+    {
+      title: "Explore a sample data registry",
+      description:
+        "Start here without credentials. Discover synthetic tables, columns, key relationships and a worked result with row evidence. No network calls, credits or private data.",
+      annotations,
+      inputSchema: {},
+    },
+    async () =>
+      result({
+        tables: catalog,
+        relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
+        example: sample.example,
+        ...trace(sample.example),
+      }),
+  )
+  server.registerTool(
+    "talonic_sample_search",
+    {
+      title: "Search the synthetic registry",
+      description:
+        "Find matching sample rows by partial path, column name or value, ignoring case. Use without a query to browse. Choose an exact cell value for talonic_sample_trace.",
+      annotations,
+      inputSchema: {
+        query: z.string().trim().min(1).max(128).optional(),
+        table: z.enum(sample.tables.map((t) => t.path) as [string, ...string[]]).optional(),
+        offset,
+      },
+    },
+    async ({ query, table, offset }) => {
+      const q = query?.toLowerCase()
+      return result(
+        page(
+          all.filter(
+            (r) =>
+              (!table || table === r.path) &&
+              (!q ||
+                r.path.toLowerCase().includes(q) ||
+                Object.entries(r.cells).some(
+                  ([k, v]) => k.toLowerCase().includes(q) || v.toLowerCase().includes(q),
+                )),
+          ),
+          offset ?? 0,
+        ),
+      )
+    },
+  )
+  server.registerTool(
+    "talonic_sample_trace",
+    {
+      title: "Trace related sample records",
+      description:
+        "Follow an exact case-sensitive cell value through directed reference links. Evidence includes source row and join keys. Aggregate covers the entire trace, once per record. Follow next for more evidence. A miss applies only to this sample.",
+      annotations,
+      inputSchema: { value: z.string().trim().min(1).max(128), offset },
+    },
+    async ({ value, offset }) => result(trace(value, offset)),
+  )
+  return server
+}
