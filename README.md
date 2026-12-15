@@ -16,6 +16,14 @@ Ask your agent to explore the sample registry, find an invoice and trace its job
 2. Call `talonic_sample_search` with `{"query":"invoice"}` to discover values without knowing their IDs.
 3. Pass an exact value to `talonic_sample_trace`. Follow `next` as `offset` for evidence. The aggregate covers the full trace. Report it once.
 
+## Run a reusable check
+
+Run `npx -y @talonic/mcp@latest --check-sample` to compare synthetic work orders and issues offline. Expect 32 matching keys. The command returns JSON with every row of evidence.
+
+Save just the `recipe` object returned by `talonic_reconcile_records` or `talonic_build_app_draft` as `check.json`. Run `npx -y @talonic/mcp@latest --check check.json` to repeat the comparison. Omit TALONIC_API_KEY for sample recipes. For workspace recipes, use the current reader's key. Both tables are read again under current permissions. A workspace recipe cannot silently run on a sample.
+
+Exit 0 means all keys matched. Exit 2 means the result has exceptions or both inputs were empty. Exit 1 means the check could not run. Discard previous results when a run fails. Recipes contain table IDs and column names. Treat the full output as private workspace data. This local command does not create, enable or schedule an app.
+
 ## Five tasks to try locally or in a connected workspace
 
 | Tool | Offline example | What to check |

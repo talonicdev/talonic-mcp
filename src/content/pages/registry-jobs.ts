@@ -35,7 +35,7 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
       {
         question: "How do I reproduce the check?",
         answer:
-          "Use the example to match work orders to issues. Expect 32 unique matches. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units.",
+          "Use the example to match work orders to issues. Expect 32 unique matches. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units.",
       },
     ],
   },
@@ -49,7 +49,7 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
       {
         question: "Is the app running?",
         answer:
-          "No. The tool returns the draft and instructions for an external worker. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding.",
+          "No. The tool returns a draft, worker instructions and a runnable recipe. Save only the recipe, then run `npx -y @talonic/mcp@latest --check check.json` to verify the comparison before installing an app. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding.",
       },
     ],
   },

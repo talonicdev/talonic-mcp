@@ -7215,7 +7215,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
+        "text": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
       },
       {
         "type": "heading",
@@ -7307,7 +7307,7 @@
     "faq": [
       {
         "question": "How do I reproduce the check?",
-        "answer": "Use the example to match work orders to issues. Expect 32 unique matches. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
+        "answer": "Use the example to match work orders to issues. Expect 32 unique matches. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
       }
     ],
     "mentions": []
@@ -7321,7 +7321,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker."
+        "text": "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker."
       },
       {
         "type": "heading",
@@ -7407,7 +7407,7 @@
     "faq": [
       {
         "question": "Is the app running?",
-        "answer": "No. The tool returns the draft and instructions for an external worker. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding."
+        "answer": "No. The tool returns a draft, worker instructions and a runnable recipe. Save only the recipe, then run `npx -y @talonic/mcp@latest --check check.json` to verify the comparison before installing an app. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding."
       }
     ],
     "mentions": []
