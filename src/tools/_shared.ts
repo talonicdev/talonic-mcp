@@ -1,6 +1,9 @@
 import { TalonicError } from "@talonic/node"
 import { z } from "zod"
 
+/** Older platform deployments omit the destination. */
+export const workspaceSchema = z.object({ id: z.string(), name: z.string().nullable() }).optional()
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**

@@ -203,7 +203,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_extract",
     "group": "core",
     "title": "Extract data",
-    "description": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Returns the requested fields with per-field confidence scores and, with include_provenance, the page and source text each value came from.\n\nUSE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.\nNOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture) and return a suggested schema you can refine. Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).\nCOST: each call uses credits; talonic_get_balance shows the remaining balance.\nRETURNS: data (the JSON), confidence.overall and confidence.fields (treat <0.7 as needs review), provenance per field when include_provenance is set, document metadata, extraction_id.",
+    "description": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Use talonic_get_account when available to check the destination workspace before writing.\n\nUSE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.\nNOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture). Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).\nCOST: each call uses credits; talonic_get_balance shows the remaining balance.\nRETURNS: workspace and document. When complete, read extraction_id, data, confidence and requested evidence where available. When processing, do not upload again. Poll talonic_get_document with document.id until completed, then use talonic_get_extraction if available. Stop on failure and report request_id.",
     "readOnly": false,
     "destructive": false,
     "openWorld": true,
@@ -255,7 +255,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "auto_schema",
         "type": "boolean",
         "required": false,
-        "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields and returns them plus a suggested schema you can refine and reuse. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
+        "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
       },
       {
         "name": "instructions",
@@ -270,10 +270,16 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "Also return the document's full text as markdown, alongside the fields."
       },
       {
+        "name": "idempotency_key",
+        "type": "string",
+        "required": false,
+        "description": "Caller key for retries of this exact request. Use a new key for a new extraction."
+      },
+      {
         "name": "include_provenance",
         "type": "boolean",
         "required": false,
-        "description": "Include per-field provenance (source_text, section, page) showing where each value was found in the document."
+        "description": "Request available source_text, section and page per field. Missing evidence can be null."
       }
     ]
   },

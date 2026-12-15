@@ -105,6 +105,16 @@ describe("probe-gated tool groups: docs", () => {
 })
 
 describe("buildRequest", () => {
+  it("requests extraction evidence only on opt-in", () => {
+    const tool = ALL_TOOLS.find(([, t]) => t.name === "talonic_get_extraction")![1]
+    const args = { extraction_id: "d" }
+    expect(buildRequest(tool, args).params).toEqual({})
+    expect(buildRequest(tool, { ...args, include_provenance: true })).toMatchObject({
+      path: "/v1/extractions/d",
+      params: { include_provenance: true },
+    })
+  })
+
   it("fills camelCase placeholders from snake_case args and encodes them", () => {
     const r = buildRequest(
       { route: "POST /v1/transport-folders/{folderId}/loads/{loadKey}/confirm", body: "rest" },

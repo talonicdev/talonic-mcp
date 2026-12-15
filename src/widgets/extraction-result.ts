@@ -16,6 +16,16 @@ export function getExtractionResultWidgetHtml(): string {
 
 const RENDER_BODY = `
     var doc = payload.document || {};
+    var workspace = payload.workspace && payload.workspace.name ? esc(payload.workspace.name) : "";
+    if (payload.status === "processing") {
+      var url = payload.links && payload.links.dashboard;
+      var link = typeof url === "string" && url.startsWith("https://")
+        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open document</a>' : "";
+      root.innerHTML = '<div class="title">' + esc(doc.filename || "Document") + '</div>'
+        + '<div class="subtitle">Processing' + (workspace ? " · " + workspace : "") + '</div>'
+        + '<p>Your document was accepted. No need to upload again.</p>' + link;
+      return;
+    }
     var data = payload.data || {};
     var conf = payload.confidence || {};
     var overall = typeof conf.overall === "number" ? conf.overall : null;
@@ -30,6 +40,7 @@ const RENDER_BODY = `
     }).join("");
 
     var meta = [
+      workspace,
       doc.pages ? doc.pages + (doc.pages === 1 ? " page" : " pages") : "",
       doc.type_detected ? esc(doc.type_detected) : "",
       doc.language_detected ? esc(doc.language_detected) : "",

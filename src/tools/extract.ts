@@ -1,18 +1,18 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { ExtractParams, Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, validationError, type ToolResult } from "./_shared.js"
+import { workspaceSchema, jsonOk, toolError, validationError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
-  "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Returns the requested fields with per-field confidence scores and, with include_provenance, the page and source text each value came from.",
+  "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Use talonic_get_account when available to check the destination workspace before writing.",
   "",
   "USE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.",
   "NOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).",
   "BY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.",
-  "ARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture) and return a suggested schema you can refine. Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).",
+  "ARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture). Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).",
   "COST: each call uses credits; talonic_get_balance shows the remaining balance.",
-  "RETURNS: data (the JSON), confidence.overall and confidence.fields (treat <0.7 as needs review), provenance per field when include_provenance is set, document metadata, extraction_id.",
+  "RETURNS: workspace and document. When complete, read extraction_id, data, confidence and requested evidence where available. When processing, do not upload again. Poll talonic_get_document with document.id until completed, then use talonic_get_extraction if available. Stop on failure and report request_id.",
 ].join("\n")
 
 const inputSchema = {
@@ -60,7 +60,7 @@ const inputSchema = {
     .boolean()
     .optional()
     .describe(
-      "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields and returns them plus a suggested schema you can refine and reuse. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`.",
+      "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`.",
     ),
   instructions: z
     .string()
@@ -72,27 +72,40 @@ const inputSchema = {
     .boolean()
     .optional()
     .describe("Also return the document's full text as markdown, alongside the fields."),
+  idempotency_key: z
+    .string()
+    .min(1)
+    .max(64)
+    .optional()
+    .describe("Caller key for retries of this exact request. Use a new key for a new extraction."),
   include_provenance: z
     .boolean()
     .optional()
     .describe(
-      "Include per-field provenance (source_text, section, page) showing where each value was found in the document.",
+      "Request available source_text, section and page per field. Missing evidence can be null.",
     ),
 }
 
-const outputSchema = {
-  extraction_id: z.string().describe("Stable identifier for this extraction."),
+// MCP advertises a top-level object. The handler enforces each state's required fields.
+export const outputSchema = {
+  workspace: workspaceSchema,
+  cached: z.boolean().optional(),
+  rateLimit: z.object({ limit: z.number(), remaining: z.number(), resetAt: z.string() }).nullish(),
+  poll_url: z.string().optional(),
+  estimated_seconds: z.number().optional(),
+  next_step: z.string().optional(),
+  extraction_id: z.string().optional().describe("Stable identifier for this extraction."),
   request_id: z
     .string()
     .optional()
     .describe("Server-assigned request ID for support and debugging."),
-  status: z.string().describe("Extraction status (e.g. 'complete')."),
+  status: z.enum(["processing", "complete"]),
   document: z
     .object({
       id: z.string(),
       filename: z.string(),
       pages: z.number().optional(),
-      size_bytes: z.number().optional(),
+      size_bytes: z.number().nullish(),
       mime_type: z.string().nullable().optional(),
       type_detected: z.string().nullable().optional(),
       language_detected: z.string().nullable().optional(),
@@ -100,12 +113,13 @@ const outputSchema = {
     .describe("Metadata about the ingested document."),
   data: z
     .record(z.string(), z.unknown())
+    .optional()
     .describe("The extracted structured data, shape determined by the schema."),
   schema: z
     .object({
       source: z.string().optional(),
       id: z.string().nullable().optional(),
-      definition: z.record(z.string(), z.unknown()).optional(),
+      definition: z.record(z.string(), z.unknown()).nullish(),
       save_url: z.string().optional(),
     })
     .optional()
@@ -121,9 +135,9 @@ const outputSchema = {
     .record(
       z.string(),
       z.object({
-        source_text: z.string().optional(),
-        section: z.string().optional(),
-        page: z.number().optional(),
+        source_text: z.string().nullish(),
+        section: z.string().nullish(),
+        page: z.number().nullish(),
       }),
     )
     .optional()
@@ -141,6 +155,7 @@ const outputSchema = {
   links: z
     .object({
       self: z.string().optional(),
+      extractions: z.string().optional(),
       document: z.string().optional(),
       dashboard: z.string().optional(),
     })
@@ -148,7 +163,7 @@ const outputSchema = {
     .describe("URLs for self, document, and human-readable dashboard view."),
   markdown: z
     .string()
-    .optional()
+    .nullish()
     .describe("The document's full text as markdown. Present only when `include_markdown: true`."),
   cost: z
     .object({
@@ -167,6 +182,21 @@ const outputSchema = {
     ),
 }
 
+const extractResponse = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("processing"),
+    request_id: outputSchema.request_id.unwrap(),
+    document: outputSchema.document,
+    poll_url: outputSchema.poll_url.unwrap(),
+  }),
+  z.object({
+    status: z.literal("complete"),
+    extraction_id: outputSchema.extraction_id.unwrap(),
+    document: outputSchema.document,
+    data: outputSchema.data.unwrap(),
+  }),
+])
+
 export interface ExtractArgs {
   file_data?: string
   filename?: string
@@ -179,6 +209,7 @@ export interface ExtractArgs {
   instructions?: string
   include_markdown?: boolean
   include_provenance?: boolean
+  idempotency_key?: string
 }
 
 /**
@@ -250,13 +281,13 @@ export async function handleExtract(
         "1) Pass a `schema`. Here is a minimal, valid one tailored to your request — paste it and edit the fields:",
         `   ${JSON.stringify(example)}`,
         "   Flat-map shorthand also works: { vendor_name: 'string', total_amount: 'number' } expands to the same JSON Schema.",
-        "2) Or set `auto_schema:true` (open capture): omit the schema entirely and Talonic discovers the fields for you, returning a suggested schema you can refine and save with talonic_save_schema.",
+        "2) Or set `auto_schema:true` (open capture): omit the schema entirely and Talonic discovers the fields for you.",
       ].join("\n"),
     )
   }
 
   try {
-    const params: ExtractParams = {}
+    const params: ExtractParams & Pick<ExtractArgs, "include_provenance" | "idempotency_key"> = {}
     if (args.file_data !== undefined) {
       params.file = Buffer.from(args.file_data, "base64")
       if (args.filename !== undefined) params.filename = args.filename
@@ -270,11 +301,32 @@ export async function handleExtract(
     if (args.schema_id !== undefined) params.schema_id = args.schema_id
     if (args.instructions !== undefined) params.instructions = args.instructions
     if (args.include_markdown !== undefined) params.include_markdown = args.include_markdown
-    if (args.include_provenance !== undefined)
-      (params as any).include_provenance = args.include_provenance
+    if (args.idempotency_key !== undefined) params.idempotency_key = args.idempotency_key
+    if (args.include_provenance !== undefined) params.include_provenance = args.include_provenance
 
     const result = await talonic.extract(params)
-    return jsonOk(result)
+    // The SDK exposes resetAt as a Date. In-memory MCP clients validate before JSON serialization.
+    const wire = {
+      ...result,
+      rateLimit: result.rateLimit && {
+        ...result.rateLimit,
+        resetAt: result.rateLimit.resetAt.toISOString(),
+      },
+    }
+    const parsed = extractResponse.safeParse(wire)
+    if (!parsed.success) {
+      return validationError(
+        `Unexpected extraction response (request ${result.request_id ?? "unknown"}). Check document status before retrying. Do not upload again.`,
+      )
+    }
+    if (parsed.data.status === "processing") {
+      return jsonOk({
+        ...wire,
+        next_step:
+          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. Request include_provenance again for evidence. Otherwise open links.dashboard.",
+      })
+    }
+    return jsonOk(wire)
   } catch (err) {
     return toolError(err)
   }
