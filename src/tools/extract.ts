@@ -339,6 +339,15 @@ export async function handleExtract(
     return jsonOk(wire)
   } catch (err) {
     if (err instanceof TalonicError && err.status === 409 && args.idempotency_key) {
+      if (err.code === "idempotent_result_unavailable") {
+        const id =
+          "documentId" in err && typeof err.documentId === "string"
+            ? err.documentId
+            : args.document_id
+        return validationError(
+          `409 idempotent_result_unavailable. ${err.message} Do not upload again. To run a new extraction use ${id ? "document_id " + id : "the original document_id"} and a new idempotency_key.`,
+        )
+      }
       if (err.code === "idempotency_request_in_progress") {
         const delay =
           "retryAfterSeconds" in err && typeof err.retryAfterSeconds === "number"

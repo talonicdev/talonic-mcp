@@ -469,6 +469,29 @@ describe("registered extraction contracts", () => {
     }
   })
 
+  it("distinguishes a permanent missing result from an in-flight request", async () => {
+    const { talonic, fetchFn } = makeTalonic({})
+    fetchFn.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          code: "idempotent_result_unavailable",
+          error: "idempotent_result_unavailable",
+          message: "Missing result",
+          document_id: "doc_1",
+        },
+        409,
+      ),
+    )
+    const result = await handleExtract(talonic, {
+      document_id: "doc_1",
+      auto_schema: true,
+      idempotency_key: "one",
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain("document_id doc_1 and a new idempotency_key")
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
   it("retains the retry key on a busy extraction without issuing a second upload", async () => {
     const { talonic, fetchFn } = makeTalonic({})
     fetchFn.mockResolvedValueOnce(
