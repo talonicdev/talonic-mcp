@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Read a stored schema result with `talonic_get_extraction` and `request_id`. Extraction responses accept per-field confidence basis and result links. Busy requests keep the original retry key.
+- Read a stored schema result with `talonic_get_extraction` and `request_id`. Extraction responses accept per-field confidence basis and result links. Busy requests and temporary key-store failures keep the original retry key and show the retry delay.
 
 ### Fixed
 

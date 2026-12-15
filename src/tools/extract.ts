@@ -338,6 +338,18 @@ export async function handleExtract(
     }
     return jsonOk(wire)
   } catch (err) {
+    if (
+      err instanceof TalonicError &&
+      err.status === 503 &&
+      err.code === "idempotency_unavailable" &&
+      args.idempotency_key
+    ) {
+      const guidance =
+        "retryAfterSeconds" in err && typeof err.retryAfterSeconds === "number"
+          ? `Wait ${err.retryAfterSeconds} seconds, then repeat the same request with the same idempotency_key.`
+          : err.message
+      return validationError(`503 idempotency_unavailable. ${guidance} Do not start a new upload.`)
+    }
     if (err instanceof TalonicError && err.status === 409 && args.idempotency_key) {
       if (err.code === "idempotent_result_unavailable") {
         const id =

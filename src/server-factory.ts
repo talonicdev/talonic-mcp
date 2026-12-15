@@ -1,4 +1,4 @@
-import { Talonic } from "@talonic/node"
+import { Talonic, VERSION as sdkVersion } from "@talonic/node"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { countToolActivity } from "./tool-activity.js"
 import { withFetch } from "./tools/_http.js"
@@ -97,6 +97,48 @@ export function makeTaggedFetch(
       return baseFetch(input, init)
     }
   }) as typeof fetch
+}
+
+// SDK 0.1.25 discards flat error codes and retries every 503 immediately
+// on its own backoff. Hand the explicit delay to the caller until the SDK
+// with keyed Retry-After support ships. Do not intercept other failures.
+function keyedExtractFetch(send: typeof fetch): typeof fetch {
+  if (sdkVersion !== "0.1.25") return send
+  return async (url, init) => {
+    const response = await send(url, init)
+    if (
+      response.status !== 503 ||
+      init?.method !== "POST" ||
+      !new Headers(init.headers).has("Idempotency-Key") ||
+      !String(url).endsWith("/v1/extract")
+    )
+      return response
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => null)
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("error" in body) ||
+      body.error !== "idempotency_unavailable"
+    )
+      return response
+    const seconds = Number(
+      response.headers.get("Retry-After") ??
+        ("retry_after_seconds" in body ? body.retry_after_seconds : undefined),
+    )
+    const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 2
+    return new Response(
+      JSON.stringify({
+        ...body,
+        code: body.error,
+        retryable: false,
+        message: `Wait ${wait} seconds, then repeat the same request with the same idempotency_key.`,
+      }),
+      { status: 503, headers: response.headers },
+    )
+  }
 }
 
 /**
@@ -566,6 +608,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   // their outbound calls carry the same User-Agent surface tag as the
   // SDK-backed tools above.
   const rawToken = withFetch(getToken, taggedFetch)
+  const sdkFetch = keyedExtractFetch(taggedFetch)
 
   // Build the Talonic SDK getter. Drives every tool and the schemas resource.
   const getTalonic: () => Talonic = (() => {
@@ -583,7 +626,7 @@ export function createServer(options: CreateServerOptions): McpServer {
             token: tok,
             client: new Talonic({
               apiKey: tok,
-              fetch: taggedFetch,
+              fetch: sdkFetch,
               ...(baseUrl ? { baseUrl } : {}),
             }),
           }
@@ -594,7 +637,7 @@ export function createServer(options: CreateServerOptions): McpServer {
     if (options.apiKey) {
       const t = new Talonic({
         apiKey: options.apiKey,
-        fetch: taggedFetch,
+        fetch: sdkFetch,
         ...(baseUrl ? { baseUrl } : {}),
       })
       return () => t
