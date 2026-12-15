@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.131] - 2026-12-15
+
 ### Added
 
 - `talonic_workspace_readiness`: where the workspace stands on its way to a first result (`GET /v1/workspace/readiness`): documents by status, values bound, data sets by standing and what waits and why, apps grouped by what they read, and the time to the first app row against its budget. Listed once the route answers for the connection (probe on the route itself).
