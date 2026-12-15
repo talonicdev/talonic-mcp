@@ -1,13 +1,12 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-agent",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Use your Talonic workspace, read project updates, and keep shared work current.",
   "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
   "homepage": "https://talonic.com/docs/mcp",
   "extensions": {
     "com.openai": {
-      "hooks": "./codex/hooks.json",
       "interface": {
         "displayName": "Talonic Agent",
         "shortDescription": "Connect your workspace and track project updates.",

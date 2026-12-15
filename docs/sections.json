@@ -371,11 +371,11 @@
       {
         "type": "code",
         "language": "bash",
-        "code": "codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp"
+        "code": "codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic"
       },
       {
         "type": "paragraph",
-        "text": "Sign in with `codex mcp login talonic` if needed. Start a new session and review `/hooks`. Approved hooks send a session ID, working directory and event at prompt submission and turn end. Session activity stays personal until a shared status is reported."
+        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
       },
       {
         "type": "heading",

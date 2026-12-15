@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { expect, it } from "vitest"
 
 const read = (file: string) => JSON.parse(readFileSync(file, "utf8"))
@@ -21,9 +21,17 @@ it("installs the same hosted plugin in Codex and Copilot", () => {
   })
 })
 
-it("sends only project lifecycle metadata via the Codex MCP connection", () => {
+it("keeps lifecycle calls in a separate opt-in plugin using the existing connection", () => {
   expect(plugin.hooks).toBeUndefined()
-  const { hooks } = read(base + "/" + plugin.extensions["com.openai"].hooks)
+  expect(plugin.extensions["com.openai"].hooks).toBeUndefined()
+  expect(existsSync(base + "/codex/hooks.json")).toBe(false)
+  const activity = read(".agents/plugins/marketplace.json").plugins.find(
+    (entry: { name: string }) => entry.name === "talonic-activity",
+  ).source.path
+  expect(existsSync(activity + "/mcp.json")).toBe(false)
+  const manifest = read(activity + "/plugin.json")
+  expect(manifest.name).toBe("talonic-activity")
+  const { hooks } = read(activity + "/" + manifest.extensions["com.openai"].hooks)
   expect(Object.keys(hooks).sort()).toEqual(["Stop", "UserPromptSubmit"])
   for (const hook of Object.keys(hooks)) {
     expect(hooks[hook]).toEqual([
