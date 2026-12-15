@@ -1,6 +1,6 @@
 {
   "name": "talonic-mcp",
-  "description": "Talonic for Claude Code: your Talonic personal agent, its permission cards and decisions.",
+  "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
   "owner": {
     "name": "Talonic GmbH",
     "url": "https://talonic.com"
@@ -9,7 +9,7 @@
     {
       "name": "talonic-agent",
       "source": "./claude-code/talonic-agent",
-      "description": "Your Talonic personal agent in Claude Code: permissions and decisions come to your Talonic thread (web, Slack, Telegram) while you are away, Always allow means Claude Code asks you less over time, colleagues' open requests are one question away, and your agent keeps track of your projects and where each one stands, so your workspace knows without status updates."
+      "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic. Handle permissions and decisions in your Talonic thread."
     }
   ]
 }

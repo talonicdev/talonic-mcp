@@ -1,7 +1,7 @@
 {
   "name": "talonic-agent",
   "version": "0.3.1",
-  "description": "Your Talonic personal agent in Claude Code: permissions and decisions come to your Talonic thread while you are away, Always allow means you are asked less over time, and your agent keeps track of your projects and where each one stands, so your workspace knows without status updates.",
+  "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic. Handle permissions and decisions in your Talonic thread.",
   "author": {
     "name": "Talonic GmbH",
     "url": "https://talonic.com"

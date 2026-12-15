@@ -54,9 +54,9 @@ describe("server entry: main()", () => {
     expect(out.mock.calls[0]?.[0]).toContain("TALONIC_API_KEY")
   })
 
-  it("missing TALONIC_API_KEY exits 1 with a clear error", async () => {
+  it("blank TALONIC_API_KEY exits 1 with a clear error", async () => {
     const err = vi.fn()
-    const code = await main([], {}, () => {}, err)
+    const code = await main([], { TALONIC_API_KEY: " " }, () => {}, err)
     expect(code).toBe(1)
     expect(err.mock.calls[0]?.[0]).toMatch(/TALONIC_API_KEY/)
   })

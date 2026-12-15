@@ -1,17 +1,33 @@
 # @talonic/mcp
 
-**Official Talonic MCP server.** Give any AI agent the ability to extract structured, schema-validated data from any document — PDFs, scans, invoices, contracts, forms — via the [Model Context Protocol](https://modelcontextprotocol.io).
+**Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
+
+## Try it without a key
+
+Start the local stdio server with this MCP configuration. Omit TALONIC_API_KEY from the environment.
+
+```json
+{"mcpServers":{"talonic":{"command":"npx","args":["-y","@talonic/mcp"]}}}
+```
+
+Ask your agent to explore the sample registry, find an invoice and trace its jobs to the related properties. The three offline tools use 96 reviewed synthetic records. No sign-in, uploads, network requests after installation or credits are needed.
+
+1. Call `talonic_explore` for the tables, key relationships and a worked result.
+2. Call `talonic_sample_search` with `{"query":"invoice"}` to discover values without knowing their IDs.
+3. Pass an exact value to `talonic_sample_trace`. Follow `next` as `offset` for evidence. The aggregate covers the full trace. Report it once.
+
+For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. Sample tools disappear. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
 
 [![talonic-mcp MCP server](https://glama.ai/mcp/servers/talonicdev/talonic-mcp/badges/score.svg)](https://glama.ai/mcp/servers/talonicdev/talonic-mcp)
 [![smithery badge](https://smithery.ai/badge/talonic/talonic)](https://smithery.ai/servers/talonic/talonic)
 
-> **Status:** stable, listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.talonicdev/talonic-mcp`. Thirty-six public tools and two resources, including seven decision-task tools for External-mode Talonic Apps (not yet production-verified, running at the platform's `decide` tier — a `tlnc_` key with a per-app `decide` grant, or an OAuth session with the `apps:decide` scope and a `senior_member` role or above); the rest are verified end-to-end against production (including the Claude.ai hosted connector), each tool rendering its own ChatGPT Apps SDK widget card. Runs as a local stdio process for desktop/IDE clients or as the hosted Streamable HTTP server at `mcp.talonic.com` for Claude.ai connectors.
+> **Status:** stable, listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.talonicdev/talonic-mcp`. The authenticated server offers thirty-six public tools and two resources, including seven decision-task tools for External-mode Talonic Apps (not yet production-verified, running at the platform's `decide` tier — a `tlnc_` key with a per-app `decide` grant, or an OAuth session with the `apps:decide` scope and a `senior_member` role or above); the rest are verified end-to-end against production (including the Claude.ai hosted connector), each tool rendering its own ChatGPT Apps SDK widget card. Runs as a local stdio process for desktop/IDE clients or as the hosted Streamable HTTP server at `mcp.talonic.com` for Claude.ai connectors.
 
 ---
 
 ## What you get
 
-One install gives an agent the whole document-extraction workflow:
+The authenticated server includes these document and workflow tools.
 
 | Tool | What it does |
 | --- | --- |
@@ -326,15 +342,16 @@ Set via the `env` block in your MCP client config:
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `TALONIC_API_KEY` | yes (local installs) | Your Talonic API key. Starts with `tlnc_`. Not needed for Claude.ai OAuth. |
+| `TALONIC_API_KEY` | for local workspace access | Your Talonic API key. Starts with `tlnc_`. Not needed for Claude.ai OAuth. |
 | `TALONIC_BASE_URL` | no | Override the API base URL. Default: `https://api.talonic.com`. |
 
 ---
 
 ## Troubleshooting
 
-**`Error: TALONIC_API_KEY environment variable is required.`**
-The `env` block is missing or unread. Check the JSON shape, then fully restart the client (not just the conversation).
+**Only the three preview tools appear**
+
+Set the workspace key in the local client environment and restart the process. A blank value is invalid. Remove the variable entirely to return to the offline sample.
 
 **Talonic doesn't appear in the connected-servers list.**
 Confirm `command` is `npx` and `args` are exactly `["-y", "@talonic/mcp@latest"]`. Sanity check in a terminal: `npx -y @talonic/mcp@latest --version` should print a version.

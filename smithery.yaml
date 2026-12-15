@@ -5,20 +5,16 @@ startCommand:
   type: stdio
   configSchema:
     type: object
-    required:
-      - talonicApiKey
     properties:
       talonicApiKey:
         type: string
         title: Talonic API Key
-        description: Your Talonic API key. Get one at https://app.talonic.com.
+        description: Omit to explore the offline synthetic registry. Set for workspace access.
   commandFunction: |-
     (config) => ({
       command: "npx",
       args: ["-y", "@talonic/mcp@latest"],
-      env: {
-        TALONIC_API_KEY: config.talonicApiKey
-      }
+      env: config.talonicApiKey === undefined ? {} : { TALONIC_API_KEY: config.talonicApiKey }
     })
   exampleConfig:
     talonicApiKey: tal_xxxxxxxxxxxxxxxx

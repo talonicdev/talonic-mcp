@@ -14,11 +14,11 @@ export const sections: RawSection[] = [
     title: "What an agent can do with Talonic",
     seoTitle: "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
     description:
-      "Connect Claude.ai, ChatGPT, Cursor or any MCP client to Talonic. Your agent finds documents, extracts fields, answers cited questions and runs processes.",
+      "Explore the Talonic registry without a key, then connect your agent to trace data across documents and tables and build reusable checks for your workspace.",
     content: [
       {
         type: "paragraph",
-        text: "The Talonic MCP server lets an AI agent work with the documents and data in your Talonic workspace the way you would in the web app: find a document, pull fields out of it, ask a question across everything, run a Spec, sign off a step, or set up a process. It is for anyone who wants their agent (in Claude.ai, Claude Desktop, ChatGPT, Cursor, Cline, Continue, Cowork or their own) to do document work for them.",
+        text: "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Set a key and restart for workspace access. Hosted connections require sign-in.",
       },
       {
         type: "callout",

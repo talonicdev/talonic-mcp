@@ -8,7 +8,7 @@ export const sections: RawSection[] = [
     title: "Configuration",
     seoTitle: "Talonic MCP Configuration: Environment Variables — Talonic",
     description:
-      "Configure the local Talonic MCP server: TALONIC_API_KEY is required, TALONIC_BASE_URL is optional. Hosted connections need no settings beyond sign-in.",
+      "Try Talonic MCP offline with a synthetic registry of linked records or set TALONIC_API_KEY for private workspace access. Hosted connections use sign-in.",
     content: [
       {
         type: "paragraph",
@@ -20,7 +20,7 @@ export const sections: RawSection[] = [
           {
             name: "TALONIC_API_KEY",
             type: "string",
-            required: true,
+            required: false,
             description: `Your API key, starting with \`tlnc_\`. ${link("get-api-key", "Get one")}.`,
           },
           {
@@ -53,7 +53,7 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
-        text: `If the key is missing, the server stops at start-up with \`TALONIC_API_KEY environment variable is required.\` See ${link("common-issues", "Troubleshooting")}.`,
+        text: `Omit the variable for the offline sample. A blank value is invalid. See ${link("common-issues", "Troubleshooting")}.`,
       },
     ],
     related: [

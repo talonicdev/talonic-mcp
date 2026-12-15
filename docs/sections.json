@@ -4,11 +4,11 @@
     "parentSlug": "mcp-overview",
     "title": "What an agent can do with Talonic",
     "seoTitle": "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
-    "description": "Connect Claude.ai, ChatGPT, Cursor or any MCP client to Talonic. Your agent finds documents, extracts fields, answers cited questions and runs processes.",
+    "description": "Explore the Talonic registry without a key, then connect your agent to trace data across documents and tables and build reusable checks for your workspace.",
     "content": [
       {
         "type": "paragraph",
-        "text": "The Talonic MCP server lets an AI agent work with the documents and data in your Talonic workspace the way you would in the web app: find a document, pull fields out of it, ask a question across everything, run a Spec, sign off a step, or set up a process. It is for anyone who wants their agent (in Claude.ai, Claude Desktop, ChatGPT, Cursor, Cline, Continue, Cowork or their own) to do document work for them."
+        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Set a key and restart for workspace access. Hosted connections require sign-in."
       },
       {
         "type": "callout",
@@ -5794,7 +5794,7 @@
     "parentSlug": "mcp-install",
     "title": "Configuration",
     "seoTitle": "Talonic MCP Configuration: Environment Variables — Talonic",
-    "description": "Configure the local Talonic MCP server: TALONIC_API_KEY is required, TALONIC_BASE_URL is optional. Hosted connections need no settings beyond sign-in.",
+    "description": "Try Talonic MCP offline with a synthetic registry of linked records or set TALONIC_API_KEY for private workspace access. Hosted connections use sign-in.",
     "content": [
       {
         "type": "paragraph",
@@ -5806,7 +5806,7 @@
           {
             "name": "TALONIC_API_KEY",
             "type": "string",
-            "required": true,
+            "required": false,
             "description": "Your API key, starting with `tlnc_`. [Get one](/docs/mcp/api-key)."
           },
           {
@@ -5830,7 +5830,7 @@
       },
       {
         "type": "paragraph",
-        "text": "If the key is missing, the server stops at start-up with `TALONIC_API_KEY environment variable is required.` See [Troubleshooting](/docs/mcp/troubleshooting)."
+        "text": "Omit the variable for the offline sample. A blank value is invalid. See [Troubleshooting](/docs/mcp/troubleshooting)."
       }
     ],
     "related": [
@@ -43457,11 +43457,11 @@
         "type": "heading",
         "level": 3,
         "id": "api-key-required",
-        "text": "\"TALONIC_API_KEY environment variable is required\""
+        "text": "\"Only synthetic sample tools appear\""
       },
       {
         "type": "paragraph",
-        "text": "The local server could not read the key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough)."
+        "text": "The local server started without a workspace key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough)."
       },
       {
         "type": "heading",

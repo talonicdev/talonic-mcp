@@ -436,6 +436,7 @@ export function buildServerInstructions(opts: {
   includeThreadTools?: boolean
 }): string {
   return [
+    "Talonic connects documents, structured records, sources and apps in a permission-aware data registry.",
     "Talonic turns unstructured documents (PDFs, scans, images, DOCX, emails) into",
     "schema-validated JSON with per-field confidence scores and source provenance, and",
     "answers questions about the documents in the user's Talonic workspace.",
@@ -464,6 +465,9 @@ export function buildServerInstructions(opts: {
       ? [
           "Read-only registry tools without their own tool (e.g. query_data for SQL) are",
           "reachable via talonic_list_agent_tools + talonic_invoke_agent_tool.",
+          "For cross-source reconciliation and repeatable lookups, inspect workspace_overview first.",
+          "When its schema supports table_id, use match for exact values, follow next_offset and cite row IDs.",
+          "Use list_data_flows for available connection status. Document search alone cannot establish workspace absence.",
         ]
       : []),
     ...(opts.includeAgentTaskTools !== false
