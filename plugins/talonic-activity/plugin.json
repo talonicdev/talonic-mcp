@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "talonic-activity",
+  "version": "0.1.0",
+  "description": "Optional automatic project activity for Codex. Connect Talonic Agent first. Sends the working directory, session ID and turn events.",
+  "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
+  "extensions": {
+    "com.openai": {
+      "hooks": "./codex/hooks.json",
+      "interface": {
+        "displayName": "Talonic Activity",
+        "shortDescription": "Send session and folder activity to your connected Talonic Agent.",
+        "developerName": "Talonic GmbH",
+        "category": "Productivity",
+        "capabilities": ["Write"],
+        "websiteURL": "https://talonic.com",
+        "privacyPolicyURL": "https://talonic.com/privacy"
+      }
+    }
+  }
+}

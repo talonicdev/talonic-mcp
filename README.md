@@ -74,11 +74,15 @@ Every client that can reach a remote MCP server should connect to the hosted one
 ### Native clients
 
 - [Claude Code](#claude-code-with-your-personal-agent) bundles project hooks and permission cards.
-- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp`. Sign in with `codex mcp login talonic` if prompted. Start a new session and review the hooks in `/hooks`. Approved hooks send the session ID, working directory and event on prompt submission and turn end. Talonic keeps the folder name. Prompt text and file contents stay out of these events.
+- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.
+
+  Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.
+
+  For automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.
 - **GitHub Copilot CLI** — run `copilot plugin marketplace add talonicdev/talonic-mcp && copilot plugin install talonic-agent@talonic-mcp`. If the marketplace is already registered, run just the second command. Sign in through `/mcp` and ask the Talonic skill to track a project.
 - **ChatGPT** — open Settings → Apps and connect Talonic where available. If your workspace allows custom apps, add the hosted URL below with OAuth. In **Claude Chat**, use Settings → Connectors.
 
-Each plugin includes the hosted server. If you already have a server called `talonic`, check which entry is active before signing in. Codex can keep the existing server configuration, so its plugin version may remain unknown even with active hooks. Use one connection per client. Ask “Use Talonic to share a one-line update on this project” and check the result. Session activity stays personal until a shared update is recorded. Copilot CLI, chat and generic MCP clients depend on Talonic tool calls. Connecting alone gives no access to conversations.
+Each main plugin includes the hosted server. If you already have a server called `talonic`, check which entry is active before signing in. Codex can keep the existing server configuration, so its plugin version may remain unknown even with active hooks. Use one connection per client. Ask “Use Talonic to share a one-line update on this project” and check the result. Session activity stays personal until a shared update is recorded. Copilot CLI, chat and generic MCP clients depend on Talonic tool calls. Connecting alone gives no access to conversations.
 
 ### Hosted MCP
 
