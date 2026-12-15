@@ -5891,7 +5891,7 @@
         "items": [
           "[`talonic_get_document`](/docs/mcp/tools/get-document): Fetch a single document's metadata and processing status from the workspace.",
           "[`talonic_search`](/docs/mcp/tools/search): Find documents, fields, schemas, or sources in the workspace.",
-          "[`talonic_search_across_sources`](/docs/mcp/tools/search-across-sources): USE WHEN finding the same literal term in selected tables and the document search index.",
+          "[`talonic_search_across_sources`](/docs/mcp/tools/search-across-sources): USE WHEN finding the same literal term in selected tables and documents.",
           "[`talonic_filter`](/docs/mcp/tools/filter): Find documents by their extracted field VALUES using composable conditions (e.g. 'invoices where total > 1000').",
           "[`talonic_list_fields`](/docs/mcp/tools/list-fields): List the fields your workspace's documents carry (vendor name, invoice total, notice period …), each with a stable id, how established it is (maturity), data type, synonyms and how often it occurs.",
           "[`talonic_get_field`](/docs/mcp/tools/get-field): Describe one field: what it means, its synonyms and other names, maturity, where it occurs (document and occurrence counts, first and last seen, which document types), its values (top values with counts, distinct count, examples), which schemas use it, and the fields merged into it (superseded_by).",
@@ -7420,7 +7420,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN finding the same literal term in selected tables and the document search index. Returns row and column evidence plus independent document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof."
+        "text": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof."
       },
       {
         "type": "heading",

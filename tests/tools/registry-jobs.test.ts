@@ -47,7 +47,7 @@ async function open(
   const reads = new Map<string, number>()
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     const u = new URL(url)
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tlnc_test")
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tlnc_test")
     const table = u.pathname.split("/")[3]!
     const data = table === id ? left : right
     const meta = {

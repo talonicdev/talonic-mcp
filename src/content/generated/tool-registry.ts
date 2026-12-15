@@ -190,7 +190,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_search_across_sources",
     "group": "core",
     "title": "Search tables and documents together",
-    "description": "USE WHEN finding the same literal term in selected tables and the document search index. Returns row and column evidence plus independent document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
+    "description": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,

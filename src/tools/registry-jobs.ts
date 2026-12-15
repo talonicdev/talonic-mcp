@@ -134,9 +134,8 @@ function value(row: RecordRow, column: string) {
 function decimal(s: string | null) {
   if (!s || !/^[-+]?\d+(\.\d+)?$/.test(s)) return null
   const [whole, fraction] = s.replace(/^[-+]/, "").split(".")
-  const n =
-    whole!.replace(/^0+(?=\d)/, "") +
-    (fraction?.replace(/0+$/, "") || "" ? "." + fraction!.replace(/0+$/, "") : "")
+  const tail = fraction?.replace(/0+$/, "")
+  const n = whole!.replace(/^0+(?=\d)/, "") + (tail ? "." + tail : "")
   return n === "0" || !s.startsWith("-") ? n : "-" + n
 }
 function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
@@ -240,6 +239,10 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
       [left, right].map(async (s) => {
         const t = await registry.table(s.table_id)
         if (t.status !== "ready") throw Error("Table not ready. No conclusion can be drawn.")
+        if (t.row_count > maximum || t.columns.includes("id"))
+          throw Error(
+            "Use up to 2000 rows with no source column named id so row evidence is available.",
+          )
         if (!t.columns.includes(s.key) || (s.amount && !t.columns.includes(s.amount)))
           throw Error("Unknown column. Refresh the inventory.")
         return t
@@ -377,7 +380,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Search tables and documents together",
       description:
-        "USE WHEN finding the same literal term in selected tables and the document search index. Returns row and column evidence plus independent document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
+        "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
       annotations,
       inputSchema: {
         query: z.string().trim().min(1).max(128).describe("One identifier or short keyword."),
