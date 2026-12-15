@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.128",
+  "version": "0.1.129",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "Discover and reconcile data across tables, documents and connected systems. Build reusable checks and explore an offline synthetic registry via MCP.",
   "license": "MIT",
@@ -83,7 +83,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@talonic/node": "^0.1.24",
+    "@talonic/node": "0.1.25",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -93,5 +93,8 @@
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.4"
-  }
+  },
+  "bundleDependencies": [
+    "@talonic/node"
+  ]
 }
