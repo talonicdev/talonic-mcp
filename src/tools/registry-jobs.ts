@@ -215,6 +215,67 @@ function draft(name: string, left: Side, right: Side) {
   }
 }
 
+async function tables(registry: Registry, left: Side, right: Side) {
+  if (left.table_id === right.table_id || !!left.amount !== !!right.amount)
+    throw Error("Choose distinct tables and specify amount on both or neither.")
+  return Promise.all(
+    [left, right].map(async (s) => {
+      const t = await registry.table(s.table_id)
+      if (t.status !== "ready") throw Error("Table not ready. No conclusion can be drawn.")
+      if (t.row_count > maximum || t.columns.includes("id"))
+        throw Error(
+          "Use up to 2000 rows with no source column named id so row evidence is available.",
+        )
+      if (!t.columns.includes(s.key) || (s.amount && !t.columns.includes(s.amount)))
+        throw Error("Unknown column. Refresh the inventory.")
+      return t
+    }),
+  )
+}
+
+function recipe(registry: Registry, left: Side, right: Side) {
+  return { version: 1, mode: registry.sample ? "sample" : "workspace", left, right }
+}
+
+async function reconcile(registry: Registry, left: Side, right: Side) {
+  const [a, b] = await tables(registry, left, right)
+  const result = compare(left, right, await registry.read(a!), await registry.read(b!))
+  const matched = result.counts.matched ?? 0
+  return {
+    ...result,
+    status:
+      result.evidence.length === 0
+        ? "empty"
+        : matched === result.evidence.length
+          ? "matched"
+          : "review",
+    recipe: recipe(registry, left, right),
+  }
+}
+
+// Only declarative selectors are accepted. A recipe cannot choose a host,
+// supply credentials, install an app or execute arbitrary tool names.
+export async function runRecipe(registry: Registry, raw: unknown) {
+  const side = key.extend({ table_id: registry.sample ? field : z.string().uuid() })
+  const { left, right } = z
+    .object({
+      version: z.literal(1),
+      mode: z.literal(registry.sample ? "sample" : "workspace"),
+      left: side,
+      right: side,
+    })
+    .strict()
+    .parse(raw)
+  const result = await reconcile(registry, left, right)
+  return {
+    ...result,
+    synthetic: !!registry.sample,
+    snapshot: registry.sample,
+    checked_at: new Date().toISOString(),
+    digest: fingerprint([[left, right], result.evidence]),
+  }
+}
+
 export function registerRegistryJobs(server: McpServer, registry: Registry) {
   const synthetic = !!registry.sample
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
@@ -231,23 +292,6 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
   const input = {
     left: side.describe(pair.left.description!),
     right: side.describe(pair.right.description!),
-  }
-  const tables = async (left: Side, right: Side) => {
-    if (left.table_id === right.table_id || !!left.amount !== !!right.amount)
-      throw Error("Choose distinct tables and specify amount on both or neither.")
-    return Promise.all(
-      [left, right].map(async (s) => {
-        const t = await registry.table(s.table_id)
-        if (t.status !== "ready") throw Error("Table not ready. No conclusion can be drawn.")
-        if (t.row_count > maximum || t.columns.includes("id"))
-          throw Error(
-            "Use up to 2000 rows with no source column named id so row evidence is available.",
-          )
-        if (!t.columns.includes(s.key) || (s.amount && !t.columns.includes(s.amount)))
-          throw Error("Unknown column. Refresh the inventory.")
-        return t
-      }),
-    )
   }
   async function rows(t: Table) {
     if (t.row_count > maximum)
@@ -294,18 +338,19 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Reconcile records across systems",
       description:
-        "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
+        "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
       annotations,
       inputSchema: { ...input, ...paging },
     },
     async ({ left, right, offset, digest }) =>
       action(async () => {
-        const [a, b] = await tables(left, right)
-        const result = compare(left, right, await rows(a!), await rows(b!))
+        const result = await reconcile(registry, left, right)
         return {
           left,
           right,
           counts: result.counts,
+          status: result.status,
+          recipe: result.recipe,
           ...page(result.evidence, [left, right], offset, digest),
         }
       }),
@@ -315,7 +360,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Build a reusable reconciliation app draft",
       description:
-        "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
+        "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
       annotations,
       inputSchema: {
         ...input,
@@ -327,7 +372,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     },
     async ({ name, left, right }) =>
       action(async () => {
-        await tables(left, right)
+        await tables(registry, left, right)
         const content = draft(name, left, right)
         const validation = registry.validate ? await registry.validate(content) : null
         if (validation && !validation.valid)
@@ -336,6 +381,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
           content,
           validated: validation?.valid === true,
           saved: false,
+          recipe: recipe(registry, left, right),
           worker: {
             tool: "talonic_reconcile_records",
             arguments: { left, right },
