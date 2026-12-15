@@ -390,6 +390,15 @@ describe("registered extraction contracts", () => {
     status: "complete",
     extraction_id: "doc_1",
     data: { total: 17 },
+    cached: true,
+    schema: { source: "inline", id: null, definition: { type: "object" } },
+    request_id: "req_first",
+    confidence: {
+      overall: 0.9,
+      fields: { total: 0.9 },
+      basis: { total: "captured", missing: "estimated" },
+    },
+    links: { result: "/v1/extractions/doc_1?request_id=req_first" },
     provenance: {
       total: { source_text: "Total 17", section: null, page: null },
       missing: { source_text: null, section: null, page: null },
@@ -458,6 +467,29 @@ describe("registered extraction contracts", () => {
       await client.close()
       await server.close()
     }
+  })
+
+  it("retains the retry key on a busy extraction without issuing a second upload", async () => {
+    const { talonic, fetchFn } = makeTalonic({})
+    fetchFn.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          code: "idempotency_request_in_progress",
+          error: "idempotency_request_in_progress",
+          message: "Busy",
+          retry_after_seconds: 2,
+        },
+        409,
+      ),
+    )
+    const result = await handleExtract(talonic, {
+      document_id: "doc_1",
+      auto_schema: true,
+      idempotency_key: "one",
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain("same idempotency_key")
+    expect(fetchFn).toHaveBeenCalledTimes(1)
   })
 
   it("preserves cached pending responses and names a failed replay", async () => {

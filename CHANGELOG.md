@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Read a stored schema result with `talonic_get_extraction` and `request_id`. Extraction responses accept per-field confidence basis and result links. Busy requests keep the original retry key.
+
 ### Fixed
 
 - Strict MCP clients can poll `talonic_get_document` through extraction and completion with document metadata, links and SDK response headers.
