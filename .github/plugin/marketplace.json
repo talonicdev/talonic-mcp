@@ -7,7 +7,7 @@
     {
       "name": "talonic-agent",
       "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "source": "./plugins/talonic-agent"
     }
   ]
