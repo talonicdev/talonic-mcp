@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate across sources"
+  short_description: "Trace related records and reconcile discrepancies"
+  default_prompt: "Use $talonic-investigate to reconcile these records and show the supporting evidence."

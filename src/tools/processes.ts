@@ -84,8 +84,14 @@ const CREATE_DESCRIPTION =
 const CHANGE_DESCRIPTION =
   "Change a process draft from an instruction in plain words: add, remove or reorder steps, change who decides, what is sent, any setting. With `step_id` only that step's settings change. Touches the draft only; the live version stays until talonic_process_publish. If the answer is `needs_confirmation`, NOTHING was saved: the change means fewer people or checks look at items. Tell the user exactly those points and ask; call again with `confirmed: true` only after they said yes, never on a first call."
 
+const coverageSchema = z.object({
+  verified: z.boolean(),
+  draftUpdatedAt: z.string().optional(),
+  warnings: z.array(z.string()),
+})
+
 const CHECK_DESCRIPTION =
-  "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish and tell the user what is open."
+  "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish. Report open settings and reviewerCoverage warnings. If verified is false, tell the user independent reviewers could not be checked."
 
 const TEST_RUN_DESCRIPTION =
   "Run the DRAFT on real documents in a test copy: nothing is delivered, emailed or called. Steps not set up yet end the test (`endsAt`). Returns `processId` of the test copy and `runId`; follow with talonic_process_status on that processId."
@@ -402,11 +408,16 @@ export function registerProcessesTools(
       readOnly,
       async (a) =>
         runTool(async () => {
-          const [check, changes] = await Promise.all([
+          const [check, changes, coverage] = await Promise.all([
             apiJson(getToken, baseUrl, "GET", `${BASE}/${pid(a)}/check`),
             apiJson(getToken, baseUrl, "GET", `${BASE}/${pid(a)}/changes`),
+            apiJson(getToken, baseUrl, "GET", `${BASE}/${pid(a)}/reviewer-coverage`).catch(
+              () => null,
+            ),
           ])
-          return { check, changes }
+          const parsed = coverageSchema.safeParse(coverage)
+          const reviewerCoverage = parsed.success ? parsed.data : { verified: false, warnings: [] }
+          return { check, changes, reviewerCoverage }
         }),
     ],
     [

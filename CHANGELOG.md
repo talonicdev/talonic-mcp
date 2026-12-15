@@ -13,6 +13,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `talonic_workspace_readiness`: where the workspace stands on its way to a first result (`GET /v1/workspace/readiness`): documents by status, values bound, data sets by standing and what waits and why, apps grouped by what they read, and the time to the first app row against its budget. Listed once the route answers for the connection (probe on the route itself).
 
+## [0.1.129] - 2026-12-15
+
+### Fixed
+
+- Extraction now sends requested field evidence and caller retry keys to the API. The connector bundles @talonic/node 0.1.25 from the SDK GitHub release.
+
+## [0.1.128] - 2026-12-15
+
+### Changed
+
+- No user-facing changes.
+
+## [0.1.127] - 2026-12-15
+
+- Explore a synthetic registry offline over stdio when TALONIC_API_KEY is absent. Search and trace linked records with evidence. Authenticated tools remain separate. Add investigation and reusable-check skills for Claude Code and Codex.
+
+## [0.1.126] - 2026-12-15
+
+- Talonic Agent 0.4.0 for Codex and Copilot. Codex setup includes sign-in. Automatic Codex activity moves to the optional Talonic Activity plugin so disconnected sessions can run quietly.
+
+## [0.1.125] - 2026-12-14
+
+- **Keep a trial workspace.** `talonic_claim_workspace` and `talonic_claim_workspace_verify`: an agent that started a free trial workspace for itself (`POST /v1/auth/trial`) lets the person keep it with their email and the six-digit code mailed to them.
+
+## [0.1.124] - 2026-12-14
+
+### Changed
+
+- No user-facing changes.
+
+## [0.1.123] - 2026-12-14
+
+### Changed
+
+- No user-facing changes.
+
+## [0.1.122] - 2026-12-14
+
+- Talonic Agent 0.3.1 reports its version for personal connection checks. Persistent clients also report the assistant release when available. Claude reconnect guidance links to Connectors.
+
+## [0.1.121] - 2026-12-14
+
+- Claude Code plugin 0.3.0 records successful edit and turn-end timestamps for matching project sessions. No file names, commands, prompts or output are included in observations. Update the plugin to enable the new hooks.
+- Person and team reads include visible assistant requests even when project status is unknown.
+
+## [0.1.120] - 2026-12-14
+
+### Added
+
+- When work tracking is enabled, connected assistants with thread access record private daily counts of successful Talonic tool calls. Ask for your own activity with `talonic_thread_work_read` and `activity: true`. Counts exclude project tracking operations and contain no browser pages, prompts, tool inputs or outputs.
+
+## [0.1.119] - 2026-12-14
+
+### Added
+
+- `talonic_thread_connections` shows recent assistant requests and their outcomes within the workspace's sharing rules.
+- Assistants can report shared projects as active when work starts and update them when blocked or finished. Session-only projects stay visible to their owner until a report is shared.
+
+### Fixed
+
+- Client names in non-Latin scripts survive HTTP header encoding.
+
 ## [0.1.118] - 2026-12-13
 
 ### Added

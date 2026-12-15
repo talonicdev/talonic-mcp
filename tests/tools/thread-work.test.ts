@@ -38,6 +38,9 @@ describe("thread work: what a hook passes", () => {
     expect(text.indexOf("From here on I keep track of your projects.")).toBeGreaterThan(-1)
     expect(text).toContain("- [s1] Keep it small.")
     expect(text.endsWith(KEEP_CURRENT)).toBe(true)
+    expect(text).toContain("state active")
+    expect(text).toContain("declines tracking")
+    expect(text).toContain("private: true")
     // A standard set while the session runs arrives alone.
     expect(sessionHookOutput({ context: "- [s2] New.", new_session: false })).toEqual({
       hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: "- [s2] New." },
@@ -93,6 +96,32 @@ describe("thread work: saying where a project stands", () => {
 describe("thread work: a working session", () => {
   afterEach(() => vi.unstubAllGlobals())
   const hook = { session: "s1", project: "/x/importer", hook: "UserPromptSubmit" }
+
+  it.each([
+    ["PostToolUse", "edit"],
+    ["Stop", "turn_end"],
+  ])("passes only project, session and observation on %s", async (hook, observation) => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ new_session: true }))
+    vi.stubGlobal("fetch", fetch)
+    expect(
+      out(
+        await handleWorkSession(() => "t", "https://api.example", {
+          hook,
+          session: "s1",
+          project: "parser",
+          file_path: "/private/x",
+          prompt: "ignored",
+        }),
+      ),
+    ).toEqual({})
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      session: "s1",
+      project: "parser",
+      observation,
+    })
+    await handleWorkSession(() => "t", "https://api.example", { hook, project: "parser" })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
 
   it("from a hook, becomes added context, or nothing, and never fails the session", async () => {
     const fetch = vi

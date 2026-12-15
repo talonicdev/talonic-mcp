@@ -203,7 +203,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_extract",
     "group": "core",
     "title": "Extract data",
-    "description": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Returns the requested fields with per-field confidence scores and, with include_provenance, the page and source text each value came from.\n\nUSE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.\nNOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture) and return a suggested schema you can refine. Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).\nCOST: each call uses credits; talonic_get_balance shows the remaining balance.\nRETURNS: data (the JSON), confidence.overall and confidence.fields (treat <0.7 as needs review), provenance per field when include_provenance is set, document metadata, extraction_id.",
+    "description": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. The response identifies the destination workspace. Completed results can include per-field confidence and, with include_provenance, available source evidence.\n\nUSE WHEN: the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.\nNOT FOR: full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture). Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).\nCOST: each call uses credits; talonic_get_balance shows the remaining balance.\nRETURNS: workspace and document. When complete, read extraction_id, data, confidence and requested evidence where available. When processing, do not upload again. Poll talonic_get_document with document.id until completed, then use talonic_get_extraction if available. Stop on failure and report request_id.",
     "readOnly": false,
     "destructive": false,
     "openWorld": true,
@@ -255,7 +255,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "auto_schema",
         "type": "boolean",
         "required": false,
-        "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields and returns them plus a suggested schema you can refine and reuse. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
+        "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
       },
       {
         "name": "instructions",
@@ -270,10 +270,16 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "Also return the document's full text as markdown, alongside the fields."
       },
       {
+        "name": "idempotency_key",
+        "type": "string",
+        "required": false,
+        "description": "Caller key for retries of this exact request. Use a new key for a new extraction."
+      },
+      {
         "name": "include_provenance",
         "type": "boolean",
         "required": false,
-        "description": "Include per-field provenance (source_text, section, page) showing where each value was found in the document."
+        "description": "Request available source_text, section and page per field. Missing evidence can be null."
       }
     ]
   },
@@ -387,6 +393,42 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "Optional description."
+      }
+    ]
+  },
+  {
+    "name": "talonic_claim_workspace",
+    "group": "core",
+    "title": "Keep this trial workspace",
+    "description": "Keep a trial workspace: mail a six-digit code to the person who should own it.\n\nUSE WHEN: you started a trial workspace yourself (POST /v1/auth/trial) and the person wants to keep it. Ask them for their email, call this, then ask them for the code from the mail.\nNOT FOR: workspaces that already belong to an account (403) · creating API keys (talonic_create_api_key).\nARGS: email.\nRETURNS: { status: 'code_sent', email, expires_in_seconds }. The code is valid for 10 minutes. Next: talonic_claim_workspace_verify.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": true,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "email",
+        "type": "string",
+        "required": true,
+        "description": "The email of the person who should own the workspace."
+      }
+    ]
+  },
+  {
+    "name": "talonic_claim_workspace_verify",
+    "group": "core",
+    "title": "Confirm the code",
+    "description": "Finish keeping a trial workspace: check the code the person received.\n\nUSE WHEN: after talonic_claim_workspace, the person gives you the six-digit code from their mail.\nNOT FOR: anything before a code was sent (call talonic_claim_workspace first).\nARGS: code (six digits).\nRETURNS: { status: 'claimed', email, sign_in_url, existing_account }. The workspace, its documents, keys and credits now belong to that email's account; your key keeps working. Five wrong codes end the attempt: send a new code.",
+    "readOnly": false,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "required": true,
+        "description": "The six-digit code from the mail."
       }
     ]
   },
@@ -1514,7 +1556,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_process_check",
     "group": "processes",
     "title": "Check a process draft",
-    "description": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish and tell the user what is open.",
+    "description": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish. Report open settings and reviewerCoverage warnings. If verified is false, tell the user independent reviewers could not be checked.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,
@@ -7115,7 +7157,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work",
     "group": "thread",
     "title": "Say where a project stands",
-    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).\nRETURNS: { noted, id, project, state, visibility } or { noted: false, reason }.",
+    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).\nRETURNS: { noted, id, project, state, visibility } or { noted: false, reason }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7163,12 +7205,18 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work_session",
     "group": "thread",
     "title": "Note work and get workspace standards",
-    "description": "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.\nUSE WHEN: you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.\nA standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.\n\nARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).\nRETURNS: { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }.",
+    "description": "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.\nUSE WHEN: starting shared work outside Talonic. Session-only projects stay with their owner until a status is reported. Skip it for private work, when tracking is declined or when a client hook already called it.\nA standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.\n\nARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).\nRETURNS: { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "private",
+        "type": "true",
+        "required": false,
+        "description": "Keep this project private from the first session onward."
+      },
       {
         "name": "session",
         "type": "string",
@@ -7193,12 +7241,26 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work_read",
     "group": "thread",
     "title": "Read where work stands",
-    "description": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.\nUSE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.\nTo keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.\n\nARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).\nRETURNS: { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off.",
+    "description": "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.\nUSE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.\nFor person and team reads, include visible connections with no shared report as unknown. Requests can be probes. last_edit_at and last_turn_ended_at are observations only. Never infer completion from an edit or a turn ending.\nFollow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.\nFor the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.\nTo keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.\n\nARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).\nRETURNS: { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "offset",
+        "type": "integer",
+        "required": false,
+        "description": "Continue a project list from next_offset.",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "activity",
+        "type": "boolean",
+        "required": false,
+        "description": "Read only my private MCP tool counts by UTC day."
+      },
       {
         "name": "person",
         "type": "string",
@@ -7218,6 +7280,24 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "How far back (default 30).",
         "minimum": 1,
         "maximum": 365
+      }
+    ]
+  },
+  {
+    "name": "talonic_thread_connections",
+    "group": "thread",
+    "title": "Connected assistants",
+    "description": "Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used.\nUSE WHEN: the user asks whether someone is connected, which assistants people use, or when someone last used one.\nThis is authenticated request history. Active means recent activity, failed means the last recorded request returned an HTTP error. Empty history cannot rule out setup or failed sign-in. Do not claim live connectivity.\nNOT FOR: connected data sources (talonic_sources_connections); what someone is working on (talonic_thread_work_read).\n\nARGS: optional `person` (a member's user id) to list only theirs.\nRETURNS: { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | failed | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "person",
+        "type": "string",
+        "required": false,
+        "description": "A member's user id: only their connections."
       }
     ]
   },

@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "talonic",
+            "tool": "talonic_thread_work_session",
+            "input": {
+              "session": "${session_id}",
+              "project": "${cwd}",
+              "hook": "UserPromptSubmit"
+            },
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "talonic",
+            "tool": "talonic_thread_work_session",
+            "input": {
+              "session": "${session_id}",
+              "project": "${cwd}",
+              "hook": "Stop"
+            },
+            "timeout": 8
+          }
+        ]
+      }
+    ]
+  }
+}

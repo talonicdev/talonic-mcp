@@ -80,7 +80,7 @@ export const MCP_CLIENTS: McpClient[] = [
         ordered: true,
         items: [
           "In ChatGPT, open **Settings → Apps**.",
-          "Find **Talonic** and choose **Connect**.",
+          "Choose **Connect** for Talonic if available. If your workspace allows custom apps, you can add https://mcp.talonic.com/mcp with OAuth.",
           "Sign in to Talonic and approve access.",
           'In a new chat, ask for Talonic by name the first time ("Use Talonic to find my latest invoice").',
         ],
@@ -115,6 +115,36 @@ export const MCP_CLIENTS: McpClient[] = [
         type: "code",
         language: "bash",
         code: "claude mcp add talonic --env TALONIC_API_KEY=tlnc_your_key_here -- npx -y @talonic/mcp@latest",
+      },
+    ],
+  },
+  {
+    id: "codex",
+    label: "Codex",
+    blocks: [
+      {
+        type: "code",
+        language: "bash",
+        code: "codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic",
+      },
+      {
+        type: "paragraph",
+        text: "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.",
+      },
+    ],
+  },
+  {
+    id: "copilot-cli",
+    label: "GitHub Copilot CLI",
+    blocks: [
+      {
+        type: "code",
+        language: "bash",
+        code: "copilot plugin install talonicdev/talonic-mcp:plugins/talonic-agent",
+      },
+      {
+        type: "paragraph",
+        text: "Sign in through `/mcp`. Ask the Talonic skill to track a shared project. Only work sent through Talonic tools is recorded.",
       },
     ],
   },

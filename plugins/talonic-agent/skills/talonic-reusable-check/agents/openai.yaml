@@ -1,0 +1,4 @@
+interface:
+  display_name: "Build a reusable check"
+  short_description: "Turn a verified lookup into a repeatable report"
+  default_prompt: "Use $talonic-reusable-check to turn this lookup into a report that checks current data."

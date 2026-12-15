@@ -247,12 +247,8 @@ export interface InvokeAgentToolArgs {
  * carry {@link ASK_HINT} so the model sees, at the moment it chooses that
  * route, that one talonic_ask call does the same work server-side.
  */
-const ANALYSIS_TOOLS: ReadonlySet<string> = new Set([
-  "query_data",
-  "describe_data",
-  "workspace_overview",
-  "plan_fields",
-])
+// Keep workspace_overview out so a repeatable registry lookup stays a direct read.
+const ANALYSIS_TOOLS: ReadonlySet<string> = new Set(["query_data", "describe_data", "plan_fields"])
 
 /** @internal */
 export const ASK_HINT =

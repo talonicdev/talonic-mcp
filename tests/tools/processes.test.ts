@@ -201,9 +201,31 @@ describe("talonic_process_* tools", () => {
     expect(call().body).toEqual({ change: "Remove the approval.", stepId: "s_1", confirmed: true })
   })
 
+  it.each([
+    [200, { verified: true, warnings: ["No independent signer"] }, true],
+    [200, { verified: true }, false],
+    [503, {}, false],
+  ] as const)(
+    "keeps reviewer status separate from publishability (%i, %o)",
+    async (status, data, verified) => {
+      vi.stubGlobal("fetch", async (url: string) =>
+        String(url).endsWith("/reviewer-coverage")
+          ? jsonResponse(data, status)
+          : jsonResponse({ canPublish: true }),
+      )
+      const out = await tools().talonic_process_check.handler({ process_id: PROC })
+      expect(out.structuredContent.check.canPublish).toBe(true)
+      expect(out.structuredContent.reviewerCoverage).toEqual({
+        verified,
+        warnings: verified ? ["No independent signer"] : [],
+      })
+    },
+  )
+
   it("reads the check together with what publishing would change, and publishes with a reason", async () => {
     let call = stub({ canPublish: true })
     await tools().talonic_process_check.handler({ process_id: PROC })
+    expect(call(2)).toMatchObject({ url: `${API}/${PROC}/reviewer-coverage`, method: "GET" })
     expect([call(0).url, call(1).url].sort()).toEqual([
       `${API}/${PROC}/changes`,
       `${API}/${PROC}/check`,

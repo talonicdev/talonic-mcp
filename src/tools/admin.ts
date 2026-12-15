@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { zUuid } from "./_shared.js"
+import { workspaceSchema, zUuid } from "./_shared.js"
 import { READ, describe, write, type ToolGroup } from "./_groups.js"
 
 /**
@@ -63,10 +63,10 @@ const REVOKE_KEY = describe({
 
 const GET_ACCOUNT = describe({
   what: "The workspace's account snapshot: plan (`tier`), status, credit balance (EUR) with any monthly allowance, daily request limits per area and today's usage against them.",
-  use: "checking plan, limits or today's request counts, e.g. before a large batch or after a 429.",
+  use: "checking the destination workspace before writing, plan, limits or today's request counts, e.g. before a large batch or after a 429.",
   not: "credit spend by function (talonic_get_usage); buying credits (talonic_get_billing_upgrade_link).",
   returns:
-    "{ tier, status, email_domain, created_at, credits { balance, currency, monthly_allowance, tier_resets_at }, daily_limits { extract, platform, ingest, operations }, usage_today { extract, platform, ingest, operations } }.",
+    "{ workspace { id, name }, tier, status, email_domain, created_at, credits { balance, currency, monthly_allowance, tier_resets_at }, daily_limits { extract, platform, ingest, operations }, usage_today { extract, platform, ingest, operations } }.",
 })
 
 const LIST_WEBHOOKS = describe({
@@ -180,6 +180,17 @@ export const adminGroup: ToolGroup = {
       description: GET_ACCOUNT,
       route: "GET /v1/account",
       inputSchema: {},
+      outputSchema: {
+        workspace: workspaceSchema,
+        tier: z.string().optional(),
+        status: z.string().optional(),
+        email_domain: z.string().nullish(),
+        created_at: z.string().nullish(),
+        credits: z.record(z.string(), z.unknown()).optional(),
+        daily_limits: z.record(z.string(), z.unknown()).optional(),
+        usage_today: z.record(z.string(), z.unknown()).optional(),
+        links: z.record(z.string(), z.string()).optional(),
+      },
       annotations: READ,
     },
     {

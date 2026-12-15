@@ -59,6 +59,7 @@ export interface GroupTool {
   /** The one platform route this tool calls, e.g. `DELETE /v1/webhooks/{id}`. */
   route: `${HttpMethod} /v1/${string}`
   inputSchema: ZodRawShape
+  outputSchema?: ZodRawShape
   annotations: GroupAnnotations
   /** Arguments sent as the query string. */
   query?: ArgMap
@@ -178,6 +179,7 @@ export function registerGroup(
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema,
+        ...(tool.outputSchema ? { outputSchema: tool.outputSchema } : {}),
         annotations: { title: tool.title, ...tool.annotations },
       },
       async (args: unknown) => runGroupTool(tool, ctx, (args ?? {}) as Record<string, unknown>),

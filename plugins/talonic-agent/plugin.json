@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "talonic-agent",
+  "version": "0.4.1",
+  "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
+  "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
+  "homepage": "https://talonic.com/docs/mcp",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Talonic Agent",
+        "shortDescription": "Reconcile data, reuse checks and track work.",
+        "developerName": "Talonic GmbH",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://talonic.com",
+        "privacyPolicyURL": "https://talonic.com/privacy"
+      }
+    }
+  }
+}

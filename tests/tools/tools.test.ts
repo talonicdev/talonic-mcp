@@ -10,7 +10,13 @@ import { handleSearch } from "../../src/tools/search"
 import { outputSchema as searchOutputSchema } from "../../src/tools/search"
 import { handleFilter, outputSchema as filterOutputSchema } from "../../src/tools/filter"
 import { handleToMarkdown } from "../../src/tools/to-markdown"
-import { handleExtract } from "../../src/tools/extract"
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+import { adminGroup } from "../../src/tools/admin"
+import { withFetch } from "../../src/tools/_http"
+import { registerGroup } from "../../src/tools/_groups"
+import { handleExtract, registerExtract } from "../../src/tools/extract"
 import { handleGetBalance } from "../../src/tools/get-balance"
 import { handleRequestUpload } from "../../src/tools/request-upload"
 
@@ -326,6 +332,124 @@ describe("talonic_to_markdown handler", () => {
     expect(fetchFn.mock.calls[1]?.[0]).toContain("/v1/documents/doc-from-data/markdown")
     const parsed = parsedText(result) as { markdown: string }
     expect(parsed.markdown).toBe("# Body")
+  })
+})
+
+describe("registered extraction contracts", () => {
+  const workspace = { id: "org_1", name: "Books" }
+  const document = { id: "doc_1", filename: "example.pdf", size_bytes: null }
+  const pending = {
+    workspace,
+    document,
+    status: "processing",
+    request_id: "req_1",
+    poll_url: "/v1/documents/doc_1",
+    estimated_seconds: 2,
+    links: {
+      dashboard: "https://app.talonic.com/documents/doc_1?workspace=org_1",
+      extractions: "/v1/documents/doc_1/extractions",
+    },
+  }
+  const complete = {
+    workspace,
+    document,
+    status: "complete",
+    extraction_id: "doc_1",
+    data: { total: 17 },
+    provenance: {
+      total: { source_text: "Total 17", section: null, page: null },
+      missing: { source_text: null, section: null, page: null },
+    },
+  }
+
+  it("passes 202 and nullable 200 through MCP validation without a second upload", async () => {
+    const { talonic, fetchFn } = makeTalonic(complete)
+    fetchFn.mockResolvedValueOnce(jsonResponse(pending, 202))
+    const server = new McpServer({ name: "extract-test", version: "1" })
+    registerExtract(server, () => talonic)
+    const account = {
+      workspace: { id: "org_1", name: null },
+      tier: "free",
+      credits: { balance: 12, monthly_allowance: null },
+    }
+    registerGroup(
+      server,
+      adminGroup,
+      withFetch(
+        () => "test",
+        async () => jsonResponse(account),
+      ),
+      undefined,
+    )
+    const client = new Client({ name: "test", version: "1" })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await server.connect(a)
+    try {
+      await client.connect(b)
+      const { tools } = await client.listTools()
+      expect(
+        tools.find((t) => t.name === "talonic_get_account")?.outputSchema?.properties,
+      ).toHaveProperty("workspace")
+      const snapshot = await client.callTool({ name: "talonic_get_account", arguments: {} })
+      expect(snapshot.structuredContent).toEqual(account)
+      const accepted = await client.callTool({
+        name: "talonic_extract",
+        arguments: {
+          file_data: "YWJj",
+          filename: "example.pdf",
+          auto_schema: true,
+          include_provenance: true,
+          idempotency_key: "invoice-retry-1",
+        },
+      })
+      expect(accepted.isError).toBeFalsy()
+      expect(accepted.structuredContent).toMatchObject({
+        ...pending,
+        next_step: expect.stringContaining("talonic_get_document"),
+      })
+      expect(accepted.structuredContent).not.toHaveProperty("data")
+      expect(fetchFn).toHaveBeenCalledTimes(1)
+      // Assert the installed SDK serialized the options, independent of the mocked response.
+      const upload = lastCall(fetchFn)[1]
+      expect((upload.body as FormData).getAll("include_provenance")).toEqual(["true"])
+      expect(new Headers(upload.headers).get("idempotency-key")).toBe("invoice-retry-1")
+      const done = await client.callTool({
+        name: "talonic_extract",
+        arguments: { document_id: "doc_1", schema: { total: "number" }, include_provenance: true },
+      })
+      expect(done.isError).toBeFalsy()
+      expect(done.structuredContent).toMatchObject(complete)
+      expect((lastCall(fetchFn)[1].body as FormData).getAll("include_provenance")).toEqual(["true"])
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  })
+
+  it("preserves cached pending responses and names a failed replay", async () => {
+    const { talonic, fetchFn } = makeTalonic({
+      ...complete,
+      status: "ocr_failed",
+      cached: true,
+      request_id: "req_failed",
+    })
+    fetchFn.mockResolvedValueOnce(jsonResponse({ ...pending, cached: true }, 202))
+    const args = { document_id: "doc_1", auto_schema: true }
+    const accepted = await handleExtract(talonic, args)
+    expect(accepted.structuredContent).toMatchObject({ cached: true, status: "processing" })
+    const failed = await handleExtract(talonic, args)
+    expect(failed.isError).toBe(true)
+    expect(JSON.stringify(failed.content)).toContain("ocr_failed, request req_failed")
+  })
+
+  it.each([
+    { ...pending, poll_url: undefined },
+    { ...complete, data: undefined },
+    { ...complete, extraction_id: undefined },
+  ])("rejects incomplete state contracts", async (response) => {
+    const { talonic } = makeTalonic(response)
+    const result = await handleExtract(talonic, { document_id: "doc_1", auto_schema: true })
+    expect(result.isError).toBe(true)
   })
 })
 

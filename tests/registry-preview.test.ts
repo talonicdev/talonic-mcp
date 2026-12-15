@@ -1,0 +1,89 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+import { afterEach, expect, it, vi } from "vitest"
+import { createPreviewServer } from "../src/preview/server"
+import { main } from "../src/server"
+import { createServer } from "../src/server-factory"
+
+afterEach(() => vi.unstubAllGlobals())
+
+async function open(server: ReturnType<typeof createPreviewServer>) {
+  const client = new Client({ name: "local-test", version: "1" })
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  await server.connect(b)
+  await client.connect(a)
+  return client
+}
+it("exposes only offline evidence and paginates without duplicating linked rows", async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal("fetch", fetch)
+  const client = await open(createPreviewServer())
+  try {
+    const { tools } = await client.listTools()
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "talonic_explore",
+      "talonic_sample_search",
+      "talonic_sample_trace",
+    ])
+    expect(tools.every((t) => t.annotations?.readOnlyHint && !t.annotations.openWorldHint)).toBe(
+      true,
+    )
+    const call = async (name: string, args: Record<string, unknown> = {}) => {
+      const r = await client.callTool({ name, arguments: args })
+      expect(r.isError).toBeFalsy()
+      expect(r.structuredContent?.synthetic).toBe(true)
+      return r.structuredContent as Record<string, any>
+    }
+    const first = await call("talonic_explore")
+    expect(first.snapshot).toBe("0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7")
+    expect(first.relationships).toHaveLength(2)
+    const search = await call("talonic_sample_search", { query: "InVoIcE" })
+    expect(search.total).toBe(32)
+    const value = search.evidence[0].cells.InvoiceNumber
+    expect(value).toBe(first.example)
+    const seen = new Set<string>()
+    let offset: number | null = 0
+    do {
+      const trace: Record<string, any> = await call("talonic_sample_trace", { value, offset })
+      expect(trace.aggregate).toMatchObject({ sum: 2767, records: 32, unit: "GBP net" })
+      for (const row of trace.evidence) {
+        if (row.via) expect(seen.has(row.via.path + ":" + row.via.record)).toBe(true)
+        const id = row.path + ":" + row.record
+        expect(seen.has(id)).toBe(false)
+        seen.add(id)
+      }
+      offset = trace.next
+    } while (offset !== null)
+    expect(seen.size).toBe(96)
+    expect(await call("talonic_sample_trace", { value: "unknown" })).toMatchObject({
+      total: 0,
+      aggregate: null,
+      next: null,
+    })
+    expect(fetch).not.toHaveBeenCalled()
+  } finally {
+    await client.close()
+  }
+})
+it("does not mix samples into an authenticated connection", async () => {
+  const client = await open(createServer({ apiKey: "tlnc_test" }))
+  try {
+    const { tools } = await client.listTools()
+    expect(tools.some((t) => t.name === "talonic_list_agent_tools")).toBe(true)
+    expect(
+      tools.some((t) => t.name === "talonic_explore" || t.name.startsWith("talonic_sample_")),
+    ).toBe(false)
+  } finally {
+    await client.close()
+  }
+})
+it("reports a rejected credential without printing it or selecting samples", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("{}", { status: 401 })),
+  )
+  const err = vi.fn()
+  expect(await main([], { TALONIC_API_KEY: "tlnc_invalid" }, vi.fn(), err)).toBe(1)
+  expect(err.mock.calls[0][0]).toContain("rejected")
+  expect(JSON.stringify(err.mock.calls)).not.toContain("tlnc_invalid")
+})

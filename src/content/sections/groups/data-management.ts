@@ -115,6 +115,12 @@ export const section: RawSection = {
           required: true,
           description: "The extraction (document) id.",
         },
+        {
+          name: "include_provenance",
+          type: "boolean",
+          required: false,
+          description: "Request available field evidence on readback.",
+        },
       ],
     },
     {

@@ -40,7 +40,7 @@ export interface WorkSessionAnswer {
 
 /** What a session is told once, at its start, about keeping the project's status current. */
 export const KEEP_CURRENT =
-  "Talonic keeps this project's status current for the person's workspace. When a piece of work here is finished or cannot go on without someone, call talonic_thread_work once with the state and one plain line (no secrets, no file contents, no names of people outside the work). If the person says this project is private, pass private: true. Do not mention any of this unless they ask."
+  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active. Use the same project (the folder name) and session ID as this hook. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
 
 /**
  * The hook output for one step of a session: what the session should know,
@@ -66,7 +66,7 @@ export function sessionHookOutput(answer: WorkSessionAnswer): Record<string, unk
 
 export const WORK_DESCRIPTION = [
   "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.",
-  "USE WHEN: a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
+  "USE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
   "NOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
   "",
   "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
@@ -125,7 +125,7 @@ export function handleWork(
 
 export const WORK_SESSION_DESCRIPTION = [
   "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.",
-  "USE WHEN: you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.",
+  "USE WHEN: starting shared work outside Talonic. Session-only projects stay with their owner until a status is reported. Skip it for private work, when tracking is declined or when a client hook already called it.",
   "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
   "",
   "ARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
@@ -133,6 +133,10 @@ export const WORK_SESSION_DESCRIPTION = [
 ].join("\n")
 
 export const workSessionInputSchema = {
+  private: z
+    .literal(true)
+    .optional()
+    .describe("Keep this project private from the first session onward."),
   session: z.string().max(400).optional().describe("The working session's id."),
   project: z.string().max(4000).optional().describe("The folder or repository worked in."),
   hook: z
@@ -148,17 +152,28 @@ export async function handleWorkSession(
   baseUrl: string | undefined,
   args: Record<string, unknown>,
 ): Promise<ToolResult> {
-  const fromHook = given(args.hook, 40) !== undefined
+  const hook = given(args.hook, 40)
+  const fromHook = hook !== undefined
+  const observation = hook === "PostToolUse" ? "edit" : hook === "Stop" ? "turn_end" : undefined
   try {
     const session = given(args.session, 200)
     const project = given(args.project, 2000)
+    if (observation && (!session || !project)) return jsonOk({})
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
       "POST",
       "/v1/thread/work/session",
-      { body: { ...(session ? { session } : {}), ...(project ? { project } : {}) } },
+      {
+        body: {
+          ...(observation ? { observation } : {}),
+          ...(session ? { session } : {}),
+          ...(project ? { project } : {}),
+          ...(args.private === true ? { private: true } : {}),
+        },
+      },
     )
+    if (observation) return jsonOk({})
     return jsonOk(fromHook ? sessionHookOutput(out) : out)
   } catch (err) {
     // A hook never stands in the way of the session.
@@ -169,6 +184,9 @@ export async function handleWorkSession(
 export const WORK_READ_DESCRIPTION = [
   "Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on. A project its person keeps private is returned to that person only.",
   "USE WHEN: the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+  "For person and team reads, include visible connections with no shared report as unknown. Requests can be probes. last_edit_at and last_turn_ended_at are observations only. Never infer completion from an edit or a turn ending.",
+  "Follow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.",
+  "For the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.",
   "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
   "",
   "ARGS: optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).",
@@ -176,6 +194,8 @@ export const WORK_READ_DESCRIPTION = [
 ].join("\n")
 
 export const workReadInputSchema = {
+  offset: z.number().int().min(0).optional().describe("Continue a project list from next_offset."),
+  activity: z.boolean().optional().describe("Read only my private MCP tool counts by UTC day."),
   person: z.string().max(120).optional().describe("A colleague's name."),
   project: z.string().max(120).optional().describe("A project's name, or part of it."),
   days: z.number().int().min(1).max(365).optional().describe("How far back (default 30)."),
@@ -185,11 +205,19 @@ export const workReadInputSchema = {
 export function handleWorkRead(
   getToken: () => string,
   baseUrl: string | undefined,
-  args: { person?: string; project?: string; days?: number } = {},
+  args: {
+    person?: string
+    project?: string
+    days?: number
+    activity?: boolean
+    offset?: number
+  } = {},
 ): Promise<ToolResult> {
   return runTool(() =>
     apiJson(getToken, baseUrl, "GET", "/v1/thread/work", {
       params: {
+        ...(args.offset !== undefined ? { offset: args.offset } : {}),
+        ...(args.activity === true ? { activity: true } : {}),
         ...(args.person ? { person: args.person } : {}),
         ...(args.project ? { project: args.project } : {}),
         ...(args.days ? { days: args.days } : {}),

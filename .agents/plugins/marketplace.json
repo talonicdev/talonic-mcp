@@ -1,0 +1,17 @@
+{
+  "name": "talonic-mcp",
+  "plugins": [
+    {
+      "name": "talonic-agent",
+      "source": { "source": "local", "path": "./plugins/talonic-agent" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    },
+    {
+      "name": "talonic-activity",
+      "source": { "source": "local", "path": "./plugins/talonic-activity" },
+      "policy": { "installation": "AVAILABLE" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -4,11 +4,11 @@
     "parentSlug": "mcp-overview",
     "title": "What an agent can do with Talonic",
     "seoTitle": "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
-    "description": "Connect Claude.ai, ChatGPT, Cursor or any MCP client to Talonic. Your agent finds documents, extracts fields, answers cited questions and runs processes.",
+    "description": "Explore the Talonic registry without a key, then connect your agent to trace data across documents and tables and build reusable checks for your workspace.",
     "content": [
       {
         "type": "paragraph",
-        "text": "The Talonic MCP server lets an AI agent work with the documents and data in your Talonic workspace the way you would in the web app: find a document, pull fields out of it, ask a question across everything, run a Spec, sign off a step, or set up a process. It is for anyone who wants their agent (in Claude.ai, Claude Desktop, ChatGPT, Cursor, Cline, Continue, Cowork or their own) to do document work for them."
+        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Set a key and restart for workspace access. Hosted connections require sign-in."
       },
       {
         "type": "callout",
@@ -48,9 +48,9 @@
       {
         "type": "list",
         "items": [
-          "**40 tools** are listed in every session.",
+          "**42 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**257 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**258 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -320,7 +320,7 @@
         "ordered": true,
         "items": [
           "In ChatGPT, open **Settings → Apps**.",
-          "Find **Talonic** and choose **Connect**.",
+          "Choose **Connect** for Talonic if available. If your workspace allows custom apps, you can add https://mcp.talonic.com/mcp with OAuth.",
           "Sign in to Talonic and approve access.",
           "In a new chat, ask for Talonic by name the first time (\"Use Talonic to find my latest invoice\")."
         ]
@@ -361,6 +361,36 @@
         "type": "code",
         "language": "bash",
         "code": "claude mcp add talonic --env TALONIC_API_KEY=tlnc_your_key_here -- npx -y @talonic/mcp@latest"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "codex",
+        "text": "Codex"
+      },
+      {
+        "type": "code",
+        "language": "bash",
+        "code": "codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic"
+      },
+      {
+        "type": "paragraph",
+        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "copilot-cli",
+        "text": "GitHub Copilot CLI"
+      },
+      {
+        "type": "code",
+        "language": "bash",
+        "code": "copilot plugin install talonicdev/talonic-mcp:plugins/talonic-agent"
+      },
+      {
+        "type": "paragraph",
+        "text": "Sign in through `/mcp`. Ask the Talonic skill to track a shared project. Only work sent through Talonic tools is recorded."
       },
       {
         "type": "heading",
@@ -3016,6 +3046,12 @@
             "type": "UUID",
             "required": true,
             "description": "The extraction (document) id."
+          },
+          {
+            "name": "include_provenance",
+            "type": "boolean",
+            "required": false,
+            "description": "Request available field evidence on readback."
           }
         ]
       },
@@ -5764,7 +5800,7 @@
     "parentSlug": "mcp-install",
     "title": "Configuration",
     "seoTitle": "Talonic MCP Configuration: Environment Variables — Talonic",
-    "description": "Configure the local Talonic MCP server: TALONIC_API_KEY is required, TALONIC_BASE_URL is optional. Hosted connections need no settings beyond sign-in.",
+    "description": "Try Talonic MCP offline with a synthetic registry of linked records or set TALONIC_API_KEY for private workspace access. Hosted connections use sign-in.",
     "content": [
       {
         "type": "paragraph",
@@ -5776,7 +5812,7 @@
           {
             "name": "TALONIC_API_KEY",
             "type": "string",
-            "required": true,
+            "required": false,
             "description": "Your API key, starting with `tlnc_`. [Get one](/docs/mcp/api-key)."
           },
           {
@@ -5800,7 +5836,7 @@
       },
       {
         "type": "paragraph",
-        "text": "If the key is missing, the server stops at start-up with `TALONIC_API_KEY environment variable is required.` See [Troubleshooting](/docs/mcp/troubleshooting)."
+        "text": "Omit the variable for the offline sample. A blank value is invalid. See [Troubleshooting](/docs/mcp/troubleshooting)."
       }
     ],
     "related": [
@@ -6226,7 +6262,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you. A connector session needs the thread:read and thread:write scopes, capped by your own permissions; a connector added before they were requested lists only talonic_thread_reconnect, which tells the person to reconnect once; clients that support step-up authorization are asked to re-consent automatically."
+        "text": "Read and write in your Talonic thread, decide approvals, drafts and sheets waiting in it, confirm an agent turn, and see and share the data Talonic holds about you. A connector session needs the thread:read and thread:write scopes, capped by your own permissions; a connector added before they were requested lists only talonic_thread_reconnect, which tells the person to reconnect once; clients that support step-up authorization are asked to re-consent automatically. Open the connection settings in your assistant and reconnect Talonic. If you use the terminal plugin, run /mcp, select Talonic and choose Authenticate."
       },
       {
         "type": "list",
@@ -6254,6 +6290,7 @@
           "[`talonic_thread_work`](/docs/mcp/tools/thread-work): Say where one of the person's projects stands: a state and one plain line.",
           "[`talonic_thread_work_session`](/docs/mcp/tools/thread-work-session): Note that a project is being worked on and get what the person's workspace holds work on it to.",
           "[`talonic_thread_work_read`](/docs/mcp/tools/thread-work-read): Read where work stands in the person's workspace: one line per person and project, most recently worked on first, with its state (active, blocked, done), a short summary and when it was last worked on.",
+          "[`talonic_thread_connections`](/docs/mcp/tools/thread-connections): Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used.",
           "[`talonic_agent_get_turn`](/docs/mcp/tools/agent-get-turn): Read one of the person's agent turns: status (awaiting_confirmation while a step waits for their decision), events and result.",
           "[`talonic_agent_confirm_turn`](/docs/mcp/tools/agent-confirm-turn): Run (confirmed true) or decline (false) the step one of the person's turns is waiting for.",
           "[`talonic_agent_home_page`](/docs/mcp/tools/agent-home-page): Read the person's own home page in the workspace: its HTML, when it was built, and how many builds back it can be stepped.",
@@ -6356,6 +6393,8 @@
           "[`talonic_get_usage`](/docs/mcp/tools/get-usage): Read the workspace's per-function credit consumption over a trailing window: where the credits actually went.",
           "[`talonic_list_accounts`](/docs/mcp/tools/list-accounts): List the workspace's accounts: the companies (portfolio companies, clients, entities) whose documents it keeps apart.",
           "[`talonic_create_account`](/docs/mcp/tools/create-account): Create an account: a company whose documents the workspace keeps apart, so answers about it never mix in another company's files.",
+          "[`talonic_claim_workspace`](/docs/mcp/tools/claim-workspace): Keep a trial workspace: mail a six-digit code to the person who should own it.",
+          "[`talonic_claim_workspace_verify`](/docs/mcp/tools/claim-workspace-verify): Finish keeping a trial workspace: check the code the person received.",
           "[`talonic_workspace_billing`](/docs/mcp/tools/workspace-billing): Plan, credit balance, auto-reload settings, whether the workspace may buy credits directly, and the credit packs.",
           "[`talonic_workspace_buy_credits_link`](/docs/mcp/tools/workspace-buy-credits-link): A URL a person opens to buy prepaid credits.",
           "[`talonic_workspace_billing_portal_link`](/docs/mcp/tools/workspace-billing-portal-link): A one-time URL a person opens to manage payment methods and download invoices.",
@@ -7432,7 +7471,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. Returns the requested fields with per-field confidence scores and, with include_provenance, the page and source text each value came from."
+        "text": "Extract structured, schema-validated JSON from a document: PDF, scan, image, DOCX, email, or photo. The response identifies the destination workspace. Completed results can include per-field confidence and, with include_provenance, available source evidence."
       },
       {
         "type": "heading",
@@ -7446,9 +7485,9 @@
           "**Use it when:** the user asks to extract data from a document, turn a PDF into JSON, pull fields from a file, or parse a scan / form / statement / receipt / report, for common (invoice, contract) or unusual document types.",
           "**Not for:** full plain text (use talonic_to_markdown) · finding documents (use talonic_search / talonic_filter).",
           "**By file name:** if the user names a file, call talonic_search first to get its document_id, then call this.",
-          "**Arguments:** define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture) and return a suggested schema you can refine. Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).",
+          "**Arguments:** define the fields you want with inline `schema` (JSON Schema, e.g. {type:'object',properties:{vendor_name:{type:'string'}}}) OR a saved `schema_id`, not both. Don't know the fields yet? Set `auto_schema:true` to let Talonic discover them (open capture). Provide EXACTLY ONE document source: `document_id` (cheapest, a workspace doc), `file_url` (public URL), or `file_data`+`filename` (small local files only).",
           "**Cost:** each call uses credits; talonic_get_balance shows the remaining balance.",
-          "**Returns:** data (the JSON), confidence.overall and confidence.fields (treat <0.7 as needs review), provenance per field when include_provenance is set, document metadata, extraction_id."
+          "**Returns:** workspace and document. When complete, read extraction_id, data, confidence and requested evidence where available. When processing, do not upload again. Poll talonic_get_document with document.id until completed, then use talonic_get_extraction if available. Stop on failure and report request_id."
         ]
       },
       {
@@ -7530,7 +7569,7 @@
             "name": "auto_schema",
             "type": "boolean",
             "required": false,
-            "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields and returns them plus a suggested schema you can refine and reuse. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
+            "description": "Open capture: when true, extract WITHOUT providing a schema — Talonic discovers the document's fields. Use this when you don't yet know the fields. Mutually exclusive with `schema` and `schema_id`."
           },
           {
             "name": "instructions",
@@ -7545,10 +7584,16 @@
             "description": "Also return the document's full text as markdown, alongside the fields."
           },
           {
+            "name": "idempotency_key",
+            "type": "string",
+            "required": false,
+            "description": "Caller key for retries of this exact request. Use a new key for a new extraction."
+          },
+          {
             "name": "include_provenance",
             "type": "boolean",
             "required": false,
-            "description": "Include per-field provenance (source_text, section, page) showing where each value was found in the document."
+            "description": "Request available source_text, section and page per field. Missing evidence can be null."
           }
         ]
       },
@@ -8379,6 +8424,221 @@
       "company",
       "portfolio company",
       "upload"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-claim-workspace",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_claim_workspace",
+    "seoTitle": "talonic_claim_workspace — Keep an Agent's Trial Workspace",
+    "description": "MCP tool that mails a six-digit code to the person who should own a trial workspace an agent started, the first step to keeping it as their own account.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Keep a trial workspace: mail a six-digit code to the person who should own it."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** you started a trial workspace yourself (POST /v1/auth/trial) and the person wants to keep it. Ask them for their email, call this, then ask them for the code from the mail.",
+          "**Not for:** workspaces that already belong to an account (403) · creating API keys (talonic_create_api_key).",
+          "**Arguments:** email.",
+          "**Returns:** { status: 'code_sent', email, expires_in_seconds }. The code is valid for 10 minutes. Next: talonic_claim_workspace_verify."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data.",
+          "**Can reach outside the workspace**, for example a public file URL you pass."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "email",
+            "type": "string",
+            "required": true,
+            "description": "The email of the person who should own the workspace."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"email\": \"<email>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_claim_workspace_verify",
+        "slug": "mcp-talonic-claim-workspace-verify"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Where does a trial workspace come from?",
+        "answer": "An agent can start one for itself with POST /v1/auth/trial: a free workspace with no sign-up, ready to use at once. This tool is how the person keeps it."
+      }
+    ],
+    "mentions": [
+      "trial",
+      "sign up",
+      "account",
+      "email code"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-claim-workspace-verify",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_claim_workspace_verify",
+    "seoTitle": "talonic_claim_workspace_verify — Confirm the Emailed Code",
+    "description": "MCP tool that checks the six-digit code the person received, after which the trial workspace, its documents, keys and credits belong to their account.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Finish keeping a trial workspace: check the code the person received."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** after talonic_claim_workspace, the person gives you the six-digit code from their mail.",
+          "**Not for:** anything before a code was sent (call talonic_claim_workspace first).",
+          "**Arguments:** code (six digits).",
+          "**Returns:** { status: 'claimed', email, sign_in_url, existing_account }. The workspace, its documents, keys and credits now belong to that email's account; your key keeps working. Five wrong codes end the attempt: send a new code."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "code",
+            "type": "string",
+            "required": true,
+            "description": "The six-digit code from the mail."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{\n  \"code\": \"<code>\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_claim_workspace",
+        "slug": "mcp-talonic-claim-workspace"
+      }
+    ],
+    "faq": [
+      {
+        "question": "What if the email already has an account?",
+        "answer": "The workspace is added to that account. Otherwise a new account is created for the email."
+      }
+    ],
+    "mentions": [
+      "trial",
+      "sign up",
+      "account",
+      "email code"
     ]
   },
   {
@@ -12695,7 +12955,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish and tell the user what is open."
+        "text": "What a draft still needs before it can go live (`stillNeeded`, per step), every problem the check finds, and what publishing would change against the live version. Call before talonic_process_publish. Report open settings and reviewerCoverage warnings. If verified is false, tell the user independent reviewers could not be checked."
       },
       {
         "type": "heading",
@@ -35172,7 +35432,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
+          "**Use it when:** shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
           "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
           "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
           "**Returns:** { noted, id, project, state, visibility } or { noted: false, reason }."
@@ -35303,7 +35563,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** you start working for the person outside Talonic. In Claude Code the talonic-agent plugin does this by itself each time the person writes.",
+          "**Use it when:** starting shared work outside Talonic. Session-only projects stay with their owner until a status is reported. Skip it for private work, when tracking is declined or when a client hook already called it.",
           "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
           "**Arguments:** optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
           "**Returns:** { context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }."
@@ -35340,6 +35600,12 @@
       {
         "type": "param-table",
         "params": [
+          {
+            "name": "private",
+            "type": "true",
+            "required": false,
+            "description": "Keep this project private from the first session onward."
+          },
           {
             "name": "session",
             "type": "string",
@@ -35413,6 +35679,9 @@
         "type": "list",
         "items": [
           "**Use it when:** the person asks what a colleague is working on, how far a project is, who is blocked, or what they themselves worked on lately.",
+          "For person and team reads, include visible connections with no shared report as unknown. Requests can be probes. last_edit_at and last_turn_ended_at are observations only. Never infer completion from an edit or a turn ending.",
+          "Follow next_offset with the same filters and offset to read remaining projects. last_reported_at is the report time. A later session can change last_worked_on without a new report.",
+          "For the caller’s own tool history use activity: true without person or project. This returns private daily counts, not project outcomes. Only successful tool calls are counted, without arguments or results, while work tracking is enabled.",
           "To keep a project of their own private, or to set a standard for the workspace's work, the person tells their agent in their own words in Talonic.",
           "**Arguments:** optional `person` (a colleague's name), `project` (a project's name or part of it), `days` (1-365, default 30).",
           "**Returns:** { days, work[] { person, project, state, summary, last_worked_on, standards_not_held, visibility } }, or { not_read, note } when the workspace has turned this off."
@@ -35450,6 +35719,18 @@
       {
         "type": "param-table",
         "params": [
+          {
+            "name": "offset",
+            "type": "integer",
+            "required": false,
+            "description": "Continue a project list from next_offset. Range: 0 to 9007199254740991."
+          },
+          {
+            "name": "activity",
+            "type": "boolean",
+            "required": false,
+            "description": "Read only my private MCP tool counts by UTC day."
+          },
           {
             "name": "person",
             "type": "string",
@@ -35497,6 +35778,105 @@
       {
         "label": "talonic_thread_work",
         "slug": "mcp-talonic-thread-work"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-thread-connections",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_thread_connections",
+    "seoTitle": "talonic_thread_connections — See Connected Assistants",
+    "description": "MCP tool that lists which assistants people in the workspace connected to Talonic, such as Claude Code, ChatGPT or Cursor, and when each was last used.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Which assistants (Claude Code, ChatGPT, Claude Desktop, Cursor, …) people in this workspace have connected to Talonic, and when each was last used."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** the user asks whether someone is connected, which assistants people use, or when someone last used one.",
+          "This is authenticated request history. Active means recent activity, failed means the last recorded request returned an HTTP error. Empty history cannot rule out setup or failed sign-in. Do not claim live connectivity.",
+          "**Not for:** connected data sources (talonic_sources_connections); what someone is working on (talonic_thread_work_read).",
+          "**Arguments:** optional `person` (a member's user id) to list only theirs.",
+          "**Returns:** { connections[] { person { id, name }, client, client_label, via, first_seen_at, last_seen_at, request_count, state (active | idle | failed | revoked), mine }, sees (all | own), total }. sees own: the workspace lets this person see only their own; say so instead of guessing about others."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "person",
+            "type": "string",
+            "required": false,
+            "description": "A member's user id: only their connections."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_thread_work_read",
+        "slug": "mcp-talonic-thread-work-read"
       }
     ],
     "faq": [],
@@ -43181,11 +43561,11 @@
         "type": "heading",
         "level": 3,
         "id": "api-key-required",
-        "text": "\"TALONIC_API_KEY environment variable is required\""
+        "text": "\"Only synthetic sample tools appear\""
       },
       {
         "type": "paragraph",
-        "text": "The local server could not read the key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough)."
+        "text": "The local server started without a workspace key. Put it in the `env` block of your client config under exactly `TALONIC_API_KEY`, check the JSON is valid, and fully quit and reopen the client (a new conversation is not enough)."
       },
       {
         "type": "heading",

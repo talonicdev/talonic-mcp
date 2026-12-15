@@ -1,5 +1,6 @@
 import { Talonic } from "@talonic/node"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { countToolActivity } from "./tool-activity.js"
 import { withFetch } from "./tools/_http.js"
 import { registerSchemasResource } from "./resources/schemas-resource.js"
 import { registerWebhooksResource } from "./resources/webhooks-resource.js"
@@ -15,6 +16,7 @@ import { registerSaveSchema } from "./tools/save-schema.js"
 import { registerSearch } from "./tools/search.js"
 import { registerRequestUpload } from "./tools/request-upload.js"
 import { registerAccounts } from "./tools/accounts.js"
+import { registerClaimWorkspace } from "./tools/claim-workspace.js"
 import { registerGrowthTools } from "./tools/growth.js"
 import { registerContractsTools } from "./tools/contracts.js"
 import { registerApTools } from "./tools/ap.js"
@@ -33,6 +35,7 @@ import {
   registerWorkspaceTools,
 } from "./tools/governance.js"
 import { registerThreadReconnectTool, registerThreadTools } from "./tools/thread.js"
+import { registerAssistantConnectionsTools } from "./tools/assistant-connections.js"
 import { registerAgentTurnTools } from "./tools/agent-turns.js"
 import { registerMyDataTools } from "./tools/my-data.js"
 import { registerSubmissionsTools } from "./tools/submissions.js"
@@ -69,12 +72,25 @@ import { SERVER_NAME, VERSION } from "./version.js"
 export function makeTaggedFetch(
   getClientName: () => string | undefined,
   baseFetch: typeof fetch = fetch,
+  versions?: () => { plugin?: string; assistant?: string },
 ): typeof fetch {
   return ((input: any, init?: any) => {
     try {
       const headers = new Headers(init?.headers)
-      const cn = getClientName()
+      const name = Array.from(getClientName() ?? "")
+        .slice(0, 120)
+        .join("")
+      // Fetch headers are byte strings. Escape Unicode and the marker itself.
+      const cn = /[^\x20-\x7e]|^utf8:/.test(name) ? `utf8:${encodeURIComponent(name)}` : name
       headers.set("user-agent", `talonic-mcp/${VERSION}${cn ? ` ${cn}` : ""}`)
+      const reported = versions?.()
+      for (const [kind, value] of [
+        ["plugin", reported?.plugin],
+        ["assistant", reported?.assistant],
+      ]) {
+        if (value && /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(value))
+          headers.set(`x-talonic-${kind}-version`, value)
+      }
       return baseFetch(input, { ...init, headers })
     } catch {
       return baseFetch(input, init)
@@ -246,6 +262,10 @@ export interface CreateServerOptions {
    * every call as that person.
    */
   includeThreadTools?: boolean
+  /** Enable private daily tool counts in the first-party connectors. */
+  recordToolActivity?: boolean
+  /** Optional Talonic Agent release reported by the plugin. Never used for access. */
+  pluginVersion?: string
   /**
    * List `talonic_thread_reconnect` instead of the thread tools: the hosted
    * entrypoint sets it for an OAuth grant made before the thread scopes were
@@ -376,6 +396,30 @@ export interface CreateServerOptions {
 }
 
 /**
+ * How every connected assistant keeps the person's work status current: the
+ * same rule the Claude Code plugin's hook gives a session, here for every
+ * client with the thread tools (ChatGPT, Claude Desktop, Cursor, Claude Code
+ * without the plugin). Generic on purpose: it names no tool, repository or
+ * kind of work beyond "a project", so document work in a chat counts as much
+ * as code. Only listed when the thread tools are, since it names them.
+ *
+ * @internal
+ */
+export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
+  "For work the person has asked you to do in this workspace, keep one short status",
+  "per project. If they decline tracking, call neither status tool. For private work or unclear sharing,",
+  "skip talonic_thread_work_session and send private: true on every status report.",
+  "For work shared with the workspace, call talonic_thread_work_session at the start",
+  "with a short project label, unless a client hook already did. Relay any notice.",
+  "When shared work begins, call talonic_thread_work once with state active and the",
+  "same project. Skip that initial report for private work or unclear sharing.",
+  "When blocked, done or at a meaningful milestone, call talonic_thread_work once",
+  "with the same project, state (blocked, done or active) and one factual line of text.",
+  "Use the same session ID when available. Keep secrets, document contents and personal",
+  "details out of both the label and text. Only say it was saved after noted: true.",
+]
+
+/**
  * Server-level instructions sent in the MCP initialize result. Kept factual
  * and scoped to the user's request: OpenAI's plugin review holds instructions
  * that override the host's judgment about tool availability, advertise
@@ -389,8 +433,10 @@ export function buildServerInstructions(opts: {
   includeDecisionTaskTools?: boolean
   includeAppsToolset?: boolean
   includeMiningDriverTools?: boolean
+  includeThreadTools?: boolean
 }): string {
   return [
+    "Talonic connects documents, structured records, sources and apps in a permission-aware data registry.",
     "Talonic turns unstructured documents (PDFs, scans, images, DOCX, emails) into",
     "schema-validated JSON with per-field confidence scores and source provenance, and",
     "answers questions about the documents in the user's Talonic workspace.",
@@ -419,6 +465,9 @@ export function buildServerInstructions(opts: {
       ? [
           "Read-only registry tools without their own tool (e.g. query_data for SQL) are",
           "reachable via talonic_list_agent_tools + talonic_invoke_agent_tool.",
+          "For cross-source reconciliation and repeatable lookups, inspect workspace_overview first.",
+          "When its schema supports table_id, use match for exact values, follow next_offset and cite row IDs.",
+          "Use list_data_flows for available connection status. Document search alone cannot establish workspace absence.",
         ]
       : []),
     ...(opts.includeAgentTaskTools !== false
@@ -453,6 +502,7 @@ export function buildServerInstructions(opts: {
           "decision-task tools; in between, call its tools with talonic_mining_call_round_tool.",
         ]
       : []),
+    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Tools that change workspace data (saving schemas, app updates, decisions) should only",
     "be called when the user asked for that change. Every error ends with a 'Next step'",
     "line: follow it.",
@@ -489,7 +539,15 @@ export function createServer(options: CreateServerOptions): McpServer {
   const baseUrl = options.baseUrl
 
   let clientName: string | undefined
-  const taggedFetch = makeTaggedFetch(() => clientName)
+  let assistantVersion: string | undefined
+  const taggedFetch = makeTaggedFetch(
+    () => clientName,
+    fetch,
+    () => ({
+      plugin: options.pluginVersion,
+      assistant: assistantVersion,
+    }),
+  )
 
   // Build the token getter. Drives raw-fetch resources (webhook reference)
   // and is the source of truth for SDK rebuild when using tokenProvider.
@@ -555,6 +613,7 @@ export function createServer(options: CreateServerOptions): McpServer {
         includeDecisionTaskTools: options.includeDecisionTaskTools !== false,
         includeAppsToolset: options.includeAppsToolset === true,
         includeMiningDriverTools: options.includeMiningDriverTools === true,
+        includeThreadTools: options.includeThreadTools === true,
       }),
     },
   )
@@ -568,9 +627,14 @@ export function createServer(options: CreateServerOptions): McpServer {
     prevOnInitialized?.()
     try {
       clientName = server.server.getClientVersion()?.name
+      assistantVersion = server.server.getClientVersion()?.version
     } catch {
       /* never let telemetry capture affect the handshake */
     }
+  }
+
+  if (options.includeThreadTools && options.recordToolActivity) {
+    countToolActivity(server, rawToken, baseUrl)
   }
 
   // Tool registrations.
@@ -589,6 +653,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   registerGetUsage(server, getTalonic)
   registerRequestUpload(server, rawToken, baseUrl)
   registerAccounts(server, rawToken, baseUrl)
+  registerClaimWorkspace(server, rawToken, baseUrl)
   registerFieldTools(server, rawToken, baseUrl)
   registerAgentRegistryTools(server, rawToken, baseUrl, {
     includeGenericExecutor: options.includeGenericExecutor !== false,
@@ -684,6 +749,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeThreadTools) {
     registerThreadTools(server, rawToken, baseUrl, { localFiles })
+    registerAssistantConnectionsTools(server, rawToken, baseUrl)
   }
   if (options.includeAgentTurnTools) {
     registerAgentTurnTools(server, rawToken, baseUrl)

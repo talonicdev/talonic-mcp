@@ -12,6 +12,7 @@
 import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
+import { createPreviewServer } from "./preview/server.js"
 import { createServer } from "./server-factory.js"
 import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
@@ -55,9 +56,8 @@ USAGE
   talonic-mcp --version                Show version
 
 ENVIRONMENT
-  TALONIC_API_KEY    (required)        Your Talonic API key. Get one at
-                                       https://app.talonic.com (free tier:
-                                       50 extractions / day, no credit card).
+  TALONIC_API_KEY    (optional)        Omit for an offline synthetic registry.
+                                       Set for workspace tools, then restart.
 
   TALONIC_BASE_URL   (optional)        Override the API base URL.
 
@@ -103,12 +103,15 @@ export async function main(
   }
 
   const apiKey = env["TALONIC_API_KEY"]
-  if (!apiKey) {
-    err("Error: TALONIC_API_KEY environment variable is required.")
-    err("Get a key at https://app.talonic.com and set it before launching the server.")
+  if (apiKey === undefined) {
+    await createPreviewServer().connect(new StdioServerTransport())
+    return 0
+  }
+  if (!apiKey.trim() || /\s/.test(apiKey)) {
+    err("Invalid TALONIC_API_KEY. Set a workspace key or remove the variable for offline samples.")
     return 1
   }
-
+  const authProbe: { status?: number } = {}
   const baseUrl = env["TALONIC_BASE_URL"]
   // Talonic-internal growth tools appear only when this key's creator is an
   // active superadmin (probe never throws; customers just skip registration).
@@ -177,11 +180,15 @@ export async function main(
     probeTeamAdminAccess(apiKey, baseUrl),
     probeRecordsAdminAccess(apiKey, baseUrl),
     probeWorkspaceAccess(apiKey, baseUrl),
-    probeThreadAccess(apiKey, baseUrl),
+    probeThreadAccess(apiKey, baseUrl, authProbe),
     probeAgentTurnsAccess(apiKey, baseUrl),
     probeMyDataAccess(apiKey, baseUrl),
     probeAppWorkflowGroups(apiKey, baseUrl),
   ])
+  if (authProbe.status === 401) {
+    err("Talonic rejected TALONIC_API_KEY. Check the credential and API origin.")
+    return 1
+  }
   // Unreachable platform at boot ("unknown") lists nothing; the boot probe has no cache to fall back on.
   const includeAppsToolset = appsToolsetAnswer === true
   const includeMiningDriverTools = miningAnswer === true
@@ -221,6 +228,7 @@ export async function main(
     includeRecordsAdminTools,
     includeWorkspaceTools,
     includeThreadTools,
+    recordToolActivity: true,
     includeAgentTurnTools,
     includeMyDataTools,
     appWorkflowGroups,

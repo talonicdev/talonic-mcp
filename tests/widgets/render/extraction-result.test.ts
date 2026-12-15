@@ -3,6 +3,20 @@ import { getExtractionResultWidgetHtml } from "../../../src/widgets/extraction-r
 import { loadFixture, renderWidget } from "./harness"
 
 describe("extraction-result widget", () => {
+  it("shows a pending document in its workspace without an empty result or export action", () => {
+    const dashboard = "https://app.talonic.com/documents/d?workspace=w"
+    const r = renderWidget(getExtractionResultWidgetHtml(), {
+      status: "processing",
+      workspace: { id: "w", name: "Books" },
+      document: { filename: "bill.pdf" },
+      links: { dashboard },
+    })
+    expect(r.text).toContain("Processing · Books")
+    expect(r.text).not.toContain("No fields extracted")
+    expect(r.document.querySelector("a")?.href).toBe(dashboard)
+    expect(r.document.getElementById("download-json")).toBeNull()
+  })
+
   it("renders document meta, extracted fields and confidence bars", () => {
     const r = renderWidget(getExtractionResultWidgetHtml(), loadFixture("extraction-result"))
     expect(r.text).toContain("invoice-0421.pdf")

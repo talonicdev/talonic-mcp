@@ -6,6 +6,15 @@ import { handleListAgentTasks } from "../src/tools/agent-tasks.js"
 import { createServer } from "../src/server-factory.js"
 
 describe("makeTaggedFetch", () => {
+  it.each(["助手", "المساعد", "utf8:literal"])("preserves %s across HTTP headers", async (name) => {
+    const base = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response("{}"))
+    await makeTaggedFetch(() => name, base as unknown as typeof fetch)("https://example.test")
+    const headers = new Headers(base.mock.calls[0][1]?.headers)
+    expect(headers.get("user-agent")).toBe(
+      `talonic-mcp/${VERSION} utf8:${encodeURIComponent(name)}`,
+    )
+  })
+
   it("appends the known client name to the UA", async () => {
     const base = vi.fn(async () => new Response("{}"))
     const tagged = makeTaggedFetch(() => "Cursor", base as unknown as typeof fetch)

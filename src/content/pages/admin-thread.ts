@@ -467,6 +467,14 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     related: [{ label: "talonic_thread_work", slug: "talonic-thread-work" }],
   },
 
+  talonic_thread_connections: {
+    task: "thread",
+    seoTitle: "talonic_thread_connections — See Connected Assistants",
+    description:
+      "MCP tool that lists which assistants people in the workspace connected to Talonic, such as Claude Code, ChatGPT or Cursor, and when each was last used.",
+    related: [{ label: "talonic_thread_work_read", slug: "talonic-thread-work-read" }],
+  },
+
   talonic_thread_list_drafts: {
     task: "thread",
     seoTitle: "talonic_thread_list_drafts — List Drafts Awaiting Approval",
