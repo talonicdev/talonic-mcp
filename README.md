@@ -10,18 +10,34 @@ Start the local stdio server with this MCP configuration. Omit TALONIC_API_KEY f
 {"mcpServers":{"talonic":{"command":"npx","args":["-y","@talonic/mcp"]}}}
 ```
 
-Ask your agent to explore the sample registry, find an invoice and trace its jobs to the related properties. The three offline tools use 96 reviewed synthetic records. No sign-in, uploads, network requests after installation or credits are needed.
+Ask your agent to explore the sample registry, find an invoice and trace its jobs to the related properties. The offline tools use 96 reviewed synthetic records. No sign-in, uploads, network requests after installation or credits are needed.
 
 1. Call `talonic_explore` for the tables, key relationships and a worked result.
 2. Call `talonic_sample_search` with `{"query":"invoice"}` to discover values without knowing their IDs.
 3. Pass an exact value to `talonic_sample_trace`. Follow `next` as `offset` for evidence. The aggregate covers the full trace. Report it once.
 
-For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. Sample tools disappear. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
+## Five tasks to try locally or in a connected workspace
+
+| Tool | Offline example | What to check |
+| --- | --- | --- |
+| `talonic_discover_data` | `{}` | Visible tables, columns and permissions. Missing source inventory is unknown. |
+| `talonic_reconcile_records` | The pair below | Expect 32 matched job and issue keys. Read every page using `next` as `offset` and the same `digest`. Count the summary once. |
+| `talonic_build_app_draft` | Add `"name":"job-check"` to the pair | Returns a draft and a recipe for an external decision worker. No installation, publishing or activation. Rebind sample paths before use. |
+| `talonic_monitor_mcp` | `{"state":"failed"}` | Offline history is illustrative. Connected history is permission-scoped and can be limited to your own activity. |
+| `talonic_search_across_sources` | `{"query":"AHG-04401","table_ids":["Maintenance/jobs"]}` | Check row evidence and document matches separately. The offline note is derived from the table. |
+
+```json
+{"left":{"table_id":"Maintenance/jobs","key":"IssueId"},"right":{"table_id":"Maintenance/issues","key":"IssueId"}}
+```
+
+Connected comparisons and search read up to 2,000 rows per selected table into the MCP process. Larger tables are refused. A check compares separate reads, so confirm source freshness before acting. Choose exact, unique keys. Set an optional `amount` field name on both sides only when units and grain agree.
+
+For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. The three sample-only tools disappear. The five task tools use workspace permissions and availability. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
 
 [![talonic-mcp MCP server](https://glama.ai/mcp/servers/talonicdev/talonic-mcp/badges/score.svg)](https://glama.ai/mcp/servers/talonicdev/talonic-mcp)
 [![smithery badge](https://smithery.ai/badge/talonic/talonic)](https://smithery.ai/servers/talonic/talonic)
 
-> **Status:** stable, listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.talonicdev/talonic-mcp`. The authenticated server offers thirty-six public tools and two resources, including seven decision-task tools for External-mode Talonic Apps (not yet production-verified, running at the platform's `decide` tier — a `tlnc_` key with a per-app `decide` grant, or an OAuth session with the `apps:decide` scope and a `senior_member` role or above); the rest are verified end-to-end against production (including the Claude.ai hosted connector), each tool rendering its own ChatGPT Apps SDK widget card. Runs as a local stdio process for desktop/IDE clients or as the hosted Streamable HTTP server at `mcp.talonic.com` for Claude.ai connectors.
+> **Status:** stable, listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.talonicdev/talonic-mcp`. Authenticated tools depend on workspace permissions and enabled apps. Runs as a local stdio process for desktop/IDE clients or as the hosted Streamable HTTP server at `mcp.talonic.com` for Claude.ai connectors.
 
 ---
 
@@ -349,7 +365,7 @@ Set via the `env` block in your MCP client config:
 
 ## Troubleshooting
 
-**Only the three preview tools appear**
+**Only the preview tools appear**
 
 Set the workspace key in the local client environment and restart the process. A blank value is invalid. Remove the variable entirely to return to the offline sample.
 

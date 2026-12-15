@@ -511,6 +511,54 @@
         "open_world_justification": "Only checks the code against the user's own Talonic workspace; reaches no outside system.",
         "destructive_justification": "Does not delete data or revoke access; the workspace and the connected key keep working under the person's account."
       }
+    },
+    "talonic_discover_data": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lists visible tables and credential scopes. Identifies unavailable connection inventory.",
+        "open_world_justification": "Only reads private Talonic workspace data and does not publish or modify public internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
+    },
+    "talonic_search_across_sources": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Finds table cells and document candidates with separate evidence for each source.",
+        "open_world_justification": "Only reads private Talonic workspace data and does not publish or modify public internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
+    },
+    "talonic_reconcile_records": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Compares exact keys and returns counts and row IDs, with a continuation for further evidence.",
+        "open_world_justification": "Only reads private Talonic workspace data and does not publish or modify public internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
+    },
+    "talonic_build_app_draft": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Validates the proposed external app and returns worker instructions without saving or publishing it.",
+        "open_world_justification": "Only reads private Talonic workspace data and does not publish or modify public internet state.",
+        "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
+      }
     }
   },
   "test_cases": [
@@ -696,6 +744,38 @@
       "file_attachment_urls": null,
       "tools_triggered": "talonic_claim_workspace, talonic_claim_workspace_verify",
       "expected_output": "Sends a six-digit code to the email, then confirms the code and reports that the workspace now belongs to that account.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Lists visible tables and credential scopes. Identifies unavailable connection inventory.",
+      "user_prompt": "Which source tables and app permissions can I access?",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_discover_data",
+      "expected_output": "Lists visible tables and credential scopes. Identifies unavailable connection inventory.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Finds table cells and document candidates with separate evidence for each source.",
+      "user_prompt": "Look for order WO-50480 in the work orders table and our documents.",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_discover_data, talonic_search_across_sources",
+      "expected_output": "Finds table cells and document candidates with separate evidence for each source.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Compares exact keys and returns counts and row IDs, with a continuation for further evidence.",
+      "user_prompt": "Compare work orders and issues by IssueId and flag missing or duplicate matches.",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_discover_data, talonic_reconcile_records",
+      "expected_output": "Compares exact keys and returns counts and row IDs, with a continuation for further evidence.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Validates the proposed external app and returns worker instructions without saving or publishing it.",
+      "user_prompt": "Prepare a reusable reconciliation draft for work orders and issues by IssueId.",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_discover_data, talonic_build_app_draft",
+      "expected_output": "Validates the proposed external app and returns worker instructions without saving or publishing it.",
       "expected_output_url": null
     }
   ],

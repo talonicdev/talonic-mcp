@@ -1,3 +1,4 @@
+import { registerRegistryJobs, type Table } from "../tools/registry-jobs.js"
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -169,5 +170,43 @@ export function createPreviewServer() {
     },
     async ({ value, offset }) => result(trace(value, offset)),
   )
+  const tables: Table[] = sample.tables.map((t) => ({
+    id: t.path,
+    name: t.path,
+    columns: t.columns,
+    status: "ready",
+    row_count: t.rows.length,
+    source_type: "sample",
+  }))
+  // Illustrative history and a derived note are separate from the immutable table snapshot.
+  const history = [
+    { client: "example-editor", state: "active", request_count: 4, mine: true },
+    { client: "example-agent", state: "failed", request_count: 1, mine: true },
+  ]
+  const note = {
+    id: "derived-note",
+    text: "Sample reference " + sample.example + " appears in " + sample.tables[0]!.path + ".",
+    derived: true,
+  }
+  registerRegistryJobs(server, {
+    sample: snapshot,
+    inventory: async () => ({ tables, access: { scopes: ["sample only"] }, sources: null }),
+    table: async (id) => {
+      const t = tables.find((t) => t.id === id)
+      if (!t) throw Error("Unknown sample table. Use talonic_discover_data.")
+      return t
+    },
+    read: async (t) =>
+      rows[tables.indexOf(t)]!.map((r) => ({ id: String(r.record), cells: r.cells })),
+    documents: async (q) => ({
+      documents: note.text.toLowerCase().includes(q.toLowerCase()) ? [note] : [],
+      coverage: "One derived note only. No independent document evidence.",
+    }),
+    history: async (person) => ({
+      sees: "own",
+      connections: person ? [] : history,
+      total: person ? 0 : history.length,
+    }),
+  })
   return server
 }
