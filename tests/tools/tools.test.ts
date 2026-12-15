@@ -394,7 +394,13 @@ describe("registered extraction contracts", () => {
       expect(snapshot.structuredContent).toEqual(account)
       const accepted = await client.callTool({
         name: "talonic_extract",
-        arguments: { file_data: "YWJj", filename: "example.pdf", auto_schema: true },
+        arguments: {
+          file_data: "YWJj",
+          filename: "example.pdf",
+          auto_schema: true,
+          include_provenance: true,
+          idempotency_key: "invoice-retry-1",
+        },
       })
       expect(accepted.isError).toBeFalsy()
       expect(accepted.structuredContent).toMatchObject({
@@ -403,12 +409,17 @@ describe("registered extraction contracts", () => {
       })
       expect(accepted.structuredContent).not.toHaveProperty("data")
       expect(fetchFn).toHaveBeenCalledTimes(1)
+      // Assert the installed SDK serialized the options, independent of the mocked response.
+      const upload = lastCall(fetchFn)[1]
+      expect((upload.body as FormData).getAll("include_provenance")).toEqual(["true"])
+      expect(new Headers(upload.headers).get("idempotency-key")).toBe("invoice-retry-1")
       const done = await client.callTool({
         name: "talonic_extract",
         arguments: { document_id: "doc_1", schema: { total: "number" }, include_provenance: true },
       })
       expect(done.isError).toBeFalsy()
       expect(done.structuredContent).toMatchObject(complete)
+      expect((lastCall(fetchFn)[1].body as FormData).getAll("include_provenance")).toEqual(["true"])
     } finally {
       await client.close()
       await server.close()
