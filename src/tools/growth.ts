@@ -1,6 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiHttpError, jsonOk, toolError, type ToolResult } from "./_shared.js"
+import {
+  apiHttpError,
+  jsonOk,
+  toolError,
+  validationError,
+  zUuid,
+  type ToolResult,
+} from "./_shared.js"
 import { resolveFetch, accessCheckHeaders } from "./_http.js"
 
 /**
@@ -30,6 +37,7 @@ async function growthGet(
   baseUrl: string | undefined,
   path: string,
   params: Record<string, string | undefined>,
+  opts: GrowthGetOpts = {},
 ): Promise<ToolResult> {
   try {
     const qs = new URLSearchParams()
@@ -41,10 +49,16 @@ async function growthGet(
     if (res.status === 403) {
       return toolError(
         new Error(
-          "Talonic growth analytics require a superadmin or growth-reader account. " +
-            "Sign in to the connector with your Talonic staff account (or use an API key created by one).",
+          opts.identified
+            ? "This growth read needs identified growth access (a superadmin, or a growth reader at the identified level). " +
+                "Sign in to the connector with such a Talonic staff account (or use an API key created by one)."
+            : "Talonic growth analytics require a superadmin or growth-reader account. " +
+                "Sign in to the connector with your Talonic staff account (or use an API key created by one).",
         ),
       )
+    }
+    if (res.status === 404 && opts.notYetOn404) {
+      return notAvailableYet(path, await notFoundMessage(res))
     }
     if (!res.ok) {
       return toolError(await apiHttpError(res))
@@ -53,6 +67,43 @@ async function growthGet(
   } catch (err) {
     return toolError(err)
   }
+}
+
+interface GrowthGetOpts {
+  /** The read needs the identified growth level: a 403 says so. */
+  identified?: boolean
+  /**
+   * The route ships in a pending platform release: a 404 answers "not available on this deployment yet" as a
+   * normal result instead of an error, so an agent reports it rather than retrying or guessing ids.
+   */
+  notYetOn404?: boolean
+}
+
+/**
+ * The platform's own reason for a 404, when it gave one (e.g. "Growth data is not published on this deployment.").
+ * Nest's default "Cannot GET /v1/growth/..." for an unknown route carries nothing useful and is dropped. Only the
+ * `message` field is read; the body is never logged.
+ */
+async function notFoundMessage(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { message?: unknown }
+    const msg = typeof body?.message === "string" ? body.message : null
+    return msg && !/^Cannot (GET|POST)\b/.test(msg) ? msg.slice(0, 300) : null
+  } catch {
+    return null
+  }
+}
+
+/** Non-error result for a growth route this deployment does not serve yet. */
+function notAvailableYet(path: string, reason: string | null): ToolResult {
+  return jsonOk({
+    available: false,
+    route: `/v1/growth/${path}`,
+    message:
+      "This growth read is not available on this Talonic deployment yet. It ships in a pending platform release; " +
+      "report that to the user instead of retrying.",
+    ...(reason ? { reason } : {}),
+  })
 }
 
 /**
@@ -322,6 +373,275 @@ export async function handleGrowthToolsUsage(
   })
 }
 
+// ── Signup journey, lifecycle, cohorts, engagement, what changed (pending platform release) ─────────────────────
+
+const NOT_YET =
+  "On a deployment without this route yet, returns { available: false, message } instead of an error."
+
+const journeyRangeArgs = {
+  range: z
+    .enum(RANGES)
+    .optional()
+    .describe("Trailing window by attempt start day, UTC (default 7d)."),
+  days: z
+    .number()
+    .int()
+    .min(1)
+    .max(90)
+    .optional()
+    .describe("Window in days instead of range (at most 90); wins over range."),
+  include_flagged: z
+    .boolean()
+    .optional()
+    .describe(
+      "Include internal, test, synthetic and bot attempts (default false; the number left out is always reported).",
+    ),
+}
+
+interface JourneyRangeArgs extends RangeArgs {
+  days?: number
+  include_flagged?: boolean
+}
+
+const journeyParams = (a: JourneyRangeArgs) => ({
+  range: a.range,
+  days: a.days?.toString(),
+  include_flagged: a.include_flagged ? "true" : undefined,
+})
+
+const DIMENSIONS = ["all", "source", "channel"] as const
+
+const cohortArgs = (defaultWeeks: number) => ({
+  weeks: z
+    .number()
+    .int()
+    .min(1)
+    .max(52)
+    .optional()
+    .describe(`Signup weeks to cover (default ${defaultWeeks}, max 52).`),
+  dimension: z
+    .enum(DIMENSIONS)
+    .optional()
+    .describe("Split by: all (one row per week, default), source, or channel."),
+})
+
+interface CohortArgs {
+  weeks?: number
+  dimension?: (typeof DIMENSIONS)[number]
+  variant?: string
+}
+
+const SIGNUP_ATTEMPTS_DESCRIPTION = [
+  "Read signup and login attempts per UTC start day: outcomes (access, existing login, waitlisted, pending invitation,",
+  "pending approval, blocked, stalled, abandoned, in progress), the 24h abandonment snapshot with recovery by day 7,",
+  "the signup access rate, and counts by last successful step and channel.",
+  "",
+  "USE WHEN: asked how many people tried to sign up, how many got in, where signups get stuck, or how many abandoned and came back.",
+  "INTERNAL: Talonic growth data, aggregate counts only; other accounts are rejected by the platform.",
+  "ARGS: all optional: range (7d | 30d | 90d, default 7d) or days (1-90), include_flagged (default false).",
+  "RETURNS: { window_days, abandoned_after_hours, recovery_days, totals, access_rate, cohorts[], by_last_step[], flagged_excluded }. access_rate is access over mature signup-eligible attempts (not existing logins, not held by a gate); null, never 0, without a denominator. Existing logins and unfinished sign-ins are sign-in traffic, not signup loss.",
+  NOT_YET,
+].join("\n")
+
+const DROPOFFS_DESCRIPTION = [
+  "Read where signup attempts without access stopped, before an account exists: grouped by kind (signup loss vs sign-in",
+  "friction), last successful step, next expected step, failure class, outcome and channel.",
+  "",
+  "USE WHEN: asked why people fail to sign up, which signup step loses the most, or which failures (e.g. email verification, provider errors) block access.",
+  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Aggregate readers get the groups only; identified readers also get the attempts themselves with the person's email where one is bound (personal data).",
+  "ARGS: all optional: range (7d | 30d | 90d, default 7d) or days (1-90), include_flagged (default false), limit (attempts in the identified drill-down, default 100, max 200).",
+  "RETURNS: { window_days, groups[] } with each group { kind, last_step, next_expected_step, failure_class, outcome, channel, attempts, identified_people }; identified readers also get attempts[] newest first. For drop-offs after an account exists use talonic_growth_lifecycle_dropoffs.",
+  NOT_YET,
+].join("\n")
+
+const LIFECYCLE_DROPOFFS_DESCRIPTION = [
+  "Read drop-offs after an account exists, over recent signup weeks: verified account → got access → first result →",
+  "activated → retained in week 4, each stage a count with the share that reached it from the stage before.",
+  "",
+  "USE WHEN: asked where new accounts stall on the way to lasting use, or how activation and week-4 retention compare by source or channel.",
+  "INTERNAL: Talonic growth data, aggregate counts only; other accounts are rejected by the platform.",
+  "ARGS: all optional: weeks (1-52, default 8), dimension (all | source | channel, default all).",
+  "RETURNS: { kind: 'lifecycle', weeks, dimension, min_denominator, funnels[], freshness } with each funnel { variant, stages[] } and each stage { stage, count, rate?, of_mature?, small_sample? }. rate is null under min_denominator; activated and retained count mature members only (of_mature). For signup-attempt drop-offs before an account exists use talonic_growth_dropoffs.",
+  NOT_YET,
+].join("\n")
+
+const COHORTS_DESCRIPTION = [
+  "Read weekly signup cohorts: signups, verified, with access, with a first result, activation, and D1/D7/D30 and",
+  "W1/W2/W4/W8 retention, mature members only.",
+  "",
+  "USE WHEN: asked how recent signup weeks activate and retain, or how cohorts compare by source or channel.",
+  "INTERNAL: Talonic growth data, aggregate counts only; other accounts are rejected by the platform.",
+  "ARGS: all optional: weeks (1-52, default 12), dimension (all | source | channel, default all), variant (one source or channel value, with dimension).",
+  "RETURNS: { weeks, min_denominator, cohorts[], freshness } with each cohort { week, dimension, variant, signups, verified, with_access, with_result, activation { activated, eligible, pending, rate }, retention { d1, d7, ..., w8: { retained, eligible, rate } } }. rate is null under min_denominator (small_sample marks a non-zero one).",
+  NOT_YET,
+].join("\n")
+
+const ENGAGEMENT_DESCRIPTION = [
+  "Read active people and workspaces: DAU/WAU/MAU per day, and 28-day stickiness (average DAU over MAU across the",
+  "28 complete days to yesterday). With by, also the most active people or workspaces by active days in 28 days.",
+  "",
+  "USE WHEN: asked how many people or workspaces are active, whether usage is growing, how sticky the product is, or who the most active users or workspaces are.",
+  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Counts for every growth reader; by needs identified growth access and returns opaque ids and figures only, never names or emails (look one up with talonic_growth_people or talonic_growth_workspace).",
+  "ARGS: all optional: days (7-120, default 28), by (person | account), limit (rows in most_active).",
+  "RETURNS: { latest, stickiness { rate, avg_dau_28, mau, days, unavailable?, small_sample? }, series[], most_active[]?, freshness }. stickiness is unavailable with fewer than 28 days of data, never computed over a shorter period.",
+  NOT_YET,
+].join("\n")
+
+const CHANGES_DESCRIPTION = [
+  "Read what changed week over week: the last 7 full days against the 7 before for verified signups, new workspaces,",
+  "people with a first result, results, API calls, credits consumed, and weekly active people and workspaces,",
+  "ranked by the population each change touches.",
+  "",
+  "USE WHEN: asked what changed this week, what moved in growth, or for a weekly growth summary.",
+  "INTERNAL: Talonic growth data, aggregate counts only; other accounts are rejected by the platform.",
+  "ARGS: none.",
+  "RETURNS: { window { current, previous }, min_denominator, complete, changes[], freshness } with each change { figure, previous, current, change, change_pct, affected, low_volume }. low_volume changes are shown but ranked last: do not report them as findings. complete:false means a week had missing days.",
+  NOT_YET,
+].join("\n")
+
+const PEOPLE_DESCRIPTION = [
+  "Read one person's journey by user id or email: signup, acquisition, memberships, access, first value and activity,",
+  "with up to 60 recent activity days.",
+  "",
+  "USE WHEN: asked what one signup or user did, where they came from, or whether they reached a first result.",
+  "INTERNAL: Talonic growth data, personal data; needs identified growth access, other accounts are rejected by the platform.",
+  "ARGS: user_id or email (one of them).",
+  "RETURNS: { person, days[], days_unavailable?, freshness }. person:null means no such person in the growth data.",
+  NOT_YET,
+].join("\n")
+
+const WORKSPACE_DESCRIPTION = [
+  "Read one workspace (organisation) by id: plan, seats, members, first value and activity, with up to 60 recent",
+  "activity days.",
+  "",
+  "USE WHEN: asked how one workspace is doing, e.g. a customer_id from talonic_growth_engagement's most_active list.",
+  "INTERNAL: Talonic growth data; needs identified growth access, other accounts are rejected by the platform.",
+  "ARGS: customer_id (workspace UUID, required).",
+  "RETURNS: { account, days[], days_unavailable?, freshness }. account:null means no such workspace in the growth data.",
+  NOT_YET,
+].join("\n")
+
+const PENDING = { notYetOn404: true } as const
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthSignupAttempts(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: JourneyRangeArgs,
+): Promise<ToolResult> {
+  return growthGet(getToken, baseUrl, "signup-attempts", journeyParams(args), PENDING)
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthDropoffs(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: JourneyRangeArgs & { limit?: number },
+): Promise<ToolResult> {
+  return growthGet(
+    getToken,
+    baseUrl,
+    "dropoffs",
+    { ...journeyParams(args), limit: args.limit?.toString() },
+    PENDING,
+  )
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthLifecycleDropoffs(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: CohortArgs,
+): Promise<ToolResult> {
+  return growthGet(
+    getToken,
+    baseUrl,
+    "lifecycle-dropoffs",
+    { weeks: args.weeks?.toString(), dimension: args.dimension },
+    PENDING,
+  )
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthCohorts(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: CohortArgs,
+): Promise<ToolResult> {
+  return growthGet(
+    getToken,
+    baseUrl,
+    "cohorts",
+    { weeks: args.weeks?.toString(), dimension: args.dimension, variant: args.variant },
+    PENDING,
+  )
+}
+
+interface EngagementArgs {
+  days?: number
+  by?: "person" | "account"
+  limit?: number
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthEngagement(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: EngagementArgs,
+): Promise<ToolResult> {
+  return growthGet(
+    getToken,
+    baseUrl,
+    "engagement",
+    { days: args.days?.toString(), by: args.by, limit: args.limit?.toString() },
+    { ...PENDING, identified: !!args.by },
+  )
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthChanges(
+  getToken: () => string,
+  baseUrl: string | undefined,
+): Promise<ToolResult> {
+  return growthGet(getToken, baseUrl, "changes", {}, PENDING)
+}
+
+interface PeopleArgs {
+  user_id?: string
+  email?: string
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthPeople(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: PeopleArgs,
+): Promise<ToolResult> {
+  if (!args.user_id && !args.email) return validationError("give user_id or email.")
+  return growthGet(
+    getToken,
+    baseUrl,
+    "people",
+    { user_id: args.user_id, email: args.email },
+    { ...PENDING, identified: true },
+  )
+}
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthWorkspace(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  args: { customer_id: string },
+): Promise<ToolResult> {
+  return growthGet(
+    getToken,
+    baseUrl,
+    `workspaces/${encodeURIComponent(args.customer_id)}`,
+    {},
+    { ...PENDING, identified: true },
+  )
+}
+
 const READ_ONLY = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -454,5 +774,117 @@ export function registerGrowthTools(
       annotations: { title: "Growth: Anonymous Website Events", ...READ_ONLY },
     },
     async (args: SiteEventsArgs) => handleGrowthSiteEvents(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_signup_attempts",
+    {
+      title: "Growth: Signup Attempts",
+      description: SIGNUP_ATTEMPTS_DESCRIPTION,
+      inputSchema: journeyRangeArgs,
+      annotations: { title: "Growth: Signup Attempts", ...READ_ONLY },
+    },
+    async (args: JourneyRangeArgs) => handleGrowthSignupAttempts(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_dropoffs",
+    {
+      title: "Growth: Signup Drop-offs",
+      description: DROPOFFS_DESCRIPTION,
+      inputSchema: {
+        ...journeyRangeArgs,
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe("Attempts in the identified drill-down (default 100, max 200)."),
+      },
+      annotations: { title: "Growth: Signup Drop-offs", ...READ_ONLY },
+    },
+    async (args: JourneyRangeArgs & { limit?: number }) =>
+      handleGrowthDropoffs(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_lifecycle_dropoffs",
+    {
+      title: "Growth: Lifecycle Drop-offs",
+      description: LIFECYCLE_DROPOFFS_DESCRIPTION,
+      inputSchema: cohortArgs(8),
+      annotations: { title: "Growth: Lifecycle Drop-offs", ...READ_ONLY },
+    },
+    async (args: CohortArgs) => handleGrowthLifecycleDropoffs(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_cohorts",
+    {
+      title: "Growth: Signup Cohorts",
+      description: COHORTS_DESCRIPTION,
+      inputSchema: {
+        ...cohortArgs(12),
+        variant: z
+          .string()
+          .optional()
+          .describe("One source or channel value to keep (use with dimension source or channel)."),
+      },
+      annotations: { title: "Growth: Signup Cohorts", ...READ_ONLY },
+    },
+    async (args: CohortArgs) => handleGrowthCohorts(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_engagement",
+    {
+      title: "Growth: Engagement",
+      description: ENGAGEMENT_DESCRIPTION,
+      inputSchema: {
+        days: z
+          .number()
+          .int()
+          .min(7)
+          .max(120)
+          .optional()
+          .describe("Days of DAU/WAU/MAU series (default 28, 7-120)."),
+        by: z
+          .enum(["person", "account"])
+          .optional()
+          .describe("Also list the most active people or workspaces (identified readers only)."),
+        limit: z.number().int().min(1).max(500).optional().describe("Rows in most_active."),
+      },
+      annotations: { title: "Growth: Engagement", ...READ_ONLY },
+    },
+    async (args: EngagementArgs) => handleGrowthEngagement(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_changes",
+    {
+      title: "Growth: What Changed",
+      description: CHANGES_DESCRIPTION,
+      inputSchema: {},
+      annotations: { title: "Growth: What Changed", ...READ_ONLY },
+    },
+    async () => handleGrowthChanges(getToken, baseUrl),
+  )
+  server.registerTool(
+    "talonic_growth_people",
+    {
+      title: "Growth: One Person",
+      description: PEOPLE_DESCRIPTION,
+      inputSchema: {
+        user_id: z.string().optional().describe("The person's user id."),
+        email: z.string().optional().describe("The person's email."),
+      },
+      annotations: { title: "Growth: One Person", ...READ_ONLY },
+    },
+    async (args: PeopleArgs) => handleGrowthPeople(getToken, baseUrl, args),
+  )
+  server.registerTool(
+    "talonic_growth_workspace",
+    {
+      title: "Growth: One Workspace",
+      description: WORKSPACE_DESCRIPTION,
+      inputSchema: { customer_id: zUuid().describe("The workspace (customer) UUID.") },
+      annotations: { title: "Growth: One Workspace", ...READ_ONLY },
+    },
+    async (args: { customer_id: string }) => handleGrowthWorkspace(getToken, baseUrl, args),
   )
 }
