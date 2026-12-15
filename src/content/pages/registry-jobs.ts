@@ -1,0 +1,84 @@
+import type { ToolPage } from "../tool-reference-types"
+const join = {
+  left: { table_id: "Maintenance/jobs", key: "IssueId" },
+  right: { table_id: "Maintenance/issues", key: "IssueId" },
+}
+const demo = (args: object) => [
+  {
+    title: "Offline example with the local MCP server and no API key",
+    language: "json",
+    code: JSON.stringify(args, null, 2),
+  },
+]
+export const REGISTRY_JOBS: Record<string, ToolPage> = {
+  talonic_discover_data: {
+    task: "sources",
+    seoTitle: "Discover connected data and permissions with Talonic MCP",
+    description:
+      "List visible reference tables, columns, source connections, app availability and credential scopes before asking an agent to look up sensitive business records.",
+    examples: demo({}),
+    faq: [
+      {
+        question: "Can I read every listed record?",
+        answer:
+          "Visibility of a source does not establish access to its contents. Use the current reader's credentials for every lookup. Source history is unavailable in the offline demo.",
+      },
+    ],
+  },
+  talonic_reconcile_records: {
+    task: "data",
+    seoTitle: "Reconcile records across business systems with Talonic MCP",
+    description:
+      "Compare two tables by a shared key, check decimal amounts and find missing rows, duplicate IDs and mismatched values with source row evidence in Talonic MCP.",
+    examples: demo(join),
+    faq: [
+      {
+        question: "How do I reproduce the check?",
+        answer:
+          "Use the example to match work orders to issues. Expect 32 unique matches. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units.",
+      },
+    ],
+  },
+  talonic_build_app_draft: {
+    task: "build",
+    seoTitle: "Build a reusable reconciliation app draft with Talonic MCP",
+    description:
+      "Turn a comparison of two tables into a reusable Talonic app draft with field bindings, an output contract and a procedure for the external decision worker.",
+    examples: demo({ name: "job-check", ...join }),
+    faq: [
+      {
+        question: "Is the app running?",
+        answer:
+          "No. The tool returns the draft and instructions for an external worker. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding.",
+      },
+    ],
+  },
+  talonic_monitor_mcp: {
+    task: "thread",
+    seoTitle: "Monitor MCP connections and access with Talonic tools",
+    description:
+      "Review assistant connection history, last use, failed requests and revoked access in Talonic. Filter by person or state within the visibility of the caller.",
+    examples: demo({ state: "failed" }),
+    faq: [
+      {
+        question: "Does an empty result prove nobody connected?",
+        answer:
+          "No. The workspace may show only your own requests. Offline mode uses illustrative activity. An idle client may still be configured.",
+      },
+    ],
+  },
+  talonic_search_across_sources: {
+    task: "find",
+    seoTitle: "Search tables and documents together with Talonic MCP",
+    description:
+      "Look up a business reference in selected tables and documents. Get matching cells and source row IDs alongside document candidates to verify in Talonic MCP.",
+    examples: demo({ query: "AHG-04401", table_ids: ["Maintenance/jobs"] }),
+    faq: [
+      {
+        question: "Does matching text prove agreement?",
+        answer:
+          "No. Check the original documents and compare values at the same level. The sample note is derived from the table. It cannot confirm payment or the invoice total.",
+      },
+    ],
+  },
+}

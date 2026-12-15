@@ -13,6 +13,7 @@ import { registerGetUsage } from "./tools/get-usage.js"
 import { registerGetDocument } from "./tools/get-document.js"
 import { registerGetSchema, registerListSchemas } from "./tools/list-schemas.js"
 import { registerSaveSchema } from "./tools/save-schema.js"
+import { registerRegistryJobs, workspaceRegistry } from "./tools/registry-jobs.js"
 import { registerSearch } from "./tools/search.js"
 import { registerRequestUpload } from "./tools/request-upload.js"
 import { registerAccounts } from "./tools/accounts.js"
@@ -440,6 +441,10 @@ export function buildServerInstructions(opts: {
     "Talonic turns unstructured documents (PDFs, scans, images, DOCX, emails) into",
     "schema-validated JSON with per-field confidence scores and source provenance, and",
     "answers questions about the documents in the user's Talonic workspace.",
+    "Map permissions with talonic_discover_data. Use talonic_search_across_sources for table and document evidence, talonic_reconcile_records for exact joins and talonic_build_app_draft for a reusable check.",
+    ...(opts.includeThreadTools
+      ? ["Review assistant access history with talonic_monitor_mcp."]
+      : []),
     "Which tool for which question:",
     "(0) any question about what the documents contain (counts, totals, duplicates,",
     "comparisons, anomalies) -> talonic_ask FIRST, in one call; do not explore fields,",
@@ -643,6 +648,15 @@ export function createServer(options: CreateServerOptions): McpServer {
   registerSaveSchema(server, getTalonic)
   registerGetDocument(server, getTalonic)
   registerSearch(server, getTalonic)
+  registerRegistryJobs(
+    server,
+    workspaceRegistry(
+      rawToken,
+      baseUrl,
+      !!options.includeThreadTools,
+      !!options.includeIntegrationsTools,
+    ),
+  )
   registerFilter(server, getTalonic)
   // Only a local install (no per-request tokenProvider) may read a caller's file_path.
   const localFiles = !options.tokenProvider
