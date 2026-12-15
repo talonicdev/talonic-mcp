@@ -101,8 +101,10 @@ jobs:
           echo "fixes, etc.)."
           exit 1
 
+      # The only direct remote archive is the SHA-512 pinned SDK release.
+      # Remove this option when @talonic/node is available from npm again.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --allow-remote=root
 
       - name: Build
         run: npm run build
