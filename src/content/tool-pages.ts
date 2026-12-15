@@ -1,3 +1,4 @@
+import { REGISTRY_JOBS } from "./pages/registry-jobs"
 // Hand-written copy for each generated tool reference page: the task it
 // serves, search-result copy, examples, FAQ and related links. Everything
 // else on the page (summary, how to use it, parameters, availability,
@@ -15,6 +16,7 @@ import { APP_WORKFLOW_PAGES } from "./pages/app-workflows"
 // src/content/pages/*.ts, one file per area; the first block below is the
 // public groups and the original Process Plane tools.
 export const TOOL_PAGES: Record<string, ToolPage> = {
+  ...REGISTRY_JOBS,
   ...PROCESS_BUILD_PAGES,
   ...SPEC_AND_SOURCE_PAGES,
   ...OPERATIONS_PAGES,

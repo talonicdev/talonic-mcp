@@ -8,6 +8,7 @@ const bookkeeping = new Set([
   "talonic_thread_work",
   "talonic_thread_work_read",
   "talonic_thread_connections",
+  "talonic_monitor_mcp",
   "talonic_my_data_work_status",
 ])
 

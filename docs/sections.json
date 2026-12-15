@@ -8,7 +8,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Set a key and restart for workspace access. Hosted connections require sign-in."
+        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Use talonic_discover_data to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in."
       },
       {
         "type": "callout",
@@ -48,9 +48,9 @@
       {
         "type": "list",
         "items": [
-          "**42 tools** are listed in every session.",
+          "**46 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**258 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**259 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -5891,6 +5891,7 @@
         "items": [
           "[`talonic_get_document`](/docs/mcp/tools/get-document): Fetch a single document's metadata and processing status from the workspace.",
           "[`talonic_search`](/docs/mcp/tools/search): Find documents, fields, schemas, or sources in the workspace.",
+          "[`talonic_search_across_sources`](/docs/mcp/tools/search-across-sources): USE WHEN finding the same literal term in selected tables and documents.",
           "[`talonic_filter`](/docs/mcp/tools/filter): Find documents by their extracted field VALUES using composable conditions (e.g. 'invoices where total > 1000').",
           "[`talonic_list_fields`](/docs/mcp/tools/list-fields): List the fields your workspace's documents carry (vendor name, invoice total, notice period …), each with a stable id, how established it is (maturity), data type, synonyms and how often it occurs.",
           "[`talonic_get_field`](/docs/mcp/tools/get-field): Describe one field: what it means, its synonyms and other names, maturity, where it occurs (document and occurrence counts, first and last seen, which document types), its values (top values with counts, distinct count, examples), which schemas use it, and the fields merged into it (superseded_by).",
@@ -5951,6 +5952,7 @@
       {
         "type": "list",
         "items": [
+          "[`talonic_discover_data`](/docs/mcp/tools/discover-data): USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup.",
           "[`talonic_integrations_connectors`](/docs/mcp/tools/integrations-connectors): What the workspace can connect: per connector its slug, name, kind (source or destination), method (authorize = a browser sign-in this server can start; credentials = keys or passwords, entered by a person in the Talonic web app or sent to the REST API, never through this conversation), personal (one person's own account) and available (false = not offered on this deployment).",
           "[`talonic_integrations_connect`](/docs/mcp/tools/integrations-connect): Start connecting an account through a browser sign-in.",
           "[`talonic_integrations_connect_status`](/docs/mcp/tools/integrations-connect-status): Where a browser connect started by talonic_integrations_connect stands: status pending (the user has not finished yet), connected, failed (with error code and message), expired or cancelled.",
@@ -6158,6 +6160,7 @@
       {
         "type": "list",
         "items": [
+          "[`talonic_reconcile_records`](/docs/mcp/tools/reconcile-records): USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit.",
           "[`talonic_data_product_update_definition`](/docs/mcp/tools/data-product-update-definition): Replace the definition of a shared data product (the keyed dataset several runs contribute to: identity, roles, readiness rules).",
           "[`talonic_data_product_runs`](/docs/mcp/tools/data-product-runs): List the runs a run-backed data product reads its rows from, with their progress (documents total, completed, failed).",
           "[`talonic_data_product_add_run`](/docs/mcp/tools/data-product-add-run): Link one more run (a structuring run or a resolution run of the workspace) to a run-backed data product; its rows appear in the product on the next read.",
@@ -6200,6 +6203,7 @@
       {
         "type": "list",
         "items": [
+          "[`talonic_build_app_draft`](/docs/mcp/tools/build-app-draft): USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker.",
           "[`talonic_process_get`](/docs/mcp/tools/process-get): One process with its draft: fields, steps (id, kind, name, settings) and the arrows between them.",
           "[`talonic_process_create`](/docs/mcp/tools/process-create): Set up a new process as a DRAFT.",
           "[`talonic_process_change`](/docs/mcp/tools/process-change): Change a process draft from an instruction in plain words: add, remove or reorder steps, change who decides, what is sent, any setting.",
@@ -6267,6 +6271,7 @@
       {
         "type": "list",
         "items": [
+          "[`talonic_monitor_mcp`](/docs/mcp/tools/monitor-mcp): USE WHEN reviewing visible assistant requests, failed connections, revocations and idle clients.",
           "[`talonic_thread_state`](/docs/mcp/tools/thread-state): Read the person's thread: the last exchange and any card waiting for their decision, plus the cursor to read later events from.",
           "[`talonic_thread_events`](/docs/mcp/tools/thread-events): Read everything written to the person's thread after a cursor, oldest first: their messages, the answers, decision cards and status rows.",
           "[`talonic_thread_send`](/docs/mcp/tools/thread-send): Send one message to the person's thread, as them, and wait up to `wait_seconds` for the answer.",
@@ -7119,6 +7124,399 @@
       "file name",
       "document_id"
     ]
+  },
+  {
+    "slug": "mcp-talonic-discover-data",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_discover_data",
+    "seoTitle": "Discover connected data and permissions with Talonic MCP",
+    "description": "List visible reference tables, columns, source connections, app availability and credential scopes before asking an agent to look up sensitive business records.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Offline example with the local MCP server and no API key",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "Tools by task",
+        "slug": "mcp-tools-by-task"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Can I read every listed record?",
+        "answer": "Visibility of a source does not establish access to its contents. Use the current reader's credentials for every lookup. Source history is unavailable in the offline demo."
+      }
+    ],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-reconcile-records",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_reconcile_records",
+    "seoTitle": "Reconcile records across business systems with Talonic MCP",
+    "description": "Compare two tables by a shared key, check decimal amounts and find missing rows, duplicate IDs and mismatched values with source row evidence in Talonic MCP.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "left",
+            "type": "object",
+            "required": true,
+            "description": "First table ID, key column and optional decimal amount column."
+          },
+          {
+            "name": "right",
+            "type": "object",
+            "required": true,
+            "description": "Second table ID and corresponding columns. Use the same units on both sides."
+          },
+          {
+            "name": "offset",
+            "type": "integer",
+            "required": false,
+            "description": "Evidence offset. Supply the returned digest when continuing. Range: 0 to 9007199254740991."
+          },
+          {
+            "name": "digest",
+            "type": "string",
+            "required": false,
+            "description": "Previous result fingerprint for this exact query."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Offline example with the local MCP server and no API key",
+        "code": "{\n  \"left\": {\n    \"table_id\": \"Maintenance/jobs\",\n    \"key\": \"IssueId\"\n  },\n  \"right\": {\n    \"table_id\": \"Maintenance/issues\",\n    \"key\": \"IssueId\"\n  }\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "Tools by task",
+        "slug": "mcp-tools-by-task"
+      }
+    ],
+    "faq": [
+      {
+        "question": "How do I reproduce the check?",
+        "answer": "Use the example to match work orders to issues. Expect 32 unique matches. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
+      }
+    ],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-build-app-draft",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_build_app_draft",
+    "seoTitle": "Build a reusable reconciliation app draft with Talonic MCP",
+    "description": "Turn a comparison of two tables into a reusable Talonic app draft with field bindings, an output contract and a procedure for the external decision worker.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "left",
+            "type": "object",
+            "required": true,
+            "description": "First table ID, key column and optional decimal amount column."
+          },
+          {
+            "name": "right",
+            "type": "object",
+            "required": true,
+            "description": "Second table ID and corresponding columns. Use the same units on both sides."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "description": "Stable lowercase app slug."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Offline example with the local MCP server and no API key",
+        "code": "{\n  \"name\": \"job-check\",\n  \"left\": {\n    \"table_id\": \"Maintenance/jobs\",\n    \"key\": \"IssueId\"\n  },\n  \"right\": {\n    \"table_id\": \"Maintenance/issues\",\n    \"key\": \"IssueId\"\n  }\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "Tools by task",
+        "slug": "mcp-tools-by-task"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Is the app running?",
+        "answer": "No. The tool returns the draft and instructions for an external worker. Review the bindings, configure the worker and use the app tools to save, publish and test only when authorized. Offline drafts use sample paths and require rebinding."
+      }
+    ],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-search-across-sources",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_search_across_sources",
+    "seoTitle": "Search tables and documents together with Talonic MCP",
+    "description": "Look up a business reference in selected tables and documents. Get matching cells and source row IDs alongside document candidates to verify in Talonic MCP.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "query",
+            "type": "string",
+            "required": true,
+            "description": "One identifier or short keyword."
+          },
+          {
+            "name": "table_ids",
+            "type": "string[]",
+            "required": true,
+            "description": "Table IDs from talonic_discover_data."
+          },
+          {
+            "name": "offset",
+            "type": "integer",
+            "required": false,
+            "description": "Evidence offset. Supply the returned digest when continuing. Range: 0 to 9007199254740991."
+          },
+          {
+            "name": "digest",
+            "type": "string",
+            "required": false,
+            "description": "Previous result fingerprint for this exact query."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Offline example with the local MCP server and no API key",
+        "code": "{\n  \"query\": \"AHG-04401\",\n  \"table_ids\": [\n    \"Maintenance/jobs\"\n  ]\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "Tools by task",
+        "slug": "mcp-tools-by-task"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does matching text prove agreement?",
+        "answer": "No. Check the original documents and compare values at the same level. The sample note is derived from the table. It cannot confirm payment or the invoice total."
+      }
+    ],
+    "mentions": []
   },
   {
     "slug": "mcp-talonic-filter",
@@ -33236,6 +33634,100 @@
       }
     ],
     "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-monitor-mcp",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_monitor_mcp",
+    "seoTitle": "Monitor MCP connections and access with Talonic tools",
+    "description": "Review assistant connection history, last use, failed requests and revoked access in Talonic. Filter by person or state within the visibility of the caller.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "USE WHEN reviewing visible assistant requests, failed connections, revocations and idle clients. Visibility may be own only. This is authenticated request history, not a live health probe or a grant list. NOT FOR revoking access."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed when your account has a Talonic thread. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "person",
+            "type": "string",
+            "required": false,
+            "description": "Optional member ID."
+          },
+          {
+            "name": "state",
+            "type": "\"active\" | \"idle\" | \"failed\" | \"revoked\"",
+            "required": false,
+            "description": "Restrict results to one activity state."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Offline example with the local MCP server and no API key",
+        "code": "{\n  \"state\": \"failed\"\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "Tools by task",
+        "slug": "mcp-tools-by-task"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Does an empty result prove nobody connected?",
+        "answer": "No. The workspace may show only your own requests. Offline mode uses illustrative activity. An idle client may still be configured."
+      }
+    ],
     "mentions": []
   },
   {

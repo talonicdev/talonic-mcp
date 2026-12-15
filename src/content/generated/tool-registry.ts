@@ -108,6 +108,123 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_discover_data",
+    "group": "core",
+    "title": "Discover connected data and permissions",
+    "description": "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": []
+  },
+  {
+    "name": "talonic_reconcile_records",
+    "group": "core",
+    "title": "Reconcile records across systems",
+    "description": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "left",
+        "type": "object",
+        "required": true,
+        "description": "First table ID, key column and optional decimal amount column."
+      },
+      {
+        "name": "right",
+        "type": "object",
+        "required": true,
+        "description": "Second table ID and corresponding columns. Use the same units on both sides."
+      },
+      {
+        "name": "offset",
+        "type": "integer",
+        "required": false,
+        "description": "Evidence offset. Supply the returned digest when continuing.",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "digest",
+        "type": "string",
+        "required": false,
+        "description": "Previous result fingerprint for this exact query."
+      }
+    ]
+  },
+  {
+    "name": "talonic_build_app_draft",
+    "group": "core",
+    "title": "Build a reusable reconciliation app draft",
+    "description": "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "left",
+        "type": "object",
+        "required": true,
+        "description": "First table ID, key column and optional decimal amount column."
+      },
+      {
+        "name": "right",
+        "type": "object",
+        "required": true,
+        "description": "Second table ID and corresponding columns. Use the same units on both sides."
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "required": true,
+        "description": "Stable lowercase app slug."
+      }
+    ]
+  },
+  {
+    "name": "talonic_search_across_sources",
+    "group": "core",
+    "title": "Search tables and documents together",
+    "description": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "query",
+        "type": "string",
+        "required": true,
+        "description": "One identifier or short keyword."
+      },
+      {
+        "name": "table_ids",
+        "type": "string[]",
+        "required": true,
+        "description": "Table IDs from talonic_discover_data."
+      },
+      {
+        "name": "offset",
+        "type": "integer",
+        "required": false,
+        "description": "Evidence offset. Supply the returned digest when continuing.",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "digest",
+        "type": "string",
+        "required": false,
+        "description": "Previous result fingerprint for this exact query."
+      }
+    ]
+  },
+  {
     "name": "talonic_filter",
     "group": "core",
     "title": "Filter documents",
@@ -6635,6 +6752,36 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "openWorld": false,
     "notForOpenAi": false,
     "params": []
+  },
+  {
+    "name": "talonic_monitor_mcp",
+    "group": "thread",
+    "title": "Monitor MCP connections and access",
+    "description": "USE WHEN reviewing visible assistant requests, failed connections, revocations and idle clients. Visibility may be own only. This is authenticated request history, not a live health probe or a grant list. NOT FOR revoking access.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "person",
+        "type": "string",
+        "required": false,
+        "description": "Optional member ID."
+      },
+      {
+        "name": "state",
+        "type": "\"active\" | \"idle\" | \"failed\" | \"revoked\"",
+        "required": false,
+        "description": "Restrict results to one activity state.",
+        "enum": [
+          "active",
+          "idle",
+          "failed",
+          "revoked"
+        ]
+      }
+    ]
   },
   {
     "name": "talonic_thread_state",

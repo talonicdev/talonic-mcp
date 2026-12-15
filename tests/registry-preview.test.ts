@@ -21,9 +21,14 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
   try {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "talonic_build_app_draft",
+      "talonic_discover_data",
       "talonic_explore",
+      "talonic_monitor_mcp",
+      "talonic_reconcile_records",
       "talonic_sample_search",
       "talonic_sample_trace",
+      "talonic_search_across_sources",
     ])
     expect(tools.every((t) => t.annotations?.readOnlyHint && !t.annotations.openWorldHint)).toBe(
       true,
@@ -60,6 +65,30 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
       aggregate: null,
       next: null,
     })
+    const inventory = await call("talonic_discover_data")
+    expect(inventory.tables).toHaveLength(3)
+    const pair = {
+      left: { table_id: inventory.tables[0].id, key: "IssueId" },
+      right: { table_id: inventory.tables[1].id, key: "IssueId" },
+    }
+    const joined = await call("talonic_reconcile_records", pair)
+    expect(joined.counts.matched).toBe(32)
+    const last = await call("talonic_reconcile_records", {
+      ...pair,
+      digest: joined.digest,
+      offset: joined.next,
+    })
+    expect(last.evidence).toHaveLength(7)
+    expect(last.next).toBeNull()
+    const draft = await call("talonic_build_app_draft", { name: "job-check", ...pair })
+    expect(draft).toMatchObject({ validated: false, saved: false, worker: { arguments: pair } })
+    expect((await call("talonic_monitor_mcp", { state: "failed" })).returned).toBe(1)
+    const matches = await call("talonic_search_across_sources", {
+      query: value,
+      table_ids: [pair.left.table_id],
+    })
+    expect(matches.total).toBe(32)
+    expect(matches.documents.documents[0].derived).toBe(true)
     expect(fetch).not.toHaveBeenCalled()
   } finally {
     await client.close()
