@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- **Growth journey tools** (Talonic-internal, probe-gated with the other growth tools): `talonic_growth_signup_attempts`, `talonic_growth_dropoffs`, `talonic_growth_lifecycle_dropoffs`, `talonic_growth_cohorts`, `talonic_growth_engagement`, `talonic_growth_changes`, `talonic_growth_people`, `talonic_growth_workspace` over the new `/v1/growth/*` reads: signup attempts and where they stop, drop-offs after an account exists, weekly cohorts, DAU/WAU/MAU and stickiness, what changed week over week, and one person or workspace. On a deployment without these routes yet they answer "not available on this Talonic deployment yet" instead of an error. Absent from the public docs by design.
+
 ## [0.1.129] - 2026-12-15
 
 ### Fixed
