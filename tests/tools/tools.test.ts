@@ -4,6 +4,7 @@ import { Talonic } from "@talonic/node"
 import { handleSaveSchema } from "../../src/tools/save-schema"
 import {
   handleGetDocument,
+  registerGetDocument,
   outputSchema as getDocumentOutputSchema,
 } from "../../src/tools/get-document"
 import { handleSearch } from "../../src/tools/search"
@@ -94,6 +95,39 @@ describe("talonic_get_document handler", () => {
     const [url, init] = lastCall(fetchFn)
     expect(url).toContain("/v1/documents/doc_1")
     expect(init.method).toBe("GET")
+  })
+
+  it.each(["extracting", "completed"])("strict MCP polling accepts %s metadata", async (status) => {
+    const { talonic } = makeTalonic({
+      id: "doc_1",
+      status,
+      field_count: 17,
+      companies: [{ name: "Example", side: "sender", account_id: null }],
+      text_source: "ocr",
+      text_degraded: false,
+      links: { fields: "/fields", lineage: "/lineage" },
+    })
+    const server = new McpServer({ name: "poll", version: "1" })
+    registerGetDocument(server, () => talonic)
+    const client = new Client({ name: "strict", version: "1" })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await server.connect(a)
+    await client.connect(b)
+    try {
+      await client.listTools()
+      const response = await client.callTool({
+        name: "talonic_get_document",
+        arguments: { document_id: "doc_1" },
+      })
+      expect(response.structuredContent).toMatchObject({
+        status,
+        field_count: 17,
+        links: { lineage: "/lineage" },
+      })
+    } finally {
+      await client.close()
+      await server.close()
+    }
   })
 
   it("outputSchema accepts a pre-processing document with null scalars (regression: -32602 mid-poll)", () => {
