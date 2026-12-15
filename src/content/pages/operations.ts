@@ -147,6 +147,13 @@ export const OPERATIONS_PAGES: Record<string, ToolPage> = {
       },
     ],
   },
+  talonic_workspace_readiness: {
+    task: "sources",
+    seoTitle: "talonic_workspace_readiness: Where the Workspace Stands",
+    description:
+      "MCP tool that shows what is captured, bound and indexed in the workspace, what still waits and why, and the time to the first app row against its budget.",
+    related: [{ label: "talonic_ingest_queue_status", slug: "talonic-ingest-queue-status" }],
+  },
   talonic_ingest_queue_status: {
     task: "sources",
     seoTitle: "talonic_ingest_queue_status — Check the Processing Queue",

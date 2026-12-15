@@ -50,7 +50,7 @@
         "items": [
           "**46 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
-          "**258 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
+          "**259 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
         ]
       },
@@ -5967,7 +5967,8 @@
           "[`talonic_ingest_skipped_duplicates`](/docs/mcp/tools/ingest-skipped-duplicates): Uploads that were not processed because an identical document already existed, newest first (up to 1000), each naming the existing document.",
           "[`talonic_ingest_process_duplicate`](/docs/mcp/tools/ingest-process-duplicate): Create a new document for an upload that was skipped as a duplicate.",
           "[`talonic_ingest_settings`](/docs/mcp/tools/ingest-settings): Which optional steps run when documents arrive in this workspace, each on by default: `classification` (document types), `triage` (sensitivity tags), `grounding_gate` (checking low-confidence values against the page), `entity_linking` (links between documents), `delivery` (the `document.extracted` notification to webhooks and destinations) and `registry_binding` (matching values to the workspace's fields).",
-          "[`talonic_ingest_update_settings`](/docs/mcp/tools/ingest-update-settings): Turn optional ingest steps on or off; only the steps given change."
+          "[`talonic_ingest_update_settings`](/docs/mcp/tools/ingest-update-settings): Turn optional ingest steps on or off; only the steps given change.",
+          "[`talonic_workspace_readiness`](/docs/mcp/tools/workspace-readiness): Where this workspace stands on its way to a first result: live documents by processing status, captured values and how many are bound to a field, tables and data sets by standing, the data sets that cannot be built yet under each reason (with the fields they lack and how many documents do not state their key), the apps that switch themselves on grouped by the data sets they read, and the seconds from the first thing ingested to the first app row against a budget that grows with what arrived."
         ]
       },
       {
@@ -18311,7 +18312,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18416,7 +18417,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18587,7 +18588,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18701,7 +18702,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18800,7 +18801,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18895,7 +18896,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -18999,7 +19000,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19104,7 +19105,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19205,7 +19206,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19304,7 +19305,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19400,7 +19401,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19502,7 +19503,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19596,7 +19597,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19696,7 +19697,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19808,7 +19809,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -19904,7 +19905,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20000,7 +20001,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20088,7 +20089,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20176,7 +20177,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20269,7 +20270,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20375,7 +20376,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20464,7 +20465,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20588,7 +20589,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20664,7 +20665,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20752,7 +20753,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20841,7 +20842,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -20943,7 +20944,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21044,7 +21045,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21142,7 +21143,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21226,7 +21227,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21331,7 +21332,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21433,7 +21434,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21522,7 +21523,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21611,7 +21612,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21690,7 +21691,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21777,7 +21778,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21881,7 +21882,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -21968,7 +21969,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22078,7 +22079,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22160,7 +22161,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22251,7 +22252,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22353,7 +22354,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22441,7 +22442,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22528,7 +22529,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22620,7 +22621,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22708,7 +22709,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22795,7 +22796,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22903,7 +22904,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -22995,7 +22996,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23095,7 +23096,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23209,7 +23210,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23303,7 +23304,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23396,7 +23397,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23488,7 +23489,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23586,7 +23587,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23677,7 +23678,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23775,7 +23776,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23861,7 +23862,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -23953,7 +23954,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -24032,7 +24033,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
       },
       {
         "type": "heading",
@@ -24090,6 +24091,97 @@
       {
         "label": "talonic_document_types_pending",
         "slug": "mcp-talonic-document-types-pending"
+      }
+    ],
+    "faq": [],
+    "mentions": []
+  },
+  {
+    "slug": "mcp-talonic-workspace-readiness",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_workspace_readiness",
+    "seoTitle": "talonic_workspace_readiness: Where the Workspace Stands",
+    "description": "MCP tool that shows what is captured, bound and indexed in the workspace, what still waits and why, and the time to the first app row against its budget.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Where this workspace stands on its way to a first result: live documents by processing status, captured values and how many are bound to a field, tables and data sets by standing, the data sets that cannot be built yet under each reason (with the fields they lack and how many documents do not state their key), the apps that switch themselves on grouped by the data sets they read, and the seconds from the first thing ingested to the first app row against a budget that grows with what arrived."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** someone asks why an app or a list is empty, what is still being processed, or how long the first result took.",
+          "**Not for:** one document's state (talonic_get_document); the rows of a data set (talonic_catalog_rows).",
+          "**Arguments:** none.",
+          "**Returns:** documents (total, by_status, first_at); binding (values, bound, unbound, needs_confirmation); tables by standing; the data sets by status, those waiting grouped by reason, and those that failed; apps grouped by what they read; first_app_row (started_at, reached_at, seconds, budget_seconds, arrived, state: nothing_ingested, waiting, overdue, within_budget, over_budget or unknown)."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. Being listed only means the tool is visible: Talonic checks your role again on every call."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Reads only.** It never changes workspace data.",
+          "**Cost:** no credits."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_ingest_queue_status",
+        "slug": "mcp-talonic-ingest-queue-status"
       }
     ],
     "faq": [],

@@ -193,6 +193,8 @@ const CASES: Array<[string, Record<string, unknown>, string, string, unknown?]> 
     "/v1/settings/ingest-stages",
     { triage: true, delivery: false },
   ],
+  // Readiness
+  ["talonic_workspace_readiness", {}, "GET", "/v1/workspace/readiness"],
   // Document organising
   ["talonic_documents_tags", {}, "GET", "/v1/documents/tags"],
   ["talonic_documents_system_tags", {}, "GET", "/v1/documents/system-tags"],
@@ -412,7 +414,7 @@ describe("workspace operation tools: listing", () => {
     const all = OPERATIONS_TOOLS.map((t) => t.name)
     expect(new Set(all).size).toBe(all.length)
     expect(names()).toEqual([...all].sort())
-    expect(all.length).toBe(60)
+    expect(all.length).toBe(61)
   })
 
   it("has one mapping case per tool (the multipart import has its own)", () => {
@@ -427,7 +429,7 @@ describe("workspace operation tools: listing", () => {
 describe("workspace operation tools: contracts", () => {
   it.each(OPERATIONS_TOOLS.map((t) => [t.name, t] as const))("%s", (_name, t) => {
     expect(t.name).toMatch(
-      /^talonic_(pipeline|ingest|documents|collections|saved_filters|document_types)_[a-z_]+$/,
+      /^talonic_(pipeline|ingest|documents|collections|saved_filters|document_types|workspace)_[a-z_]+$/,
     )
     const { method, path } = parseRoute(t.route)
     expect(path.startsWith("/v1/")).toBe(true)
@@ -598,6 +600,7 @@ describe("probes", () => {
         `${API}/v1/pipelines?limit=1`,
         `${API}/v1/search/saved-filters`,
         `${API}/v1/settings/ingest-stages`,
+        `${API}/v1/workspace/readiness`,
       ].sort(),
     )
     for (const c of fetchMock.mock.calls)

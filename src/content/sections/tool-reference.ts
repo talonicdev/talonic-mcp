@@ -74,7 +74,7 @@ function availability(t: RegistryTool): string {
       "Listed when your workspace role has the Process Plane view permission. Changing, publishing and signing are checked again on every call against your role in the process.",
     spec_authoring: `Listed when your workspace role can build and change Specs. ${RECHECKED}`,
     integrations: `Listed when the session can read the workspace's sources (\`sources:read\` on a connector session); connecting, importing and sync settings need \`sources:write\`. ${RECHECKED}`,
-    workspace_operations: `Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types) when your role can use that area of the workspace. ${RECHECKED}`,
+    workspace_operations: `Listed per area (Spec runs, ingest, ingest settings, document organising, collections, saved filters, document types, readiness) when your role can use that area of the workspace. ${RECHECKED}`,
     review: `Listed when your role can review extracted values. ${RECHECKED}`,
     cases: `Listed when your workspace has cases and your role can open them. ${RECHECKED}`,
     data_products: `Listed when your role can see the workspace's data products; changes need \`products:write\` on a connector session. ${RECHECKED}`,
