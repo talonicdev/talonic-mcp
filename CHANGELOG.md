@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Explore a synthetic registry offline over stdio when TALONIC_API_KEY is absent. Search and trace linked records with evidence. Authenticated tools remain separate. Add investigation and reusable-check skills for Claude Code and Codex.
-
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
+
+## [0.1.127] - 2026-12-15
+
+- Explore a synthetic registry offline over stdio when TALONIC_API_KEY is absent. Search and trace linked records with evidence. Authenticated tools remain separate. Add investigation and reusable-check skills for Claude Code and Codex.
 
 ## [0.1.126] - 2026-12-15
 
