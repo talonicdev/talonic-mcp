@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `talonic_workspace_readiness`: where the workspace stands on its way to a first result (`GET /v1/workspace/readiness`): documents by status, values bound, data sets by standing and what waits and why, apps grouped by what they read, and the time to the first app row against its budget. Listed once the route answers for the connection (probe on the route itself).
 
+## [0.1.130] - 2026-12-15
+
 - **Growth journey tools** (Talonic-internal, probe-gated with the other growth tools): `talonic_growth_signup_attempts`, `talonic_growth_dropoffs`, `talonic_growth_lifecycle_dropoffs`, `talonic_growth_cohorts`, `talonic_growth_engagement`, `talonic_growth_changes`, `talonic_growth_people`, `talonic_growth_workspace` over the new `/v1/growth/*` reads: signup attempts and where they stop, drop-offs after an account exists, weekly cohorts, DAU/WAU/MAU and stickiness, what changed week over week, and one person or workspace. On a deployment without these routes yet they answer "not available on this Talonic deployment yet" instead of an error. Absent from the public docs by design.
 
 ## [0.1.129] - 2026-12-15
