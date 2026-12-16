@@ -1,4 +1,4 @@
-import { registerRegistryJobs, type Table } from "../tools/registry-jobs.js"
+import { registerRegistryJobs, type Table, type Registry } from "../tools/registry-jobs.js"
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -170,6 +170,21 @@ export function createPreviewServer() {
     },
     async ({ value, offset }) => result(trace(value, offset)),
   )
+  registerRegistryJobs(server, previewRegistry())
+  return server
+}
+
+export function previewRecipe() {
+  const link = links[0]!
+  return {
+    version: 1,
+    mode: "sample",
+    left: { table_id: link.from, key: link.ref },
+    right: { table_id: link.to, key: link.key },
+  }
+}
+
+export function previewRegistry(): Registry {
   const tables: Table[] = sample.tables.map((t) => ({
     id: t.path,
     name: t.path,
@@ -188,7 +203,7 @@ export function createPreviewServer() {
     text: "Sample reference " + sample.example + " appears in " + sample.tables[0]!.path + ".",
     derived: true,
   }
-  registerRegistryJobs(server, {
+  return {
     sample: snapshot,
     inventory: async () => ({ tables, access: { scopes: ["sample only"] }, sources: null }),
     table: async (id) => {
@@ -207,6 +222,5 @@ export function createPreviewServer() {
       connections: person ? [] : history,
       total: person ? 0 : history.length,
     }),
-  })
-  return server
+  }
 }

@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Strict MCP clients can poll `talonic_get_document` through extraction and completion with document metadata, links and SDK response headers.
 
+## [0.1.132] - 2026-12-15
+
+### Changed
+
+- No user-facing changes.
+
 ## [0.1.131] - 2026-12-15
 
 ### Added

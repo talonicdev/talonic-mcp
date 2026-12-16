@@ -9,10 +9,11 @@
  * @internal
  */
 
-import { realpathSync } from "node:fs"
+import { readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
-import { createPreviewServer } from "./preview/server.js"
+import { runRecipe, workspaceRegistry } from "./tools/registry-jobs.js"
+import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/server.js"
 import { createServer } from "./server-factory.js"
 import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
@@ -52,6 +53,8 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
   talonic-mcp                          Start the server on stdio (default)
+  talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
+  talonic-mcp --check-sample           Run the built-in synthetic check offline
   talonic-mcp --help                   Show this help message
   talonic-mcp --version                Show version
 
@@ -103,6 +106,29 @@ export async function main(
   }
 
   const apiKey = env["TALONIC_API_KEY"]
+  if (argv[0] === "--check" || argv[0] === "--check-sample") {
+    const demo = argv[0] === "--check-sample"
+    if (argv.length !== (demo ? 1 : 2)) {
+      err("Use --check file.json or --check-sample.")
+      return 1
+    }
+    try {
+      const data: unknown = demo ? previewRecipe() : JSON.parse(readFileSync(argv[1]!, "utf8"))
+      if (!demo && apiKey !== undefined && (!apiKey.trim() || /\s/.test(apiKey))) throw Error()
+      const registry =
+        demo || apiKey === undefined
+          ? previewRegistry()
+          : workspaceRegistry(() => apiKey, env["TALONIC_BASE_URL"], false, false)
+      const result = await runRecipe(registry, data)
+      out(JSON.stringify(result))
+      return result.status === "matched" ? 0 : 2
+    } catch {
+      err(
+        "Check unavailable. Verify recipe version, sample or workspace mode, credentials, permissions, table readiness and columns. No result was produced.",
+      )
+      return 1
+    }
+  }
   if (apiKey === undefined) {
     await createPreviewServer().connect(new StdioServerTransport())
     return 0
@@ -272,6 +298,6 @@ function isDirectInvocation(): boolean {
 
 if (isDirectInvocation()) {
   main().then((code) => {
-    if (code !== 0) process.exit(code)
+    if (code !== 0) process.exitCode = code
   })
 }
