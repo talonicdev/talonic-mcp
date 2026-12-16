@@ -126,6 +126,12 @@ Every client that can reach a remote MCP server should connect to the hosted one
 
 Each main plugin includes the hosted server. If you already have a server called `talonic`, check which entry is active before signing in. Codex can keep the existing server configuration, so its plugin version may remain unknown even with active hooks. Use one connection per client. Ask “Use Talonic to share a one-line update on this project” and check the result. Session activity stays personal until a shared update is recorded. Copilot CLI, chat and generic MCP clients depend on Talonic tool calls. Connecting alone gives no access to conversations.
 
+### Your assistant sessions
+
+Ask “What are my Claude Code and Codex sessions working on?” to see the last report from each session in this workspace. The session list is private to you. Two sessions in the same folder can report different tasks. A prompt or edit records activity. Only a task report supplies the description, and a turn ending does not mean the task is done. A connection by itself provides no task history.
+
+For explicit tracking, call `talonic_thread_work_session` with a project label. Reuse the same project and session ID on each `talonic_thread_work` report. If your client has no ID, use the one returned at the start. Use `private: true` throughout for personal work. To read the last day of sessions, call `talonic_thread_work_read` with `sessions: true` and `days: 1`.
+
 ### Hosted MCP
 
 ```jsonc
