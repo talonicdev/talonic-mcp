@@ -70,13 +70,6 @@
       "kind": "pending-spec",
       "reason": "ships with platform #2411",
       "served_by": "platform PR #2375 (talonicdev/platform)"
-    },
-    {
-      "method": "GET",
-      "path": "/v1/workspace/readiness",
-      "kind": "pending-spec",
-      "reason": "talonic_workspace_readiness and its probe; served on staging, ships to production with the next platform release (the tool stays hidden while the probe 404s)",
-      "served_by": "platform PR #3728 / #3734 (talonicdev/platform), packages/api/src/api/platform/workspace-readiness.controller.ts"
     }
   ]
 }
