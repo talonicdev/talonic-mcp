@@ -54,6 +54,8 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 USAGE
   talonic-mcp                          Start the server on stdio (default)
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
+  talonic-mcp --sample-approvals       Start the offline MCP approval example
+  talonic-mcp --check-approvals        Compare billed and approved amounts offline (exit 2)
   talonic-mcp --check-sample           Run the built-in synthetic check offline
   talonic-mcp --help                   Show this help message
   talonic-mcp --version                Show version
@@ -106,18 +108,33 @@ export async function main(
   }
 
   const apiKey = env["TALONIC_API_KEY"]
-  if (argv[0] === "--check" || argv[0] === "--check-sample") {
-    const demo = argv[0] === "--check-sample"
+  if (argv[0] === "--sample-approvals") {
+    if (argv.length !== 1 || apiKey !== undefined) {
+      err("Run --sample-approvals alone without TALONIC_API_KEY.")
+      return 1
+    }
+    await createPreviewServer(true).connect(new StdioServerTransport())
+    return 0
+  }
+  const demo = argv[0] === "--check-sample" || argv[0] === "--check-approvals"
+  if (argv[0] === "--check" || demo) {
     if (argv.length !== (demo ? 1 : 2)) {
-      err("Use --check file.json or --check-sample.")
+      err("Use --check file.json or --check-sample or --check-approvals.")
       return 1
     }
     try {
-      const data: unknown = demo ? previewRecipe() : JSON.parse(readFileSync(argv[1]!, "utf8"))
+      const data: unknown = demo
+        ? previewRecipe(argv[0] === "--check-approvals")
+        : JSON.parse(readFileSync(argv[1]!, "utf8"))
       if (!demo && apiKey !== undefined && (!apiKey.trim() || /\s/.test(apiKey))) throw Error()
       const registry =
         demo || apiKey === undefined
-          ? previewRegistry()
+          ? previewRegistry(
+              typeof data === "object" &&
+                data !== null &&
+                "scenario" in data &&
+                data.scenario === "approvals",
+            )
           : workspaceRegistry(() => apiKey, env["TALONIC_BASE_URL"], false, false)
       const result = await runRecipe(registry, data)
       out(JSON.stringify(result))

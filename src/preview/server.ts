@@ -2,100 +2,186 @@ import { registerRegistryJobs, type Table, type Registry } from "../tools/regist
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import sample from "./sample.json" with { type: "json" }
+import approvalData from "./approval-sample.json" with { type: "json" }
+import original from "./sample.json" with { type: "json" }
 import { SERVER_NAME, VERSION } from "../version.js"
 
 // Only the reviewed public projection from platform/packages/api/src/api/sandbox.
 // No credential, URL, workspace client or mutable session in this server.
-const snapshot = createHash("sha256").update(JSON.stringify(sample)).digest("hex")
-const size = 9
-const rows = sample.tables.map(({ path, columns, rows }) =>
-  rows.map(([record, ...values]) => {
-    if (typeof record !== "number" || values.length !== columns.length)
-      throw Error("Invalid preview row")
+function projection(approvals: boolean) {
+  const sample = approvals ? approvalData : original
+  const snapshot = createHash("sha256").update(JSON.stringify(sample)).digest("hex")
+  const size = 9
+  const rows = sample.tables.map(({ path, columns, rows }) =>
+    rows.map(([record, ...values]) => {
+      if (typeof record !== "number" || values.length !== columns.length)
+        throw Error("Invalid preview row")
+      return {
+        path,
+        record,
+        cells: Object.fromEntries(columns.map((c, i) => [c, String(values[i])])),
+      }
+    }),
+  )
+  type Row = (typeof rows)[number][number]
+  const links = sample.links.map(({ src, dst, ref, key }) => {
+    const targets = new Map(rows[dst]!.map((row) => [row.cells[key], row]))
+    if (targets.size !== rows[dst]!.length || targets.has(undefined) || targets.has(""))
+      throw Error("Ambiguous preview key")
+    return { from: sample.tables[src]!.path, to: sample.tables[dst]!.path, ref, key, targets }
+  })
+  const catalog = sample.tables.map(({ path, columns, rows }) => ({
+    path,
+    columns,
+    records: rows.length,
+  }))
+  const all = rows.flat()
+  const offset = z
+    .number()
+    .int()
+    .min(0)
+    .max(all.length)
+    .optional()
+    .describe("Continue with the previous next offset and the same inputs.")
+  function page<T>(items: T[], start: number) {
     return {
-      path,
-      record,
-      cells: Object.fromEntries(columns.map((c, i) => [c, String(values[i])])),
+      total: items.length,
+      evidence: items.slice(start, start + size),
+      next: start + size < items.length ? start + size : null,
     }
-  }),
-)
-type Row = (typeof rows)[number][number]
-const links = sample.links.map(({ src, dst, ref, key }) => {
-  const targets = new Map(rows[dst]!.map((row) => [row.cells[key], row]))
-  if (targets.size !== rows[dst]!.length || targets.has(undefined) || targets.has(""))
-    throw Error("Ambiguous preview key")
-  return { from: sample.tables[src]!.path, to: sample.tables[dst]!.path, ref, key, targets }
-})
-const catalog = sample.tables.map(({ path, columns, rows }) => ({
-  path,
-  columns,
-  records: rows.length,
-}))
-const all = rows.flat()
-const offset = z
-  .number()
-  .int()
-  .min(0)
-  .max(all.length)
-  .optional()
-  .describe("Continue with the previous next offset and the same inputs.")
-function page<T>(items: T[], start: number) {
-  return {
-    total: items.length,
-    evidence: items.slice(start, start + size),
-    next: start + size < items.length ? start + size : null,
   }
-}
-function trace(value: string, start = 0) {
-  const hits = all.filter((row) => Object.values(row.cells).includes(value))
-  const seen = new Map<Row, { path: string; record: number; ref: string; key: string } | null>()
-  for (const hit of hits) {
-    if (seen.has(hit)) continue
-    seen.set(hit, null)
-    const queue = [hit]
-    for (const source of queue) {
-      for (const link of links) {
-        if (source.path !== link.from) continue
-        const target = link.targets.get(source.cells[link.ref])
-        if (!target) throw Error("Broken preview link")
-        if (seen.has(target)) continue
-        seen.set(target, { path: source.path, record: source.record, ref: link.ref, key: link.key })
-        queue.push(target)
+  function trace(value: string, start = 0) {
+    const hits = all.filter((row) => Object.values(row.cells).includes(value))
+    const seen = new Map<Row, { path: string; record: number; ref: string; key: string } | null>()
+    for (const hit of hits) {
+      if (seen.has(hit)) continue
+      seen.set(hit, null)
+      const queue = [hit]
+      for (const source of queue) {
+        for (const link of links) {
+          if (source.path !== link.from) continue
+          const target = link.targets.get(source.cells[link.ref])
+          if (!target) throw Error("Broken preview link")
+          if (seen.has(target)) continue
+          seen.set(target, {
+            path: source.path,
+            record: source.record,
+            ref: link.ref,
+            key: link.key,
+          })
+          queue.push(target)
+        }
       }
     }
+    const linked = [...seen.keys()]
+    const { table, column, unit } = sample.measure
+    const path = sample.tables[table]!.path
+    const amounts = linked.filter((r) => r.path === path).map((r) => r.cells[column])
+    const sum = amounts.reduce((n, x) => n + Number(x?.replace(".", "")), 0)
+    const aggregate =
+      amounts.length &&
+      amounts.every((x) => x && /^-?\d+\.\d{2}$/.test(x)) &&
+      Number.isSafeInteger(sum)
+        ? { path, column, unit, sum: sum / 100, records: amounts.length }
+        : null
+    return {
+      direct: hits.length,
+      aggregate,
+      ...page(
+        linked.map((row) => ({ ...row, via: seen.get(row) })),
+        start,
+      ),
+    }
   }
-  const linked = [...seen.keys()]
-  const { table, column, unit } = sample.measure
-  const path = sample.tables[table]!.path
-  const amounts = linked.filter((r) => r.path === path).map((r) => r.cells[column])
-  const sum = amounts.reduce((n, x) => n + Number(x?.replace(".", "")), 0)
-  const aggregate =
-    amounts.length &&
-    amounts.every((x) => x && /^-?\d+\.\d{2}$/.test(x)) &&
-    Number.isSafeInteger(sum)
-      ? { path, column, unit, sum: sum / 100, records: amounts.length }
-      : null
+  function result(payload: Record<string, unknown>) {
+    const data = {
+      synthetic: true,
+      snapshot,
+      scope: "Offline sample only. No workspace was queried.",
+      ...payload,
+    }
+    return {
+      content: [{ type: "text" as const, text: JSON.stringify(data) }],
+      structuredContent: data,
+    }
+  }
+  function previewRecipe() {
+    const link = links[0]!
+    return {
+      version: 1,
+      mode: "sample",
+      ...(approvals ? { scenario: "approvals" } : {}),
+      left: {
+        table_id: link.from,
+        key: link.ref,
+        ...(approvals ? { amount: "InvoiceAmountNet" } : {}),
+      },
+      right: { table_id: link.to, key: link.key, ...(approvals ? { amount: "ApprovedNet" } : {}) },
+    }
+  }
+
+  function previewRegistry(): Registry {
+    const tables: Table[] = sample.tables.map((t) => ({
+      id: t.path,
+      name: t.path,
+      columns: t.columns,
+      status: "ready",
+      row_count: t.rows.length,
+      source_type: "sample",
+    }))
+    // Illustrative history and a derived note are separate from the immutable table snapshot.
+    const history = [
+      { client: "example-editor", state: "active", request_count: 4, mine: true },
+      { client: "example-agent", state: "failed", request_count: 1, mine: true },
+    ]
+    const note = {
+      id: "derived-note",
+      text: "Sample reference " + sample.example + " appears in " + sample.tables[0]!.path + ".",
+      derived: true,
+    }
+    return {
+      sample: snapshot,
+      scenario: approvals ? "approvals" : undefined,
+      inventory: async () => ({ tables, access: { scopes: ["sample only"] }, sources: null }),
+      table: async (id) => {
+        const t = tables.find((t) => t.id === id)
+        if (!t) throw Error("Unknown sample table. Use talonic_discover_data.")
+        return t
+      },
+      read: async (t) =>
+        rows[tables.indexOf(t)]!.map((r) => ({ id: String(r.record), cells: r.cells })),
+      documents: async (q) => ({
+        documents: note.text.toLowerCase().includes(q.toLowerCase()) ? [note] : [],
+        coverage: "One derived note only. No independent document evidence.",
+      }),
+      history: async (person) => ({
+        sees: "own",
+        connections: person ? [] : history,
+        total: person ? 0 : history.length,
+      }),
+    }
+  }
+
   return {
-    direct: hits.length,
-    aggregate,
-    ...page(
-      linked.map((row) => ({ ...row, via: seen.get(row) })),
-      start,
-    ),
+    sample,
+    catalog,
+    links,
+    trace,
+    result,
+    page,
+    offset,
+    all,
+    previewRegistry,
+    previewRecipe,
   }
 }
-function result(payload: Record<string, unknown>) {
-  const data = {
-    synthetic: true,
-    snapshot,
-    scope: "Offline sample only. No workspace was queried.",
-    ...payload,
-  }
-  return {
-    content: [{ type: "text" as const, text: JSON.stringify(data) }],
-    structuredContent: data,
-  }
+const standard = projection(false)
+const approval = projection(true)
+export function previewRegistry(approvals = false) {
+  return (approvals ? approval : standard).previewRegistry()
+}
+export function previewRecipe(approvals = false) {
+  return (approvals ? approval : standard).previewRecipe()
 }
 const annotations = {
   readOnlyHint: true,
@@ -103,7 +189,10 @@ const annotations = {
   idempotentHint: true,
   openWorldHint: false,
 }
-export function createPreviewServer() {
+export function createPreviewServer(approvals = false) {
+  const { sample, catalog, links, trace, result, page, offset, all } = approvals
+    ? approval
+    : standard
   const server = new McpServer(
     { name: SERVER_NAME, version: VERSION },
     {
@@ -123,6 +212,16 @@ export function createPreviewServer() {
     async () =>
       result({
         tables: catalog,
+        comparison: {
+          tool: "talonic_reconcile_records",
+          arguments: { left: previewRecipe(approvals).left, right: previewRecipe(approvals).right },
+        },
+        ...(!approvals
+          ? {
+              approval_sample:
+                "Restart offline with --sample-approvals to compare billed and approved amounts.",
+            }
+          : {}),
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
@@ -170,57 +269,6 @@ export function createPreviewServer() {
     },
     async ({ value, offset }) => result(trace(value, offset)),
   )
-  registerRegistryJobs(server, previewRegistry())
+  registerRegistryJobs(server, previewRegistry(approvals))
   return server
-}
-
-export function previewRecipe() {
-  const link = links[0]!
-  return {
-    version: 1,
-    mode: "sample",
-    left: { table_id: link.from, key: link.ref },
-    right: { table_id: link.to, key: link.key },
-  }
-}
-
-export function previewRegistry(): Registry {
-  const tables: Table[] = sample.tables.map((t) => ({
-    id: t.path,
-    name: t.path,
-    columns: t.columns,
-    status: "ready",
-    row_count: t.rows.length,
-    source_type: "sample",
-  }))
-  // Illustrative history and a derived note are separate from the immutable table snapshot.
-  const history = [
-    { client: "example-editor", state: "active", request_count: 4, mine: true },
-    { client: "example-agent", state: "failed", request_count: 1, mine: true },
-  ]
-  const note = {
-    id: "derived-note",
-    text: "Sample reference " + sample.example + " appears in " + sample.tables[0]!.path + ".",
-    derived: true,
-  }
-  return {
-    sample: snapshot,
-    inventory: async () => ({ tables, access: { scopes: ["sample only"] }, sources: null }),
-    table: async (id) => {
-      const t = tables.find((t) => t.id === id)
-      if (!t) throw Error("Unknown sample table. Use talonic_discover_data.")
-      return t
-    },
-    read: async (t) =>
-      rows[tables.indexOf(t)]!.map((r) => ({ id: String(r.record), cells: r.cells })),
-    documents: async (q) => ({
-      documents: note.text.toLowerCase().includes(q.toLowerCase()) ? [note] : [],
-      coverage: "One derived note only. No independent document evidence.",
-    }),
-    history: async (person) => ({
-      sees: "own",
-      connections: person ? [] : history,
-      total: person ? 0 : history.length,
-    }),
-  }
 }

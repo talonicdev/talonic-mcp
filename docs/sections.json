@@ -7313,7 +7313,7 @@
     "faq": [
       {
         "question": "How do I reproduce the check?",
-        "answer": "Use the example to match work orders to issues. Expect 32 unique matches. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
+        "answer": "Use the example to match work orders to issues. Expect 32 unique matches. To check amounts, run `npx -y @talonic/mcp@latest --check-approvals` offline. Expect 30 matches and two differences despite equal totals. For MCP, launch with `--sample-approvals` without a key and use the comparison arguments from talonic_explore. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
       }
     ],
     "mentions": []

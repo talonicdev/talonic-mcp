@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Try a synthetic invoice with offsetting approval differences via `--check-approvals` or the offline MCP server with `--sample-approvals`. Saved recipes preserve the selected sample.
 - Read a stored schema result with `talonic_get_extraction` and `request_id`. Extraction responses accept per-field confidence basis and result links. Busy requests and temporary key-store failures keep the original retry key and show the retry delay.
 
 ### Fixed
