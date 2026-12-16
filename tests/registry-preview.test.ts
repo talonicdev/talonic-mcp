@@ -42,6 +42,11 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     const first = await call("talonic_explore")
     expect(first.snapshot).toBe("0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7")
     expect(first.relationships).toHaveLength(2)
+    const signUp = new URL(first.own_data.no_account.sign_up)
+    expect(signUp.origin + signUp.pathname).toBe("https://app.talonic.com/signup")
+    expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
+    expect(first.own_data.has_account.connect).toBe("https://mcp.talonic.com/mcp")
+    expect(client.getInstructions()).toContain(first.own_data.has_account.connect)
     const search = await call("talonic_sample_search", { query: "InVoIcE" })
     expect(search.total).toBe(32)
     const value = search.evidence[0].cells.InvoiceNumber

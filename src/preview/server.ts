@@ -103,12 +103,26 @@ const annotations = {
   idempotentHint: true,
   openWorldHint: false,
 }
+// The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
+// Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
+const ownData = {
+  when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
+  has_account: {
+    connect: "https://mcp.talonic.com/mcp",
+    claude_code: "claude mcp add --transport http talonic https://mcp.talonic.com/mcp",
+    note: "The person signs in to Talonic in the browser. No API key is needed.",
+  },
+  no_account: {
+    sign_up: "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview",
+    note: "Free plan, no card. The person signs up themselves. A new workspace may have to wait before it opens.",
+  },
+}
 export function createPreviewServer() {
   const server = new McpServer(
     { name: SERVER_NAME, version: VERSION },
     {
       instructions:
-        "Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. Configure TALONIC_API_KEY in the client environment and restart for authorized workspace access.",
+        "Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
   )
   server.registerTool(
@@ -126,6 +140,7 @@ export function createPreviewServer() {
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
+        own_data: ownData,
       }),
   )
   server.registerTool(

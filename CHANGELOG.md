@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- The keyless sample now says how to continue with your own data. `talonic_explore` returns `own_data`: sign in at `mcp.talonic.com` with an existing account, or the sign-up link for a new one. The server instructions point there instead of asking for an API key and a restart.
+
 ## [0.1.132] - 2026-12-15
 
 ### Changed
