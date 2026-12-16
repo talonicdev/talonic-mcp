@@ -72,6 +72,24 @@ export function sessionHookOutput(
   }
 }
 
+/**
+ * The hook output for a step between the person's messages (an edit, the end of a turn): what the platform has for
+ * the session, in the form that event takes, or `{}` when there is nothing, so the session sees nothing at all.
+ * After a tool call it is added context. At the end of a turn the session goes on with it instead of stopping;
+ * the platform gives each note once, so a turn is continued once per note and never in a loop. PURE.
+ */
+export function betweenPromptsOutput(
+  hook: string | undefined,
+  context?: string,
+): Record<string, unknown> {
+  const text = (context ?? "").trim()
+  if (!text) return {}
+  if (hook === "Stop") return { decision: "block", reason: text }
+  if (hook === "PostToolUse")
+    return { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } }
+  return {}
+}
+
 export const WORK_DESCRIPTION = [
   "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.",
   "USE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
@@ -180,14 +198,15 @@ export async function handleWorkSession(
       "/v1/thread/work/session",
       {
         body: {
-          ...(observation ? { observation } : {}),
+          // This hook hands what the step answers to its session, so a note may be taken now.
+          ...(observation ? { observation, news: true } : {}),
           session,
           ...(project ? { project } : {}),
           ...(args.private === true ? { private: true } : {}),
         },
       },
     )
-    if (observation) return jsonOk({})
+    if (observation) return jsonOk(betweenPromptsOutput(hook, out.context))
     if (fromHook) return jsonOk(sessionHookOutput(out, session))
     return jsonOk(!supplied && out.new_session ? { ...out, session } : out)
   } catch (err) {

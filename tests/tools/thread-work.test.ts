@@ -118,9 +118,32 @@ describe("thread work: a working session", () => {
       session: "s1",
       project: "parser",
       observation,
+      news: true,
     })
     await handleWorkSession(() => "t", "https://api.example", { hook, project: "parser" })
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("hands a waiting note to the session after an edit and at the end of a turn", async () => {
+    const note = "News for this session from the person's Talonic agent:\n- The review is done."
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => ok({ context: ` ${note} `, new_session: false })),
+    )
+    const step = async (name: string) =>
+      out(await handleWorkSession(() => "t", "https://api.example", { ...hook, hook: name }))
+    expect(await step("PostToolUse")).toEqual({
+      hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: note },
+    })
+    // The turn goes on with the note instead of ending.
+    expect(await step("Stop")).toEqual({ decision: "block", reason: note })
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => {
+        throw new Error("down")
+      }),
+    )
+    expect(await step("Stop")).toEqual({})
   })
 
   it("from a hook, becomes added context, or nothing, and never fails the session", async () => {
