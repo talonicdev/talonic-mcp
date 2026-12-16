@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.136",
+  "version": "0.1.137",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "Discover and reconcile data across tables, documents and connected systems. Build reusable checks and explore an offline synthetic registry via MCP.",
   "license": "MIT",
