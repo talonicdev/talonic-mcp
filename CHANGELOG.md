@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Read your own assistant sessions separately with `talonic_thread_work_read` and `sessions: true`. Assistants without native IDs can reuse the ID returned when they start reporting.
+
 ## [0.1.135] - 2026-12-16
 
 ### Added
