@@ -42,6 +42,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -55,6 +56,7 @@
     "talonic-mcp": "dist/server.js"
   },
   "files": [
+    "src/preview/approval-sample.json",
     "dist",
     "README.md",
     "LICENSE",

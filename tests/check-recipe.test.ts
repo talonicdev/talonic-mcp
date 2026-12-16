@@ -51,3 +51,45 @@ it("rejects foreign modes, versions and extra instructions before reading any da
   }
   expect(spy).not.toHaveBeenCalled()
 })
+
+it("reports offsetting differences and keeps the approval recipe in its own projection", async () => {
+  const out = vi.fn()
+  expect(await main(["--check-approvals"], { TALONIC_API_KEY: "secret" }, out)).toBe(2)
+  const report = JSON.parse(out.mock.calls[0]![0])
+  expect(report).toMatchObject({
+    synthetic: true,
+    snapshot: "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
+    status: "review",
+    counts: { matched: 30, different_amount: 2 },
+    recipe: { scenario: "approvals" },
+  })
+  expect(report.evidence.filter((r: { state: string }) => r.state !== "matched")).toEqual([
+    {
+      key: "FX-101842",
+      state: "different_amount",
+      left: ["3"],
+      right: ["3"],
+      amounts: ["85", "70"],
+    },
+    {
+      key: "FX-102352",
+      state: "different_amount",
+      left: ["65"],
+      right: ["70"],
+      amounts: ["85", "100"],
+    },
+  ])
+  for (const side of [0, 1]) {
+    expect(
+      report.evidence.reduce(
+        (sum: number, row: { amounts: string[] }) =>
+          sum + Math.round(Number(row.amounts[side]) * 100),
+        0,
+      ),
+    ).toBe(276700)
+  }
+  expect((await runRecipe(previewRegistry(true), report.recipe)).digest).toBe(report.digest)
+  await expect(runRecipe(previewRegistry(), report.recipe)).rejects.toThrow()
+  await expect(runRecipe(previewRegistry(true), previewRecipe())).rejects.toThrow()
+  expect(await main(["--sample-approvals"], { TALONIC_API_KEY: "secret" }, out, vi.fn())).toBe(1)
+})
