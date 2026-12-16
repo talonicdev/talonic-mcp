@@ -19,6 +19,8 @@ import { growthGet, NAMED_READ, NOT_YET, READ_ONLY } from "./growth.js"
  * - `coverage`: how complete the source data is, for whoever maintains it. `talonic_growth_data_health` answers
  *   whether the figures can be believed.
  * - `access`: the probe.
+ *
+ * Reads only: taking or muting an exception and switching the morning brief on stay in the person's own agent.
  */
 
 type Args = Record<string, string | number | boolean | undefined>
@@ -30,6 +32,8 @@ interface GrowthRead {
   path: string
   /** The read names people or workspaces: it needs the identified level. */
   identified?: boolean
+  /** Open to every growth reader, but an identified one also gets names, and that read is recorded. */
+  namesForSome?: boolean
   description: string[]
   input: z.ZodRawShape
 }
@@ -225,12 +229,12 @@ export const GROWTH_READS: readonly GrowthRead[] = [
     description: [
       "Read whether clicks on the website and the free tools reach the app: of the clicks that lead to sign-up, and apart",
       "from them to sign-in, how many carried a reference, how many of those landed, why the others did not, and how many",
-      "landings became a usable sign-up, over recent full days.",
+      "landings became a usable sign-up, over recent full UTC days (today is never included).",
       "",
       "USE WHEN: asked whether sign-up clicks arrive, whether the click target is met, or which page area or source loses them.",
       COUNTS,
       "ARGS: both optional: days (default 28), by (surface | placement | source).",
-      "RETURNS: { days, waiting_time_hours, target { action, link_rate, verdict }, sign_up { totals, series[], split[]? }, sign_in { ... }, data_gaps[], freshness }. The target is on link_rate: the share of all such clicks that reached the app, at least (link_rate_max: at most). Give target.verdict as it is: met, missed or unknown, and say unknown as unknown. match_rate speaks only for clicks that carried a reference and is never the result. A null figure is not known, never 0.",
+      "RETURNS: { days, waiting_time_hours, last_counted_at, counted_by_last_run, days_not_counted[]?, target { action, link_rate, verdict }, sign_up { totals, series[], split[]? }, sign_in { ... }, data_gaps[], freshness }. The target is on link_rate: the share of all such clicks that reached the app, at least (link_rate_max: at most). Give target.verdict as it is: met, missed or unknown, and say unknown as unknown. It is unknown while counted_by_last_run is false (the count is not current) or days_not_counted lists a day: say that then, and do not work out a verdict yourself. match_rate speaks only for clicks that carried a reference and is never the result. A null figure is not known, never 0.",
       GAPS,
     ],
     input: {
@@ -256,7 +260,7 @@ export const GROWTH_READS: readonly GrowthRead[] = [
       "DO NOT USE WHEN: the question is which workspaces (talonic_growth_commercial_changes).",
       `${INTERNAL} Counts and sums only, no names.`,
       "ARGS: history_days (optional, default 90).",
-      "RETURNS: { as_known_on, periods[], history[], data_gaps[], freshness }, one period per 7, 30 and 90 days. Fields ending in _minor are cents. A null figure is not known: say why from revenue_missing or events_incomplete, never report it as 0. Workspaces on a contract or a marketplace are in no revenue figure; contract_workspaces and marketplace_workspaces count them.",
+      "RETURNS: { as_known_on, periods[], history[], data_gaps[], freshness }, one period per 7, 30 and 90 days. Fields ending in _minor are cents. A null figure is not known: say why from revenue_missing or events_incomplete, never report it as 0. One payment or refund of unknown amount or currency leaves its total empty; paid_without_amount and refunds_without_amount say how many there were. Workspaces on a contract or a marketplace are in no revenue figure; contract_workspaces and marketplace_workspaces count them.",
       GAPS,
     ],
     input: { history_days: days(365, 90, "Days of history") },
@@ -310,7 +314,7 @@ export const GROWTH_READS: readonly GrowthRead[] = [
     path: "data-health",
     description: [
       "Read whether the growth data can be believed right now: for each feed (website, free tools, website forms, sign-up",
-      "attempts, accounts, product use, daily figures, billing) when its last record came in and whether that is normal for",
+      "attempts, accounts, product use, daily figures, billing, and the count of clicks to the app) when its last record came in and whether that is normal for",
       "it, when the data was last brought up to date, whether the last full check agreed, and until which day the website",
       "and free-tool days are counted and published.",
       "",
@@ -320,6 +324,78 @@ export const GROWTH_READS: readonly GrowthRead[] = [
       "RETURNS: { feeds[], last_run_at, last_full_check_at, last_full_check_agreed, daily_counts[], waiting_changes[] }. Only a feed with status ok makes a 0 mean that nothing happened; stale, silent and unknown do not: say which feed is quiet instead of reporting the figure as a fact.",
     ],
     input: {},
+  },
+  {
+    name: "talonic_growth_exceptions",
+    title: "Growth: What Needs Attention",
+    path: "exceptions",
+    namesForSome: true,
+    description: [
+      "Read what needs attention in growth right now, most basic first: growth data that is late, sources that went quiet,",
+      "sign-up steps where more people stop than usual, people waiting for our approval, people with an account who did not",
+      "get in, workspaces without a first result, checkouts not finished, failed payments, and subscriptions set to end.",
+      "",
+      "USE WHEN: asked what needs attention, what is going wrong, or whom to follow up with.",
+      "DO NOT USE WHEN: the question is what moved week over week (talonic_growth_changes).",
+      `${INTERNAL} Every growth reader gets the ones that name nobody; those that name people or workspaces need identified growth access, and not_shown lists the kinds left out without it. ${NAMED_READ} Use names only for the question asked.`,
+      "ARGS: both optional: kind (one kind only), include_muted (default false).",
+      "RETURNS: { as_of, total, muted, counts, exceptions[], omitted?, held_back[], not_shown[]? } with each exception { key, kind, subject, since, evidence, next_action, recovers_when, owner, muted_until? }. Tell data problems (data_late, feed_quiet) before anything else. held_back lists the kinds that could not be judged and because of what: say so, it does not mean nothing was found. muted counts the ones left out because somebody muted them.",
+      "This tool only reads. Taking one on or muting it is done in the person's Talonic personal agent. A message to anyone outside needs the person to approve it first.",
+    ],
+    input: {
+      kind: z
+        .enum([
+          "data_late",
+          "feed_quiet",
+          "step_failing",
+          "approval_waiting",
+          "signup_stuck",
+          "first_result_late",
+          "checkout_left",
+          "payment_failed",
+          "cancelling",
+        ])
+        .optional()
+        .describe("Only this kind (default: all)."),
+      include_muted: z.boolean().optional().describe("Include muted ones (default false)."),
+    },
+  },
+  {
+    name: "talonic_growth_brief",
+    title: "Growth: Morning Brief",
+    path: "brief",
+    description: [
+      "Read the figures of the growth morning brief as of now: yesterday's sign-ups, how many reached a workspace, and what",
+      "needs attention by kind.",
+      "",
+      "USE WHEN: asked for a short growth update or the morning brief.",
+      "DO NOT USE WHEN: asked who is behind it or why (talonic_growth_exceptions).",
+      COUNTS,
+      "ARGS: none.",
+      "RETURNS: { day, signups, reached_workspace, open[], held_back[] } for the UTC day before today. signups counts sign-ups started. Count open by kind; source names the quiet feed, and key is opaque. signups:null or reached_workspace:null is not known, never 0. held_back lists the kinds that could not be judged: say so, it does not mean nothing was found.",
+      "This tool only reads. Having the brief sent every morning is switched on or off in the person's Talonic personal agent.",
+    ],
+    input: {},
+  },
+  {
+    name: "talonic_growth_experiments",
+    title: "Growth: Experiments",
+    path: "experiments",
+    description: [
+      "List the growth experiments: what is tried on whom, how many could see it and did, baseline, target and where it",
+      "stands, what must not get worse, when it has run long enough, and what was decided.",
+      "",
+      "USE WHEN: asked which growth experiments run, how one stands, or what was decided and why.",
+      COUNTS,
+      "ARGS: include_concluded (optional, default false).",
+      "RETURNS: { experiments[] } with each { id, title, hypothesis, status, population, eligible, exposed, measure, baseline, target, now, now_as_of, guardrail, started_on, matures_on, mature, standing, decision, decision_reason, decided_at, missing[] }. While mature is not true its standing, won included, is not a result: say so. missing lists what was never written down. A null figure is not known, never 0.",
+    ],
+    input: {
+      include_concluded: z
+        .boolean()
+        .optional()
+        .describe("Include finished experiments (default false)."),
+    },
   },
 ]
 

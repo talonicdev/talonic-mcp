@@ -231,6 +231,10 @@ describe("governed growth reads", () => {
     await read("talonic_growth_revenue", { history_days: 30 })
     await read("talonic_growth_commercial_changes", { kind: "upgraded", include_flagged: true })
     await read("talonic_growth_data_health", {})
+    await read("talonic_growth_exceptions", { kind: "feed_quiet", include_muted: true })
+    await read("talonic_growth_exceptions", { include_muted: false })
+    await read("talonic_growth_brief", {})
+    await read("talonic_growth_experiments", { include_concluded: true })
 
     const base = "https://api.talonic.com/v1/growth"
     expect(fetchMock.mock.calls.map((c) => (c as [string])[0])).toEqual([
@@ -243,6 +247,10 @@ describe("governed growth reads", () => {
       `${base}/revenue?history_days=30`,
       `${base}/commercial-changes?kind=upgraded&include_flagged=true`,
       `${base}/data-health`,
+      `${base}/exceptions?kind=feed_quiet&include_muted=true`,
+      `${base}/exceptions`,
+      `${base}/brief`,
+      `${base}/experiments?include_concluded=true`,
     ])
   })
 
@@ -304,11 +312,16 @@ describe("governed growth reads", () => {
       expect(Object.keys(without)).not.toContain(r.name)
       const { description } = withGrowth[r.name]!
       expect(description).not.toContain("\u2014")
-      expect(description.includes("The platform records who read it."), r.name).toBe(!!r.identified)
+      expect(description.includes("The platform records who read it."), r.name).toBe(
+        !!(r.identified || r.namesForSome),
+      )
     }
     expect(withGrowth["talonic_growth_signup_clicks"]!.description).toContain(
       "The target is on link_rate",
     )
+    for (const name of ["talonic_growth_exceptions", "talonic_growth_brief"])
+      expect(withGrowth[name]!.description).toContain("it does not mean nothing was found")
+    expect(withGrowth["talonic_growth_experiments"]!.description).toContain("is not a result")
   })
 })
 
