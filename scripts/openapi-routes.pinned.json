@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-14T21:37:09.938Z",
+  "fetched_at": "2026-12-16T13:06:30.267Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -995,6 +995,31 @@
     "/v1/account": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sandbox": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sandbox/sessions": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sandbox/explore": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sandbox/draft": {
+      "methods": [
+        "GET",
+        "PUT"
       ],
       "uuid_params": []
     },
@@ -7454,6 +7479,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/commitments/close": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/lists/{key}/rows/{row}/history": {
       "methods": [
         "GET"
@@ -7971,6 +8002,12 @@
         "GET",
         "POST",
         "DELETE"
+      ],
+      "uuid_params": []
+    },
+    "/v1/workspace/readiness": {
+      "methods": [
+        "GET"
       ],
       "uuid_params": []
     },
