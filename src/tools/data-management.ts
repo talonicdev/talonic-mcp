@@ -83,7 +83,7 @@ const GET_EXTRACTION = describe({
   what: "One extraction in full: its fields with values, types and confidence, and the document it belongs to.",
   use: "inspecting how a document's values were captured before correcting them.",
   not: "just the field → value map (talonic_get_extraction_data).",
-  args: "`extraction_id` (UUID; the document id), optional `include_provenance` for available field evidence.",
+  args: "`extraction_id` (UUID; the document id), optional `request_id` for the stored result of one schema request, optional `include_provenance` for available field evidence.",
   returns: "The extraction with its fields, confidence and links.",
 })
 
@@ -340,9 +340,17 @@ export const dataManagementGroup: ToolGroup = {
       route: "GET /v1/extractions/{extractionId}",
       inputSchema: {
         ...extractionId,
+        request_id: z
+          .string()
+          .trim()
+          .min(1)
+          .optional()
+          .describe(
+            "Read this specific schema result using the request_id returned by talonic_extract.",
+          ),
         include_provenance: z.boolean().optional().describe("Request available field evidence."),
       },
-      query: ["include_provenance"],
+      query: ["request_id", "include_provenance"],
       annotations: READ,
     },
     getExtractionData,

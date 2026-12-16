@@ -14,6 +14,7 @@ export type Table = {
 }
 export interface Registry {
   sample?: string
+  scenario?: "approvals"
   inventory: () => Promise<{ tables: Table[]; access: unknown; sources: unknown }>
   table: (id: string) => Promise<Table>
   read: (table: Table) => Promise<RecordRow[]>
@@ -234,7 +235,13 @@ async function tables(registry: Registry, left: Side, right: Side) {
 }
 
 function recipe(registry: Registry, left: Side, right: Side) {
-  return { version: 1, mode: registry.sample ? "sample" : "workspace", left, right }
+  return {
+    version: 1,
+    ...(registry.scenario ? { scenario: registry.scenario } : {}),
+    mode: registry.sample ? "sample" : "workspace",
+    left,
+    right,
+  }
 }
 
 async function reconcile(registry: Registry, left: Side, right: Side) {
@@ -260,6 +267,7 @@ export async function runRecipe(registry: Registry, raw: unknown) {
   const { left, right } = z
     .object({
       version: z.literal(1),
+      ...(registry.scenario ? { scenario: z.literal(registry.scenario) } : {}),
       mode: z.literal(registry.sample ? "sample" : "workspace"),
       left: side,
       right: side,

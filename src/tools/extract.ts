@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
-import type { ExtractParams, Talonic } from "@talonic/node"
+import { TalonicError, type ExtractParams, type Talonic } from "@talonic/node"
 import { z } from "zod"
 import { workspaceSchema, jsonOk, toolError, validationError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
@@ -126,6 +126,10 @@ export const outputSchema = {
     .describe("Schema metadata: which schema was used and how it can be saved."),
   confidence: z
     .object({
+      basis: z
+        .record(z.string(), z.enum(["captured", "estimated"]))
+        .optional()
+        .describe("How each score was obtained. Estimated scores are placeholders."),
       overall: z.number().describe("0..1 confidence for the extraction as a whole."),
       fields: z.record(z.string(), z.number()).describe("Per-field confidence map (0..1)."),
     })
@@ -155,6 +159,7 @@ export const outputSchema = {
   links: z
     .object({
       self: z.string().optional(),
+      result: z.string().optional().describe("Read this exact schema result."),
       extractions: z.string().optional(),
       document: z.string().optional(),
       dashboard: z.string().optional(),
@@ -328,11 +333,48 @@ export async function handleExtract(
       return jsonOk({
         ...wire,
         next_step:
-          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. Request include_provenance again for evidence. Otherwise open links.dashboard.",
+          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. For a schema extraction, pass this request_id to read the stored result. Request include_provenance again for evidence. Otherwise open links.dashboard.",
       })
     }
     return jsonOk(wire)
   } catch (err) {
+    if (
+      err instanceof TalonicError &&
+      err.status === 503 &&
+      err.code === "idempotency_unavailable" &&
+      args.idempotency_key
+    ) {
+      const guidance =
+        "retryAfterSeconds" in err && typeof err.retryAfterSeconds === "number"
+          ? `Wait ${err.retryAfterSeconds} seconds, then repeat the same request with the same idempotency_key.`
+          : err.message
+      return validationError(`503 idempotency_unavailable. ${guidance} Do not start a new upload.`)
+    }
+    if (err instanceof TalonicError && err.status === 409 && args.idempotency_key) {
+      if (err.code === "idempotent_result_unavailable") {
+        const id =
+          "documentId" in err && typeof err.documentId === "string"
+            ? err.documentId
+            : args.document_id
+        return validationError(
+          `409 idempotent_result_unavailable. ${err.message} Do not upload again. To run a new extraction use ${id ? "document_id " + id : "the original document_id"} and a new idempotency_key.`,
+        )
+      }
+      if (err.code === "idempotency_request_in_progress") {
+        const delay =
+          "retryAfterSeconds" in err && typeof err.retryAfterSeconds === "number"
+            ? err.retryAfterSeconds
+            : 2
+        return validationError(
+          `409 idempotency_request_in_progress. Wait ${delay} seconds, then repeat the same request with the same idempotency_key. Do not start a new upload.`,
+        )
+      }
+      // Older SDKs report only a generic conflict for flat error bodies.
+      if (err.code === "conflict")
+        return validationError(
+          "409 conflict. Check the original request before retrying. If still processing, wait for Retry-After and repeat only with the same idempotency_key.",
+        )
+    }
     return toolError(err)
   }
 }

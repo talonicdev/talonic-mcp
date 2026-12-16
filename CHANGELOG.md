@@ -13,6 +13,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The keyless sample now says how to continue with your own data. `talonic_explore` returns `own_data`: sign in at `mcp.talonic.com` with an existing account, or the sign-up link for a new one. The server instructions point there instead of asking for an API key and a restart.
 
+## [0.1.136] - 2026-12-16
+
+### Added
+
+- Read your own assistant sessions separately with `talonic_thread_work_read` and `sessions: true`. Assistants without native IDs can reuse the ID returned when they start reporting.
+
+## [0.1.135] - 2026-12-16
+
+### Added
+
+- Read a stored schema result with `talonic_get_extraction` and `request_id`. Extraction responses accept per-field confidence basis and result links. Busy requests and temporary key-store failures keep the original retry key and show the retry delay.
+
+### Fixed
+
+- Strict MCP clients can poll `talonic_get_document` through extraction and completion with document metadata, links and SDK response headers.
+
+## [0.1.134] - 2026-12-16
+
+### Added
+
+- Try a synthetic invoice with offsetting approval differences via `--check-approvals` or the offline MCP server with `--sample-approvals`. Saved recipes preserve the selected sample.
+
+## [0.1.133] - 2026-12-16
+
+### Changed
+
+- No user-facing changes.
+
 ## [0.1.132] - 2026-12-15
 
 ### Changed

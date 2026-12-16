@@ -124,3 +124,38 @@ it("reports a rejected credential without printing it or selecting samples", asy
   expect(err.mock.calls[0][0]).toContain("rejected")
   expect(JSON.stringify(err.mock.calls)).not.toContain("tlnc_invalid")
 })
+
+it("exposes the approval comparison from discovery through both evidence pages", async () => {
+  const client = await open(createPreviewServer(true))
+  try {
+    async function call(name: string, args: Record<string, unknown> = {}) {
+      const r = await client.callTool({ name, arguments: args })
+      expect(r.isError).toBeFalsy()
+      return JSON.parse((r.content as { text: string }[])[0]!.text)
+    }
+    const { comparison, snapshot, own_data } = await call("talonic_explore")
+    expect(own_data.has_account.claude_code).toContain(" talonic-workspace ")
+    expect(own_data.no_account.note).toContain("wait")
+    const first = await call(comparison.tool, comparison.arguments)
+    expect(first).toMatchObject({
+      snapshot,
+      next: 25,
+      status: "review",
+      recipe: { scenario: "approvals" },
+    })
+    const second = await call(comparison.tool, {
+      ...comparison.arguments,
+      offset: first.next,
+      digest: first.digest,
+    })
+    expect(second).toMatchObject({ snapshot, next: null, digest: first.digest })
+    expect(first.evidence).toContainEqual(
+      expect.objectContaining({ key: "FX-101842", state: "different_amount" }),
+    )
+    expect(second.evidence).toContainEqual(
+      expect.objectContaining({ key: "FX-102352", state: "different_amount" }),
+    )
+  } finally {
+    await client.close()
+  }
+})

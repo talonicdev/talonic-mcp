@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.132",
+  "version": "0.1.136",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "Discover and reconcile data across tables, documents and connected systems. Build reusable checks and explore an offline synthetic registry via MCP.",
   "license": "MIT",
@@ -42,6 +42,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -55,6 +56,7 @@
     "talonic-mcp": "dist/server.js"
   },
   "files": [
+    "src/preview/approval-sample.json",
     "dist",
     "README.md",
     "LICENSE",

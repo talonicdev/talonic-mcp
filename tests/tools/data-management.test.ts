@@ -87,6 +87,15 @@ describe("extractions", () => {
     await call("talonic_get_extraction", { extraction_id: DOC })
     expect(c().url).toBe(`https://api.talonic.com/v1/extractions/${DOC}`)
     vi.unstubAllGlobals()
+    c = stub({ id: DOC, request_id: "req_first" })
+    await call("talonic_get_extraction", {
+      extraction_id: DOC,
+      request_id: "req_first",
+      include_provenance: true,
+    })
+    expect(new URL(c().url).searchParams.get("request_id")).toBe("req_first")
+    expect(new URL(c().url).searchParams.get("include_provenance")).toBe("true")
+    vi.unstubAllGlobals()
     c = stub({ total: 10 })
     const res = await call("talonic_get_extraction_data", { extraction_id: DOC })
     expect(c().url).toBe(`https://api.talonic.com/v1/extractions/${DOC}/data`)

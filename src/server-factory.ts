@@ -1,4 +1,4 @@
-import { Talonic } from "@talonic/node"
+import { Talonic, VERSION as sdkVersion } from "@talonic/node"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { countToolActivity } from "./tool-activity.js"
 import { withFetch } from "./tools/_http.js"
@@ -97,6 +97,48 @@ export function makeTaggedFetch(
       return baseFetch(input, init)
     }
   }) as typeof fetch
+}
+
+// SDK 0.1.25 discards flat error codes and retries every 503 immediately
+// on its own backoff. Hand the explicit delay to the caller until the SDK
+// with keyed Retry-After support ships. Do not intercept other failures.
+function keyedExtractFetch(send: typeof fetch): typeof fetch {
+  if (sdkVersion !== "0.1.25") return send
+  return async (url, init) => {
+    const response = await send(url, init)
+    if (
+      response.status !== 503 ||
+      init?.method !== "POST" ||
+      !new Headers(init.headers).has("Idempotency-Key") ||
+      !String(url).endsWith("/v1/extract")
+    )
+      return response
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => null)
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("error" in body) ||
+      body.error !== "idempotency_unavailable"
+    )
+      return response
+    const seconds = Number(
+      response.headers.get("Retry-After") ??
+        ("retry_after_seconds" in body ? body.retry_after_seconds : undefined),
+    )
+    const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 2
+    return new Response(
+      JSON.stringify({
+        ...body,
+        code: body.error,
+        retryable: false,
+        message: `Wait ${wait} seconds, then repeat the same request with the same idempotency_key.`,
+      }),
+      { status: 503, headers: response.headers },
+    )
+  }
 }
 
 /**
@@ -416,9 +458,19 @@ export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
   "same project. Skip that initial report for private work or unclear sharing.",
   "When blocked, done or at a meaningful milestone, call talonic_thread_work once",
   "with the same project, state (blocked, done or active) and one factual line of text.",
-  "Use the same session ID when available. Keep secrets, document contents and personal",
+  "Reuse the session ID from the hook or session result for each report. Keep secrets, document contents and personal",
   "details out of both the label and text. Only say it was saved after noted: true.",
 ]
+
+/**
+ * How much of the instructions every client is known to hand to its model.
+ * Some keep only the start (Claude Code cuts at 2048 characters), so what an
+ * assistant must do unprompted has to end before this. The margin leaves room
+ * for a client that counts differently.
+ *
+ * @internal
+ */
+export const INSTRUCTIONS_KEPT_BY_EVERY_CLIENT = 2000
 
 /**
  * Server-level instructions sent in the MCP initialize result. Kept factual
@@ -445,6 +497,10 @@ export function buildServerInstructions(opts: {
     ...(opts.includeThreadTools
       ? ["Review assistant access history with talonic_monitor_mcp."]
       : []),
+    // Before the tool guide, never after it: a client may keep only the start
+    // of the instructions (see INSTRUCTIONS_KEPT_BY_EVERY_CLIENT), and a rule
+    // the assistant never received is a status nobody ever gets.
+    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Which tool for which question:",
     "(0) any question about what the documents contain (counts, totals, duplicates,",
     "comparisons, anomalies) -> talonic_ask FIRST, in one call; do not explore fields,",
@@ -507,7 +563,6 @@ export function buildServerInstructions(opts: {
           "decision-task tools; in between, call its tools with talonic_mining_call_round_tool.",
         ]
       : []),
-    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Tools that change workspace data (saving schemas, app updates, decisions) should only",
     "be called when the user asked for that change. Every error ends with a 'Next step'",
     "line: follow it.",
@@ -566,6 +621,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   // their outbound calls carry the same User-Agent surface tag as the
   // SDK-backed tools above.
   const rawToken = withFetch(getToken, taggedFetch)
+  const sdkFetch = keyedExtractFetch(taggedFetch)
 
   // Build the Talonic SDK getter. Drives every tool and the schemas resource.
   const getTalonic: () => Talonic = (() => {
@@ -583,7 +639,7 @@ export function createServer(options: CreateServerOptions): McpServer {
             token: tok,
             client: new Talonic({
               apiKey: tok,
-              fetch: taggedFetch,
+              fetch: sdkFetch,
               ...(baseUrl ? { baseUrl } : {}),
             }),
           }
@@ -594,7 +650,7 @@ export function createServer(options: CreateServerOptions): McpServer {
     if (options.apiKey) {
       const t = new Talonic({
         apiKey: options.apiKey,
-        fetch: taggedFetch,
+        fetch: sdkFetch,
         ...(baseUrl ? { baseUrl } : {}),
       })
       return () => t
