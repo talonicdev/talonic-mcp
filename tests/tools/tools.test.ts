@@ -4,6 +4,7 @@ import { Talonic } from "@talonic/node"
 import { handleSaveSchema } from "../../src/tools/save-schema"
 import {
   handleGetDocument,
+  registerGetDocument,
   outputSchema as getDocumentOutputSchema,
 } from "../../src/tools/get-document"
 import { handleSearch } from "../../src/tools/search"
@@ -94,6 +95,39 @@ describe("talonic_get_document handler", () => {
     const [url, init] = lastCall(fetchFn)
     expect(url).toContain("/v1/documents/doc_1")
     expect(init.method).toBe("GET")
+  })
+
+  it.each(["extracting", "completed"])("strict MCP polling accepts %s metadata", async (status) => {
+    const { talonic } = makeTalonic({
+      id: "doc_1",
+      status,
+      field_count: 17,
+      companies: [{ name: "Example", side: "sender", account_id: null }],
+      text_source: "ocr",
+      text_degraded: false,
+      links: { fields: "/fields", lineage: "/lineage" },
+    })
+    const server = new McpServer({ name: "poll", version: "1" })
+    registerGetDocument(server, () => talonic)
+    const client = new Client({ name: "strict", version: "1" })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await server.connect(a)
+    await client.connect(b)
+    try {
+      await client.listTools()
+      const response = await client.callTool({
+        name: "talonic_get_document",
+        arguments: { document_id: "doc_1" },
+      })
+      expect(response.structuredContent).toMatchObject({
+        status,
+        field_count: 17,
+        links: { lineage: "/lineage" },
+      })
+    } finally {
+      await client.close()
+      await server.close()
+    }
   })
 
   it("outputSchema accepts a pre-processing document with null scalars (regression: -32602 mid-poll)", () => {
@@ -356,6 +390,15 @@ describe("registered extraction contracts", () => {
     status: "complete",
     extraction_id: "doc_1",
     data: { total: 17 },
+    cached: true,
+    schema: { source: "inline", id: null, definition: { type: "object" } },
+    request_id: "req_first",
+    confidence: {
+      overall: 0.9,
+      fields: { total: 0.9 },
+      basis: { total: "captured", missing: "estimated" },
+    },
+    links: { result: "/v1/extractions/doc_1?request_id=req_first" },
     provenance: {
       total: { source_text: "Total 17", section: null, page: null },
       missing: { source_text: null, section: null, page: null },
@@ -424,6 +467,52 @@ describe("registered extraction contracts", () => {
       await client.close()
       await server.close()
     }
+  })
+
+  it("distinguishes a permanent missing result from an in-flight request", async () => {
+    const { talonic, fetchFn } = makeTalonic({})
+    fetchFn.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          code: "idempotent_result_unavailable",
+          error: "idempotent_result_unavailable",
+          message: "Missing result",
+          document_id: "doc_1",
+        },
+        409,
+      ),
+    )
+    const result = await handleExtract(talonic, {
+      document_id: "doc_1",
+      auto_schema: true,
+      idempotency_key: "one",
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain("document_id doc_1 and a new idempotency_key")
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it("retains the retry key on a busy extraction without issuing a second upload", async () => {
+    const { talonic, fetchFn } = makeTalonic({})
+    fetchFn.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          code: "idempotency_request_in_progress",
+          error: "idempotency_request_in_progress",
+          message: "Busy",
+          retry_after_seconds: 2,
+        },
+        409,
+      ),
+    )
+    const result = await handleExtract(talonic, {
+      document_id: "doc_1",
+      auto_schema: true,
+      idempotency_key: "one",
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain("same idempotency_key")
+    expect(fetchFn).toHaveBeenCalledTimes(1)
   })
 
   it("preserves cached pending responses and names a failed replay", async () => {

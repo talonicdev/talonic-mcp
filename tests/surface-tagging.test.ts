@@ -65,6 +65,38 @@ describe("raw-fetch tools use the server's tagged fetch", () => {
     expect(new Headers(init.headers).get("user-agent")).toBe(`talonic-mcp/${VERSION} Cursor`)
   })
 
+  it("hands a keyed 503 delay to the caller without an early retry on SDK 0.1.25", async () => {
+    const base = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: "idempotency_unavailable",
+            message: "Try again",
+            retry_after_seconds: 2,
+          }),
+          { status: 503, headers: { "content-type": "application/json", "Retry-After": "5" } },
+        ),
+    )
+    vi.stubGlobal("fetch", base)
+    try {
+      const server = createServer({
+        apiKey: "tlnc_test",
+        baseUrl: "https://api.example.test",
+      }) as any
+      const result = await server._registeredTools.talonic_extract.handler(
+        { document_id: "doc", auto_schema: true, idempotency_key: "one" },
+        {},
+      )
+      expect(result.isError).toBe(true)
+      expect(result.content[0].text).toContain("503 idempotency_unavailable")
+      expect(result.content[0].text).toContain("Wait 5 seconds")
+      expect(result.content[0].text).toContain("same idempotency_key")
+      expect(base).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it("createServer wires the tagged fetch into the field tools", async () => {
     const base = vi.fn(
       async () =>

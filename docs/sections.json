@@ -3036,7 +3036,7 @@
       },
       {
         "type": "paragraph",
-        "text": "One extraction in full: every field with its value, type and confidence."
+        "text": "Pass extraction_id to read the document's captured fields. When available, normalized_dates gives calendar dates in YYYY-MM-DD format alongside the original values. For repeated fields, dates follow the same row order, with null for missing or ambiguous dates. Choose a request_id from schema_results to read a saved schema result."
       },
       {
         "type": "param-table",
@@ -3046,6 +3046,12 @@
             "type": "UUID",
             "required": true,
             "description": "The extraction (document) id."
+          },
+          {
+            "name": "request_id",
+            "type": "string",
+            "required": false,
+            "description": "Return the stored result for this schema request on the same document. Use the request_id from talonic_extract or schema_results."
           },
           {
             "name": "include_provenance",
@@ -8048,6 +8054,18 @@
       {
         "question": "How does talonic_extract work?",
         "answer": "Send a document (document_id, file_url, file_path in a local install, or small file_data) with the fields you want (schema or schema_id). It returns JSON in that shape with a confidence score per field."
+      },
+      {
+        "question": "How do I read the same schema result again?",
+        "answer": "Keep extraction_id and request_id together. When links.result is present, it points to that saved result. Pass both IDs to talonic_get_extraction and set include_provenance to true if you need evidence. If the status is processing, poll talonic_get_document with document.id until it completes. Do not upload the file again."
+      },
+      {
+        "question": "How should I interpret confidence.basis?",
+        "answer": "Look up the field name in confidence.basis. A captured score comes from matching captured values. An estimated score is a placeholder. Check the original document before relying on an estimated field."
+      },
+      {
+        "question": "When should I retry with the same idempotency_key?",
+        "answer": "For 409 idempotency_request_in_progress or 503 idempotency_unavailable, wait for the indicated delay and repeat the same request with the same key. For 409 idempotent_result_unavailable, the saved result cannot be recovered by retrying. Only if you need a new extraction, use the existing document_id with a new key."
       },
       {
         "question": "What is the fastest way to extract data from a document?",

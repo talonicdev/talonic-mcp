@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
 import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { outputSchema as extraction } from "./extract.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -36,6 +37,32 @@ export const outputSchema = {
   type_detected: z.string().nullable().optional(),
   language_detected: z.string().nullable().optional(),
   status: z.string().optional(),
+  error: z.string().optional(),
+  field_count: z.number().optional(),
+  companies: z
+    .array(
+      z.object({
+        name: z.string(),
+        side: z.string(),
+        account_id: z.string().nullable(),
+      }),
+    )
+    .optional(),
+  parent: z
+    .object({
+      id: z.string(),
+      relation: z.string().nullable(),
+      pages: z.object({ first: z.number(), last: z.number() }).optional(),
+      links: z.object({ self: z.string() }),
+    })
+    .optional(),
+  batch_id: z.string().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  text_source: z.string().optional(),
+  text_degraded: z.boolean().optional(),
+  text_degraded_reasons: z.array(z.string()).optional(),
+  rateLimit: extraction.rateLimit,
+  cost: extraction.cost,
   source: z
     .object({
       // Pre-extraction documents (e.g. fresh browser-handoff uploads) return
@@ -80,6 +107,8 @@ export const outputSchema = {
       self: z.string().optional(),
       extractions: z.string().optional(),
       dashboard: z.string().optional(),
+      fields: z.string().optional(),
+      lineage: z.string().optional(),
     })
     .optional(),
 }
@@ -90,7 +119,13 @@ export async function handleGetDocument(
 ): Promise<ToolResult> {
   try {
     const result = await talonic.documents.get(args.document_id)
-    return jsonOk(result)
+    return jsonOk({
+      ...result,
+      rateLimit: result.rateLimit && {
+        ...result.rateLimit,
+        resetAt: result.rateLimit.resetAt.toISOString(),
+      },
+    })
   } catch (err) {
     return toolError(err)
   }
