@@ -104,7 +104,7 @@ export const section: RawSection = {
     { type: "heading", level: 3, id: "talonic-get-extraction", text: "talonic_get_extraction" },
     {
       type: "paragraph",
-      text: "One extraction in full: every field with its value, type and confidence.",
+      text: "Pass extraction_id to read the document's captured fields. When available, normalized_dates gives calendar dates in YYYY-MM-DD format alongside the original values. For repeated fields, dates follow the same row order, with null for missing or ambiguous dates. Choose a request_id from schema_results to read a saved schema result.",
     },
     {
       type: "param-table",
@@ -114,6 +114,13 @@ export const section: RawSection = {
           type: "UUID",
           required: true,
           description: "The extraction (document) id.",
+        },
+        {
+          name: "request_id",
+          type: "string",
+          required: false,
+          description:
+            "Return the stored result for this schema request on the same document. Use the request_id from talonic_extract or schema_results.",
         },
         {
           name: "include_provenance",

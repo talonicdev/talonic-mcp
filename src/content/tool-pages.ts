@@ -415,6 +415,21 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
           "Send a document (document_id, file_url, file_path in a local install, or small file_data) with the fields you want (schema or schema_id). It returns JSON in that shape with a confidence score per field.",
       },
       {
+        question: "How do I read the same schema result again?",
+        answer:
+          "Keep extraction_id and request_id together. When links.result is present, it points to that saved result. Pass both IDs to talonic_get_extraction and set include_provenance to true if you need evidence. If the status is processing, poll talonic_get_document with document.id until it completes. Do not upload the file again.",
+      },
+      {
+        question: "How should I interpret confidence.basis?",
+        answer:
+          "Look up the field name in confidence.basis. A captured score comes from matching captured values. An estimated score is a placeholder. Check the original document before relying on an estimated field.",
+      },
+      {
+        question: "When should I retry with the same idempotency_key?",
+        answer:
+          "For 409 idempotency_request_in_progress or 503 idempotency_unavailable, wait for the indicated delay and repeat the same request with the same key. For 409 idempotent_result_unavailable, the saved result cannot be recovered by retrying. Only if you need a new extraction, use the existing document_id with a new key.",
+      },
+      {
         question: "What is the fastest way to extract data from a document?",
         answer:
           "If the document is already in your workspace, pass its document_id. For files on the web, pass file_url. In Claude.ai and ChatGPT, get an upload link with talonic_request_upload rather than sending file bytes.",
