@@ -231,7 +231,10 @@ describe("governed growth reads", () => {
     await read("talonic_growth_revenue", { history_days: 30 })
     await read("talonic_growth_commercial_changes", { kind: "upgraded", include_flagged: true })
     await read("talonic_growth_data_health", {})
-    await read("talonic_growth_exceptions", { kind: "feed_quiet", include_muted: true })
+    await read("talonic_growth_exceptions", {
+      kind: "waitlist_waiting",
+      include_muted: true,
+    })
     await read("talonic_growth_exceptions", { include_muted: false })
     await read("talonic_growth_brief", {})
     await read("talonic_growth_experiments", { include_concluded: true })
@@ -247,7 +250,7 @@ describe("governed growth reads", () => {
       `${base}/revenue?history_days=30`,
       `${base}/commercial-changes?kind=upgraded&include_flagged=true`,
       `${base}/data-health`,
-      `${base}/exceptions?kind=feed_quiet&include_muted=true`,
+      `${base}/exceptions?kind=waitlist_waiting&include_muted=true`,
       `${base}/exceptions`,
       `${base}/brief`,
       `${base}/experiments?include_concluded=true`,
@@ -322,6 +325,12 @@ describe("governed growth reads", () => {
     for (const name of ["talonic_growth_exceptions", "talonic_growth_brief"])
       expect(withGrowth[name]!.description).toContain("it does not mean nothing was found")
     expect(withGrowth["talonic_growth_experiments"]!.description).toContain("is not a result")
+    expect(withGrowth["talonic_growth_brief"]!.description).toContain("muted:true")
+    const { kind } = GROWTH_READS.find((r) => r.name === "talonic_growth_exceptions")!.input as {
+      kind: { safeParse: (v: unknown) => { success: boolean } }
+    }
+    expect(kind.safeParse("waitlist_waiting").success).toBe(true)
+    expect(kind.safeParse("approval_waiting").success).toBe(false) // the platform answers 400
   })
 })
 

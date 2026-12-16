@@ -32,7 +32,7 @@ interface GrowthRead {
   path: string
   /** The read names people or workspaces: it needs the identified level. */
   identified?: boolean
-  /** Open to every growth reader, but an identified one also gets names, and that read is recorded. */
+  /** Open to every growth reader, but an identified one also gets names or written texts, and that read is recorded. */
   namesForSome?: boolean
   description: string[]
   input: z.ZodRawShape
@@ -314,7 +314,7 @@ export const GROWTH_READS: readonly GrowthRead[] = [
     path: "data-health",
     description: [
       "Read whether the growth data can be believed right now: for each feed (website, free tools, website forms, sign-up",
-      "attempts, accounts, product use, daily figures, billing, and the count of clicks to the app) when its last record came in and whether that is normal for",
+      "attempts, accounts, product use, daily figures, billing, the billing events and revenue figures worked out from it, and the count of clicks to the app) when its last record came in and whether that is normal for",
       "it, when the data was last brought up to date, whether the last full check agreed, and until which day the website",
       "and free-tool days are counted and published.",
       "",
@@ -332,14 +332,14 @@ export const GROWTH_READS: readonly GrowthRead[] = [
     namesForSome: true,
     description: [
       "Read what needs attention in growth right now, most basic first: growth data that is late, sources that went quiet,",
-      "sign-up steps where more people stop than usual, people waiting for our approval, people with an account who did not",
+      "sign-up steps where more people stop than usual, people on our waitlist, people with an account who did not",
       "get in, workspaces without a first result, checkouts not finished, failed payments, and subscriptions set to end.",
       "",
       "USE WHEN: asked what needs attention, what is going wrong, or whom to follow up with.",
       "DO NOT USE WHEN: the question is what moved week over week (talonic_growth_changes).",
-      `${INTERNAL} Every growth reader gets the ones that name nobody; those that name people or workspaces need identified growth access, and not_shown lists the kinds left out without it. ${NAMED_READ} Use names only for the question asked.`,
+      `${INTERNAL} Every growth reader gets the ones that name nobody; those that name people or workspaces, and the name of who took one, need identified growth access, and not_shown lists the kinds left out without it. ${NAMED_READ} Use names only for the question asked.`,
       "ARGS: both optional: kind (one kind only), include_muted (default false).",
-      "RETURNS: { as_of, total, muted, counts, exceptions[], omitted?, held_back[], not_shown[]? } with each exception { key, kind, subject, since, evidence, next_action, recovers_when, owner, muted_until? }. Tell data problems (data_late, feed_quiet) before anything else. held_back lists the kinds that could not be judged and because of what: say so, it does not mean nothing was found. muted counts the ones left out because somebody muted them.",
+      "RETURNS: { as_of, total, muted, counts, exceptions[], omitted?, held_back[], not_shown[]? } with each exception { key, kind, subject, since, evidence, next_action, recovers_when, owner, muted_until? }. Tell data problems (data_late, feed_quiet) before anything else. held_back lists the kinds that could not be judged and because of what (data_late, last_check_differed, source_quiet with its sources, billing_not_reconciled, too_many_to_read, too_little_history): say so, it does not mean nothing was found. owner is null when nobody took it, else { you } and for identified readers name; without a name say that it is taken, not by whom. waitlist_waiting is our own waitlist only: somebody waiting for an invitation or for the owner of their workspace is not reported. muted counts the ones left out because somebody muted them.",
       "This tool only reads. Taking one on or muting it is done in the person's Talonic personal agent. A message to anyone outside needs the person to approve it first.",
     ],
     input: {
@@ -348,7 +348,7 @@ export const GROWTH_READS: readonly GrowthRead[] = [
           "data_late",
           "feed_quiet",
           "step_failing",
-          "approval_waiting",
+          "waitlist_waiting",
           "signup_stuck",
           "first_result_late",
           "checkout_left",
@@ -372,7 +372,7 @@ export const GROWTH_READS: readonly GrowthRead[] = [
       "DO NOT USE WHEN: asked who is behind it or why (talonic_growth_exceptions).",
       COUNTS,
       "ARGS: none.",
-      "RETURNS: { day, signups, reached_workspace, open[], held_back[] } for the UTC day before today. signups counts sign-ups started. Count open by kind; source names the quiet feed, and key is opaque. signups:null or reached_workspace:null is not known, never 0. held_back lists the kinds that could not be judged: say so, it does not mean nothing was found.",
+      "RETURNS: { day, signups, reached_workspace, open[], not_shown[], held_back[] } for the UTC day before today. signups counts sign-ups started. Count open by kind; source names the quiet feed, and key is opaque. Leave the ones with muted:true out of the count: somebody muted them, they are not settled. not_shown lists the kinds this reader's access does not cover: nothing is known about them here. signups:null or reached_workspace:null is not known, never 0. held_back lists the kinds that could not be judged: say so, it does not mean nothing was found.",
       "This tool only reads. Having the brief sent every morning is switched on or off in the person's Talonic personal agent.",
     ],
     input: {},
@@ -381,14 +381,15 @@ export const GROWTH_READS: readonly GrowthRead[] = [
     name: "talonic_growth_experiments",
     title: "Growth: Experiments",
     path: "experiments",
+    namesForSome: true,
     description: [
       "List the growth experiments: what is tried on whom, how many could see it and did, baseline, target and where it",
       "stands, what must not get worse, when it has run long enough, and what was decided.",
       "",
       "USE WHEN: asked which growth experiments run, how one stands, or what was decided and why.",
-      COUNTS,
+      `${INTERNAL} Every growth reader gets figures, dates and decisions. The texts (title, hypothesis, population, measure, guardrail, decision_reason) need identified growth access; without it a texts note says so. ${NAMED_READ}`,
       "ARGS: include_concluded (optional, default false).",
-      "RETURNS: { experiments[] } with each { id, title, hypothesis, status, population, eligible, exposed, measure, baseline, target, now, now_as_of, guardrail, started_on, matures_on, mature, standing, decision, decision_reason, decided_at, missing[] }. While mature is not true its standing, won included, is not a result: say so. missing lists what was never written down. A null figure is not known, never 0.",
+      "RETURNS: { experiments[], texts? } with each { id, category, status, eligible, exposed, title?, hypothesis?, population?, measure?, guardrail?, decision_reason?, baseline, target, now, now_as_of, started_on, matures_on, mature, standing, decision, decided_at, missing[] }. While mature is not true its standing, won included, is not a result: say so. missing lists what was never written down; a text that is only absent for lack of access is not missing. A null figure is not known, never 0.",
     ],
     input: {
       include_concluded: z
