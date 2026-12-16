@@ -325,7 +325,19 @@ describe("governed growth reads", () => {
     for (const name of ["talonic_growth_exceptions", "talonic_growth_brief"])
       expect(withGrowth[name]!.description).toContain("it does not mean nothing was found")
     expect(withGrowth["talonic_growth_experiments"]!.description).toContain("is not a result")
-    expect(withGrowth["talonic_growth_brief"]!.description).toContain("muted:true")
+    const brief = withGrowth["talonic_growth_brief"]!.description
+    for (const said of ["muted:true", "level is the access", "not_shown"])
+      expect(brief).toContain(said)
+    for (const because of [
+      "data_late",
+      "last_check_differed",
+      "source_quiet",
+      "billing_not_reconciled",
+      "too_many_to_read",
+      "too_little_history",
+      "day_not_recorded",
+    ])
+      expect(withGrowth["talonic_growth_exceptions"]!.description).toContain(because)
     const { kind } = GROWTH_READS.find((r) => r.name === "talonic_growth_exceptions")!.input as {
       kind: { safeParse: (v: unknown) => { success: boolean } }
     }
