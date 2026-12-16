@@ -326,10 +326,11 @@ describe("governed growth reads", () => {
       expect(withGrowth[name]!.description).toContain("it does not mean nothing was found")
     expect(withGrowth["talonic_growth_experiments"]!.description).toContain("is not a result")
     const brief = withGrowth["talonic_growth_brief"]!.description
-    for (const said of ["muted:true", "level is the access", "not_shown"])
+    for (const said of ["muted:true", "level is the access", "not_shown", "being_written"])
       expect(brief).toContain(said)
     for (const because of [
       "data_late",
+      "being_written",
       "last_check_differed",
       "source_quiet",
       "billing_not_reconciled",
