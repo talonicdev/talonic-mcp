@@ -1,0 +1,365 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { z } from "zod"
+import type { ToolResult } from "./_shared.js"
+import { growthGet, NAMED_READ, NOT_YET, READ_ONLY } from "./growth.js"
+
+/**
+ * The governed growth reads that `growth.ts` does not cover, one row per tool: the platform answers them with the same
+ * function as its own assistant's growth tools, so the descriptions here state the same rules (an empty figure is not
+ * known, never 0; the click target is judged on `link_rate`; a verdict of unknown is said as unknown).
+ *
+ * Listed with the other growth tools, only after `probeGrowthAccess`. The routes ship in a pending platform release:
+ * until then each answers `{ available: false }`.
+ *
+ * Routes of `/v1/growth` without a tool, on purpose:
+ * - `commercial`, `click-linkage`: live calculations behind `revenue` and `click-days`. A second tool would give a
+ *   second answer to the same question.
+ * - `accounts/:id/commercial`: the dated history behind one workspace, with its membership and identity records, for
+ *   checking the data. Plans and commercial steps are in `talonic_growth_workspace`.
+ * - `coverage`: how complete the source data is, for whoever maintains it. `talonic_growth_data_health` answers
+ *   whether the figures can be believed.
+ * - `access`: the probe.
+ */
+
+type Args = Record<string, string | number | boolean | undefined>
+
+interface GrowthRead {
+  name: string
+  title: string
+  /** Path under `/v1/growth/`. */
+  path: string
+  /** The read names people or workspaces: it needs the identified level. */
+  identified?: boolean
+  description: string[]
+  input: z.ZodRawShape
+}
+
+const INTERNAL = "INTERNAL: Talonic growth data; other accounts are rejected by the platform."
+const COUNTS = `${INTERNAL} Counts only, no names.`
+const NAMES = `INTERNAL: Talonic growth data that names people or workspaces; needs identified growth access. ${NAMED_READ}`
+const GAPS =
+  "data_gaps lists the feeds behind the answer that are quiet: name them instead of reporting a low or zero figure as fact."
+
+const days = (max: number, byDefault: number, what = "Recent full days to cover") =>
+  z
+    .number()
+    .int()
+    .min(1)
+    .max(max)
+    .optional()
+    .describe(`${what} (default ${byDefault}, max ${max}).`)
+
+const utcDay = (what: string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe(`${what} (UTC day, YYYY-MM-DD).`)
+
+const rowsArgs = {
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Rows per page (default 50, max 200)."),
+  offset: z.number().int().min(0).optional().describe("Rows to skip, for paging."),
+}
+
+const flagged = (what: string) =>
+  z
+    .boolean()
+    .optional()
+    .describe(`Include ${what} marked as internal, test or automated (default false).`)
+
+/** @internal Exported for unit testing. */
+export const GROWTH_READS: readonly GrowthRead[] = [
+  {
+    name: "talonic_growth_recent_signups",
+    title: "Growth: Recent Sign-ups",
+    path: "recent-signups",
+    identified: true,
+    description: [
+      "List who tried to sign up, newest first: for each attempt when, from which source and page, by which method,",
+      "how far it got, what it waits for or what stopped it, and where known the person, their workspace and whether",
+      "they got a usable result.",
+      "",
+      "USE WHEN: asked who signed up yesterday or this week, or why one sign-up did not get in. For one day pass it as from and to.",
+      "DO NOT USE WHEN: only numbers are needed (talonic_growth_signup_dropoffs).",
+      `${NAMES} Use names only for the question asked.`,
+      "ARGS: all optional: days (default 7), or from and to; outcome, include_sign_ins, include_flagged, limit, offset.",
+      "RETURNS: { period, attempts, on_this_page { attempts, people, workspaces, anonymous_attempts }, signups[], has_more, data_gaps[], freshness }. person:null is someone who never said who they are: call it anonymous, never guess. Attempts, people and workspaces are counted apart: never add them up. first_result_at and activation are null when not known.",
+      GAPS,
+    ],
+    input: {
+      days: days(90, 7, "Days to cover, today included; ignored when from or to is given"),
+      from: utcDay("First day"),
+      to: utcDay("Last day; alone it means that one day"),
+      outcome: z
+        .enum([
+          "in_progress",
+          "access",
+          "waitlisted",
+          "pending_invite",
+          "blocked",
+          "stalled",
+          "abandoned",
+        ])
+        .optional()
+        .describe("Only attempts with this outcome."),
+      include_sign_ins: z
+        .boolean()
+        .optional()
+        .describe("Include sign-ins of people who already have an account (default false)."),
+      include_flagged: flagged("attempts"),
+      ...rowsArgs,
+    },
+  },
+  {
+    name: "talonic_growth_signup_dropoffs",
+    title: "Growth: Sign-up Drop-offs Over Time",
+    path: "signup-dropoffs",
+    description: [
+      "Read sign-up attempts by outcome, the share that got access, and where the others stopped with the next step and",
+      "the class of problem, over up to a year and split by source or channel.",
+      "",
+      "USE WHEN: asked how many people try to sign up and get in, what stops them, or which source loses the most. First choice for drop-offs before an account is usable.",
+      "DO NOT USE WHEN: the question is per day (talonic_growth_signup_attempts), about single attempts (talonic_growth_recent_signups), or about people who have an account (talonic_growth_lifecycle_dropoffs).",
+      COUNTS,
+      "ARGS: both optional: days (default 30), dimension (all | source | channel).",
+      "RETURNS: { days, days_observed, days_without_record[]?, totals, access_rate, split[]?, stopped_at[], min_denominator, data_gaps[], freshness }. Figures cover the days with any attempt on record; days_without_record are not known, not 0. Sign-ins are counted apart and are no sign-up. A rate is null when too few people stand behind it.",
+      GAPS,
+    ],
+    input: {
+      days: days(365, 30, "Days to cover, today included"),
+      dimension: z
+        .enum(["all", "source", "channel"])
+        .optional()
+        .describe("Split by: all together (default), source, or channel."),
+    },
+  },
+  {
+    name: "talonic_growth_product_use",
+    title: "Growth: Product Use",
+    path: "product-use",
+    description: [
+      "Read what people use and what fails in the product over recent full days: features, onboarding steps viewed,",
+      "completed and skipped, and errors and failed runs, uploads and connections by class.",
+      "",
+      "USE WHEN: asked which features are used, where onboarding is skipped, or what fails most.",
+      "DO NOT USE WHEN: the question is how many people are active (talonic_growth_engagement).",
+      COUNTS,
+      "ARGS: both optional: days (default 28), breakdown (one of the kinds only).",
+      "RETURNS: { days, days_observed, days_without_record[]?, breakdowns: { <kind>: [{ value, events, most_people_on_a_day, days }] }, data_gaps[], freshness }. Events add up over days; people do not, so the busiest day is given. breakdowns:null and days_without_record mean no product use is on record: say so, do not call it 0.",
+      GAPS,
+    ],
+    input: {
+      days: days(365, 28),
+      breakdown: z
+        .enum([
+          "feature",
+          "onboarding_viewed",
+          "onboarding_completed",
+          "onboarding_skipped",
+          "screen_error",
+          "view_error",
+          "run_failure",
+          "upload_failure",
+          "connect_failure",
+        ])
+        .optional()
+        .describe("Only this kind (default: all kinds)."),
+    },
+  },
+  {
+    name: "talonic_growth_website_days",
+    title: "Growth: Website by Day",
+    path: "website-days",
+    description: [
+      "Read the website per full day, up to a year back: page views, button clicks, clicks on sign-up and booked demos,",
+      "in total, per day and by page, source, device or button.",
+      "",
+      "USE WHEN: asked how website traffic develops over time, or which pages, sources or buttons lead to sign-up clicks and demos.",
+      "DO NOT USE WHEN: visitor numbers or referrers are asked (talonic_growth_traffic), or one custom event (talonic_growth_site_events).",
+      COUNTS,
+      "ARGS: both optional: days (default 28), by (page | source | device | button).",
+      "RETURNS: { days, first_day_with_data, days_counted, days_not_counted[]?, totals, series[], split[]?, data_gaps[], freshness }. Visitors are anonymous: these are views and clicks, never people, and a click on sign-up is not a sign-up. days_not_counted have no figure yet, and totals:null means none has: do not call them 0.",
+      GAPS,
+    ],
+    input: {
+      days: days(365, 28),
+      by: z
+        .enum(["page", "source", "device", "button"])
+        .optional()
+        .describe("Also split the totals by this."),
+    },
+  },
+  {
+    name: "talonic_growth_free_tool_days",
+    title: "Growth: Free Tools by Day",
+    path: "free-tool-days",
+    description: [
+      "Read the use of the website's free tools per full day, up to a year back: views, attempts, successes, failures,",
+      "downloads, clicks towards an API key or a demo and page errors, in total, per day and by tool, source or device.",
+      "",
+      "USE WHEN: asked how free-tool use develops over time, or which tool succeeds, fails or leads to clicks.",
+      "DO NOT USE WHEN: one tool is to be narrowed by country, category or funnel stage (talonic_growth_tools_usage).",
+      COUNTS,
+      "ARGS: both optional: days (default 28), by (tool | source | device).",
+      "RETURNS: { days, first_day_with_data, days_counted, days_not_counted[]?, totals, series[], split[]?, data_gaps[], freshness }. Events of anonymous visitors, never people. days_not_counted have no figure yet, and totals:null means none has: do not call them 0.",
+      GAPS,
+    ],
+    input: {
+      days: days(365, 28),
+      by: z
+        .enum(["tool", "source", "device"])
+        .optional()
+        .describe("Also split the totals by this."),
+    },
+  },
+  {
+    name: "talonic_growth_signup_clicks",
+    title: "Growth: Sign-up Clicks That Arrive",
+    path: "click-days",
+    description: [
+      "Read whether clicks on the website and the free tools reach the app: of the clicks that lead to sign-up, and apart",
+      "from them to sign-in, how many carried a reference, how many of those landed, why the others did not, and how many",
+      "landings became a usable sign-up, over recent full days.",
+      "",
+      "USE WHEN: asked whether sign-up clicks arrive, whether the click target is met, or which page area or source loses them.",
+      COUNTS,
+      "ARGS: both optional: days (default 28), by (surface | placement | source).",
+      "RETURNS: { days, waiting_time_hours, target { action, link_rate, verdict }, sign_up { totals, series[], split[]? }, sign_in { ... }, data_gaps[], freshness }. The target is on link_rate: the share of all such clicks that reached the app, at least (link_rate_max: at most). Give target.verdict as it is: met, missed or unknown, and say unknown as unknown. match_rate speaks only for clicks that carried a reference and is never the result. A null figure is not known, never 0.",
+      GAPS,
+    ],
+    input: {
+      days: days(365, 28),
+      by: z
+        .enum(["surface", "placement", "source"])
+        .optional()
+        .describe(
+          "Also split by: surface (website or free tools), placement on the page, or source.",
+        ),
+    },
+  },
+  {
+    name: "talonic_growth_revenue",
+    title: "Growth: Revenue",
+    path: "revenue",
+    description: [
+      "Read revenue as known today over the last 7, 30 and 90 days: monthly recurring revenue at both ends with new,",
+      "returned, expanded, contracted and churned, net revenue retention, paying workspaces and churn, trials, checkouts,",
+      "upgrades, cancellations, payments, refunds and meetings, with the 30-day figures of earlier days as history.",
+      "",
+      "USE WHEN: asked about recurring revenue, churn, retention of revenue, paying workspaces, or how many upgraded or cancelled.",
+      "DO NOT USE WHEN: the question is which workspaces (talonic_growth_commercial_changes).",
+      `${INTERNAL} Counts and sums only, no names.`,
+      "ARGS: history_days (optional, default 90).",
+      "RETURNS: { as_known_on, periods[], history[], data_gaps[], freshness }, one period per 7, 30 and 90 days. Fields ending in _minor are cents. A null figure is not known: say why from revenue_missing or events_incomplete, never report it as 0. Workspaces on a contract or a marketplace are in no revenue figure; contract_workspaces and marketplace_workspaces count them.",
+      GAPS,
+    ],
+    input: { history_days: days(365, 90, "Days of history") },
+  },
+  {
+    name: "talonic_growth_commercial_changes",
+    title: "Growth: Commercial Changes",
+    path: "commercial-changes",
+    identified: true,
+    description: [
+      "List which workspaces started a trial or subscription, upgraded, downgraded, asked to cancel, cancelled, paid,",
+      "failed to pay or were refunded, newest first, with plan, seats and amounts before and after.",
+      "",
+      "USE WHEN: asked who upgraded, who cancelled, whose payment failed, or who started paying.",
+      "DO NOT USE WHEN: only totals are needed (talonic_growth_revenue), or everything about one workspace (talonic_growth_workspace).",
+      NAMES,
+      "ARGS: all optional: days (default 30), kind, include_flagged, limit, offset.",
+      "RETURNS: { days, changes[], total, limit, offset, data_gaps[], freshness }. Fields ending in _minor are cents. A null amount is not known, never 0.",
+      GAPS,
+    ],
+    input: {
+      days: days(400, 30, "Days to cover"),
+      kind: z
+        .enum([
+          "checkout_started",
+          "checkout_completed",
+          "trial_started",
+          "subscription_started",
+          "reactivated",
+          "renewed",
+          "upgraded",
+          "downgraded",
+          "price_changed",
+          "cancellation_requested",
+          "cancellation_withdrawn",
+          "cancelled",
+          "payment_succeeded",
+          "payment_failed",
+          "refunded",
+          "credit_pack_bought",
+        ])
+        .optional()
+        .describe("Only changes of this kind."),
+      include_flagged: flagged("workspaces"),
+      ...rowsArgs,
+    },
+  },
+  {
+    name: "talonic_growth_data_health",
+    title: "Growth: Data Health",
+    path: "data-health",
+    description: [
+      "Read whether the growth data can be believed right now: for each feed (website, free tools, website forms, sign-up",
+      "attempts, accounts, product use, daily figures, billing) when its last record came in and whether that is normal for",
+      "it, when the data was last brought up to date, whether the last full check agreed, and until which day the website",
+      "and free-tool days are counted and published.",
+      "",
+      "USE WHEN: a growth figure looks too low or is 0, an answer lists data_gaps, or someone asks whether the growth data is current.",
+      COUNTS,
+      "ARGS: none.",
+      "RETURNS: { feeds[], last_run_at, last_full_check_at, last_full_check_agreed, daily_counts[], waiting_changes[] }. Only a feed with status ok makes a 0 mean that nothing happened; stale, silent and unknown do not: say which feed is quiet instead of reporting the figure as a fact.",
+    ],
+    input: {},
+  },
+]
+
+/** @internal Exported for unit testing. */
+export async function handleGrowthRead(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  read: Pick<GrowthRead, "path" | "identified">,
+  args: Args,
+): Promise<ToolResult> {
+  const params = Object.fromEntries(
+    // A switch that is off is the default: not sent.
+    Object.entries(args).map(([k, v]) => [k, v === false ? undefined : v?.toString()]),
+  )
+  return growthGet(getToken, baseUrl, read.path, params, {
+    notYetOn404: true,
+    identified: read.identified,
+  })
+}
+
+/**
+ * Register the governed growth reads. Call ONLY together with `registerGrowthTools`, after `probeGrowthAccess` passed.
+ *
+ * @public
+ */
+export function registerGrowthReadTools(
+  server: McpServer,
+  getToken: () => string,
+  baseUrl?: string,
+): void {
+  for (const read of GROWTH_READS) {
+    server.registerTool(
+      read.name,
+      {
+        title: read.title,
+        description: [...read.description, NOT_YET].join("\n"),
+        inputSchema: read.input,
+        annotations: { title: read.title, ...READ_ONLY },
+      },
+      async (args) => handleGrowthRead(getToken, baseUrl, read, (args ?? {}) as Args),
+    )
+  }
+}

@@ -199,6 +199,119 @@ describe("row-level growth tool handlers", () => {
   })
 })
 
+describe("governed growth reads", () => {
+  const read = async (name: string, args: Record<string, unknown>) => {
+    const { GROWTH_READS, handleGrowthRead } = await import("../../src/tools/growth-reads")
+    return handleGrowthRead(
+      () => "t",
+      undefined,
+      GROWTH_READS.find((r) => r.name === name)!,
+      args as never,
+    )
+  }
+
+  it("sends every argument under the platform's own name, and no switch that is off", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}))
+    vi.stubGlobal("fetch", fetchMock)
+
+    await read("talonic_growth_recent_signups", {
+      from: "2026-01-31",
+      to: "2026-01-31",
+      outcome: "blocked",
+      include_sign_ins: true,
+      include_flagged: false,
+      limit: 20,
+      offset: 0,
+    })
+    await read("talonic_growth_signup_dropoffs", { days: 180, dimension: "source" })
+    await read("talonic_growth_product_use", { breakdown: "run_failure" })
+    await read("talonic_growth_website_days", { days: 90, by: "page" })
+    await read("talonic_growth_free_tool_days", { by: "tool" })
+    await read("talonic_growth_signup_clicks", { by: "placement" })
+    await read("talonic_growth_revenue", { history_days: 30 })
+    await read("talonic_growth_commercial_changes", { kind: "upgraded", include_flagged: true })
+    await read("talonic_growth_data_health", {})
+
+    const base = "https://api.talonic.com/v1/growth"
+    expect(fetchMock.mock.calls.map((c) => (c as [string])[0])).toEqual([
+      `${base}/recent-signups?from=2026-01-31&to=2026-01-31&outcome=blocked&include_sign_ins=true&limit=20&offset=0`,
+      `${base}/signup-dropoffs?days=180&dimension=source`,
+      `${base}/product-use?breakdown=run_failure`,
+      `${base}/website-days?days=90&by=page`,
+      `${base}/free-tool-days?by=tool`,
+      `${base}/click-days?by=placement`,
+      `${base}/revenue?history_days=30`,
+      `${base}/commercial-changes?kind=upgraded&include_flagged=true`,
+      `${base}/data-health`,
+    ])
+  })
+
+  it("on a deployment without the routes every one says so, without an error", async () => {
+    const { GROWTH_READS } = await import("../../src/tools/growth-reads")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => jsonResponse({ message: "Cannot GET /x" }, 404)),
+    )
+    for (const r of GROWTH_READS) {
+      const result = await read(r.name, {})
+      expect(result.isError, r.name).toBeUndefined()
+      expect(JSON.parse(result.content[0]?.text ?? ""), r.name).toMatchObject({ available: false })
+    }
+  })
+
+  it("data that is not built yet is not available, never zero", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ message: "index x has no rows yet" }, 409)),
+    )
+    const result = await read("talonic_growth_revenue", {})
+    expect(result.isError).toBeUndefined()
+    expect(result.content[0]?.text).toContain("still being prepared")
+    expect(result.content[0]?.text).not.toContain("index x")
+  })
+
+  it("a refusal names the level it needs and the platform's reason", async () => {
+    const reason = "Growth data is read as a member of the internal growth workspace."
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => jsonResponse({ message: reason }, 403)),
+    )
+    const named = await read("talonic_growth_commercial_changes", {})
+    expect(named.isError).toBe(true)
+    expect(named.content[0]?.text).toContain("identified growth access")
+    expect(named.content[0]?.text).toContain(reason)
+    const counts = await read("talonic_growth_revenue", {})
+    expect(counts.content[0]?.text).toContain("superadmin or growth-reader")
+  })
+
+  it("passes unknown figures and verdicts through as they are", async () => {
+    const body = {
+      target: { link_rate: 0.9, verdict: "unknown" },
+      sign_up: { totals: { link_rate: null } },
+    }
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(body)))
+    const result = await read("talonic_growth_signup_clicks", {})
+    expect(JSON.parse(result.content[0]?.text ?? "")).toEqual(body)
+  })
+
+  it("is listed only with the growth group, and states the shared rules", async () => {
+    const { GROWTH_READS } = await import("../../src/tools/growth-reads")
+    type Tools = { _registeredTools: Record<string, { description: string }> }
+    const tools = (s: unknown) => (s as Tools)._registeredTools
+    const withGrowth = tools(createServer({ apiKey: "tlnc_test", includeGrowthTools: true }))
+    const without = tools(createServer({ apiKey: "tlnc_test" }))
+    for (const r of GROWTH_READS) {
+      expect(Object.keys(without)).not.toContain(r.name)
+      const { description } = withGrowth[r.name]!
+      expect(description).not.toContain("\u2014")
+      expect(description.includes("The platform records who read it."), r.name).toBe(!!r.identified)
+    }
+    expect(withGrowth["talonic_growth_signup_clicks"]!.description).toContain(
+      "The target is on link_rate",
+    )
+  })
+})
+
 describe("growth journey tool handlers", () => {
   it("map args to the new /v1/growth routes and query params", async () => {
     const g = await import("../../src/tools/growth")
