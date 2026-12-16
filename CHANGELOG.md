@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Try a synthetic invoice with offsetting approval differences via `--check-approvals` or the offline MCP server with `--sample-approvals`. Saved recipes preserve the selected sample.
 
+## [0.1.133] - 2026-12-16
+
+### Changed
+
+- No user-facing changes.
+
 ## [0.1.132] - 2026-12-15
 
 ### Changed
