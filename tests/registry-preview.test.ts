@@ -42,6 +42,14 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     const first = await call("talonic_explore")
     expect(first.snapshot).toBe("0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7")
     expect(first.relationships).toHaveLength(2)
+    const signUp = new URL(first.own_data.no_account.sign_up)
+    expect(signUp.origin + signUp.pathname).toBe("https://app.talonic.com/signup")
+    expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
+    expect(signUp.searchParams.get("utm_source")).toBe("mcp_preview")
+    // The sample is already registered as "talonic", so the workspace server needs a name of its own.
+    expect(first.own_data.has_account.claude_code).toContain(" talonic-workspace https://")
+    expect(first.own_data.has_account.connect).toBe("https://mcp.talonic.com/mcp")
+    expect(client.getInstructions()).toContain(first.own_data.has_account.connect)
     const search = await call("talonic_sample_search", { query: "InVoIcE" })
     expect(search.total).toBe(32)
     const value = search.evidence[0].cells.InvoiceNumber
@@ -125,7 +133,9 @@ it("exposes the approval comparison from discovery through both evidence pages",
       expect(r.isError).toBeFalsy()
       return JSON.parse((r.content as { text: string }[])[0]!.text)
     }
-    const { comparison, snapshot } = await call("talonic_explore")
+    const { comparison, snapshot, own_data } = await call("talonic_explore")
+    expect(own_data.has_account.claude_code).toContain(" talonic-workspace ")
+    expect(own_data.no_account.note).toContain("wait")
     const first = await call(comparison.tool, comparison.arguments)
     expect(first).toMatchObject({
       snapshot,
