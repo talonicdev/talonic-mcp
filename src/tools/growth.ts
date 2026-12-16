@@ -31,8 +31,12 @@ const DEFAULT_BASE = "https://api.talonic.com"
 /** Trailing windows the ranged growth reads accept. */
 const RANGES = ["7d", "30d", "90d"] as const
 
-/** GET a `/v1/growth/*` route with the caller's bearer; shapes errors like every other tool. */
-async function growthGet(
+/**
+ * GET a `/v1/growth/*` route with the caller's bearer; shapes errors like every other tool.
+ *
+ * @internal Shared with `growth-reads.ts`.
+ */
+export async function growthGet(
   getToken: () => string,
   baseUrl: string | undefined,
   path: string,
@@ -47,18 +51,29 @@ async function growthGet(
       headers: { Authorization: `Bearer ${getToken()}`, Accept: "application/json" },
     })
     if (res.status === 403) {
+      const reason = opts.notYetOn404 ? await platformMessage(res) : null
       return toolError(
         new Error(
-          opts.identified
+          (opts.identified
             ? "This growth read needs identified growth access (a superadmin, or a growth reader at the identified level). " +
-                "Sign in to the connector with such a Talonic staff account (or use an API key created by one)."
+              "Sign in to the connector with such a Talonic staff account (or use an API key created by one)."
             : "Talonic growth analytics require a superadmin or growth-reader account. " +
-                "Sign in to the connector with your Talonic staff account (or use an API key created by one).",
+              "Sign in to the connector with your Talonic staff account (or use an API key created by one).") +
+            (reason ? ` Reason given: ${reason}` : ""),
         ),
       )
     }
     if (res.status === 404 && opts.notYetOn404) {
-      return notAvailableYet(path, await notFoundMessage(res))
+      return notAvailableYet(path, await platformMessage(res))
+    }
+    if (res.status === 409 && opts.notYetOn404) {
+      return jsonOk({
+        available: false,
+        route: `/v1/growth/${path}`,
+        message:
+          "This growth data is still being prepared on this Talonic deployment, so nothing can be said about it yet. " +
+          "Report that to the user; do not read it as zero.",
+      })
     }
     if (!res.ok) {
       return toolError(await apiHttpError(res))
@@ -74,17 +89,18 @@ interface GrowthGetOpts {
   identified?: boolean
   /**
    * The route ships in a pending platform release: a 404 answers "not available on this deployment yet" as a
-   * normal result instead of an error, so an agent reports it rather than retrying or guessing ids.
+   * normal result instead of an error, so an agent reports it rather than retrying or guessing ids. A 409 (its data is
+   * not built yet) is answered the same way, and a 403 carries the platform's reason.
    */
   notYetOn404?: boolean
 }
 
 /**
- * The platform's own reason for a 404, when it gave one (e.g. "Growth data is not published on this deployment.").
+ * The platform's own reason for a refusal, when it gave one (e.g. "Growth data is not published on this deployment.").
  * Nest's default "Cannot GET /v1/growth/..." for an unknown route carries nothing useful and is dropped. Only the
  * `message` field is read; the body is never logged.
  */
-async function notFoundMessage(res: Response): Promise<string | null> {
+async function platformMessage(res: Response): Promise<string | null> {
   try {
     const body = (await res.json()) as { message?: unknown }
     const msg = typeof body?.message === "string" ? body.message : null
@@ -375,7 +391,11 @@ export async function handleGrowthToolsUsage(
 
 // ── Signup journey, lifecycle, cohorts, engagement, what changed (pending platform release) ─────────────────────
 
-const NOT_YET =
+/** @internal Shared with `growth-reads.ts`. */
+export const NAMED_READ = "The platform records who read it."
+
+/** @internal Shared with `growth-reads.ts`. */
+export const NOT_YET =
   "On a deployment without this route yet, returns { available: false, message } instead of an error."
 
 const journeyRangeArgs = {
@@ -448,8 +468,9 @@ const DROPOFFS_DESCRIPTION = [
   "friction), last successful step, next expected step, failure class, outcome and channel.",
   "",
   "USE WHEN: asked why people fail to sign up, which signup step loses the most, or which failures (e.g. email verification, provider errors) block access.",
-  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Aggregate readers get the groups only; identified readers also get the attempts themselves with the person's email where one is bound (personal data).",
-  "ARGS: all optional: range (7d | 30d | 90d, default 7d) or days (1-90), include_flagged (default false), limit (attempts in the identified drill-down, default 100, max 200).",
+  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Aggregate readers get the groups only; identified readers also get the attempts themselves with the person's email where one is bound (personal data). " +
+    NAMED_READ,
+  "ARGS: all optional: range (7d | 30d | 90d, default 7d) or days (1-90), include_flagged (default false), limit (attempts in the identified drill-down, default 100, max 200). For counts over more than 90 days or split by source use talonic_growth_signup_dropoffs.",
   "RETURNS: { window_days, groups[] } with each group { kind, last_step, next_expected_step, failure_class, outcome, channel, attempts, identified_people }; identified readers also get attempts[] newest first. For drop-offs after an account exists use talonic_growth_lifecycle_dropoffs.",
   NOT_YET,
 ].join("\n")
@@ -481,9 +502,10 @@ const ENGAGEMENT_DESCRIPTION = [
   "28 complete days to yesterday). With by, also the most active people or workspaces by active days in 28 days.",
   "",
   "USE WHEN: asked how many people or workspaces are active, whether usage is growing, how sticky the product is, or who the most active users or workspaces are.",
-  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Counts for every growth reader; by needs identified growth access and returns opaque ids and figures only, never names or emails (look one up with talonic_growth_people or talonic_growth_workspace).",
+  "INTERNAL: Talonic growth data; other accounts are rejected by the platform. Counts for every growth reader; by needs identified growth access and returns opaque ids and figures only, never names or emails (look one up with talonic_growth_people or talonic_growth_workspace). " +
+    NAMED_READ,
   "ARGS: all optional: days (7-120, default 28), by (person | account), limit (rows in most_active).",
-  "RETURNS: { latest, stickiness { rate, avg_dau_28, mau, days, unavailable?, small_sample? }, series[], most_active[]?, freshness }. stickiness is unavailable with fewer than 28 days of data, never computed over a shorter period.",
+  "RETURNS: { latest, stickiness { rate, avg_dau_28, mau, days, unavailable?, small_sample? }, series[], most_active[]?, freshness }. stickiness is unavailable with fewer than 28 days of data, never computed over a shorter period. Sessions, pages viewed, active seconds and errors are null when not observed: not known, never 0.",
   NOT_YET,
 ].join("\n")
 
@@ -504,9 +526,10 @@ const PEOPLE_DESCRIPTION = [
   "with up to 60 recent activity days.",
   "",
   "USE WHEN: asked what one signup or user did, where they came from, or whether they reached a first result.",
-  "INTERNAL: Talonic growth data, personal data; needs identified growth access, other accounts are rejected by the platform.",
+  "INTERNAL: Talonic growth data, personal data; needs identified growth access, other accounts are rejected by the platform. Use it only for the question asked. " +
+    NAMED_READ,
   "ARGS: user_id or email (one of them).",
-  "RETURNS: { person, days[], days_unavailable?, freshness }. person:null means no such person in the growth data.",
+  "RETURNS: { person, timeline[]?, days[], days_unavailable?, freshness }. timeline (where available) starts at their first sign-up attempt. Product use that was not observed is null: say it is not known, never that they did nothing. person:null means no such person in the growth data; do not guess another.",
   NOT_YET,
 ].join("\n")
 
@@ -515,9 +538,10 @@ const WORKSPACE_DESCRIPTION = [
   "activity days.",
   "",
   "USE WHEN: asked how one workspace is doing, e.g. a customer_id from talonic_growth_engagement's most_active list.",
-  "INTERNAL: Talonic growth data; needs identified growth access, other accounts are rejected by the platform.",
+  "INTERNAL: Talonic growth data; needs identified growth access, other accounts are rejected by the platform. " +
+    NAMED_READ,
   "ARGS: customer_id (workspace UUID, required).",
-  "RETURNS: { account, days[], days_unavailable?, freshness }. account:null means no such workspace in the growth data.",
+  "RETURNS: { account, days[], days_unavailable?, plans[]?, commercial_steps[]?, freshness }. plans and commercial_steps (where available) are its plan history and steps such as upgraded or cancelled; fields ending in _minor are cents. Product use that was not observed is null: not known, never none. account:null means no such workspace in the growth data.",
   NOT_YET,
 ].join("\n")
 
@@ -642,7 +666,8 @@ export async function handleGrowthWorkspace(
   )
 }
 
-const READ_ONLY = {
+/** @internal Shared with `growth-reads.ts`. */
+export const READ_ONLY = {
   readOnlyHint: true,
   destructiveHint: false,
   openWorldHint: false,

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Governed growth reads** (Talonic-internal, probe-gated with the other growth tools): `talonic_growth_recent_signups`, `talonic_growth_signup_dropoffs`, `talonic_growth_product_use`, `talonic_growth_website_days`, `talonic_growth_free_tool_days`, `talonic_growth_signup_clicks`, `talonic_growth_revenue`, `talonic_growth_commercial_changes`, `talonic_growth_data_health`, `talonic_growth_exceptions` (what needs attention, and what could not be judged), `talonic_growth_brief` and `talonic_growth_experiments`. Until the platform serves a route, its tool answers `{ available: false }` instead of an error.
+
+### Changed
+
+- Growth tools over the newer platform reads say when their data is still being prepared, and give the platform's reason when access is refused.
+
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
 ## [0.1.137] - 2026-12-16

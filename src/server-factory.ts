@@ -19,6 +19,7 @@ import { registerRequestUpload } from "./tools/request-upload.js"
 import { registerAccounts } from "./tools/accounts.js"
 import { registerClaimWorkspace } from "./tools/claim-workspace.js"
 import { registerGrowthTools } from "./tools/growth.js"
+import { registerGrowthReadTools } from "./tools/growth-reads.js"
 import { registerContractsTools } from "./tools/contracts.js"
 import { registerApTools } from "./tools/ap.js"
 import { registerAppWorkflowTools } from "./tools/app-workflows.js"
@@ -750,6 +751,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeGrowthTools) {
     registerGrowthTools(server, rawToken, baseUrl)
+    registerGrowthReadTools(server, rawToken, baseUrl)
   }
   if (options.includeAdminAgentTaskTools) {
     registerAdminAgentTaskTools(server, rawToken, baseUrl)
