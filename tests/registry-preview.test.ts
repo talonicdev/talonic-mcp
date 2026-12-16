@@ -45,6 +45,9 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     const signUp = new URL(first.own_data.no_account.sign_up)
     expect(signUp.origin + signUp.pathname).toBe("https://app.talonic.com/signup")
     expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
+    expect(signUp.searchParams.get("utm_source")).toBe("mcp_preview")
+    // The sample is already registered as "talonic", so the workspace server needs a name of its own.
+    expect(first.own_data.has_account.claude_code).toContain(" talonic-workspace https://")
     expect(first.own_data.has_account.connect).toBe("https://mcp.talonic.com/mcp")
     expect(client.getInstructions()).toContain(first.own_data.has_account.connect)
     const search = await call("talonic_sample_search", { query: "InVoIcE" })

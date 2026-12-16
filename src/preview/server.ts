@@ -109,8 +109,8 @@ const ownData = {
   when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
   has_account: {
     connect: "https://mcp.talonic.com/mcp",
-    claude_code: "claude mcp add --transport http talonic https://mcp.talonic.com/mcp",
-    note: "The person signs in to Talonic in the browser. No API key is needed.",
+    claude_code: "claude mcp add --transport http talonic-workspace https://mcp.talonic.com/mcp",
+    note: "The person signs in to Talonic in the browser. No API key is needed. Keep the name talonic-workspace: this sample may already be registered as talonic. Use talonic-workspace for the person's data and this server only for the sample.",
   },
   no_account: {
     sign_up: "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview",
