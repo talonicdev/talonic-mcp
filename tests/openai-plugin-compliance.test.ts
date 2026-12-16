@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { buildServerInstructions, createServer } from "../src/server-factory"
+import {
+  buildServerInstructions,
+  createServer,
+  INSTRUCTIONS_KEPT_BY_EVERY_CLIENT,
+  WORK_STATUS_INSTRUCTIONS,
+} from "../src/server-factory"
 import { isOpenAiClient } from "../src/http-server"
 
 // OpenAI's plugin review (developers.openai.com/plugins/plugin-guidelines)
@@ -71,6 +76,23 @@ describe("server instructions", () => {
     expect(withThread).toContain("noted: true")
     expect(withExec).not.toContain("talonic_thread_work")
     expect(withoutExec).not.toContain("talonic_thread_work")
+  })
+
+  it("give the work status rule where every client still reads it", () => {
+    // Every optional block on: the longest text a client can be sent.
+    const fullest = buildServerInstructions({
+      includeGenericExecutor: true,
+      includeAgentTaskTools: true,
+      includeDecisionTaskTools: true,
+      includeAppsToolset: true,
+      includeMiningDriverTools: true,
+      includeThreadTools: true,
+    })
+    const rule = WORK_STATUS_INSTRUCTIONS.join(" ")
+    const at = fullest.indexOf(rule)
+    expect(at).toBeGreaterThan(-1)
+    expect(at + rule.length).toBeLessThanOrEqual(INSTRUCTIONS_KEPT_BY_EVERY_CLIENT)
+    expect(at).toBeLessThan(fullest.indexOf("Which tool for which question:"))
   })
 
   it("only mention the executor when it is registered", () => {

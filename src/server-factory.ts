@@ -421,6 +421,16 @@ export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
 ]
 
 /**
+ * How much of the instructions every client is known to hand to its model.
+ * Some keep only the start (Claude Code cuts at 2048 characters), so what an
+ * assistant must do unprompted has to end before this. The margin leaves room
+ * for a client that counts differently.
+ *
+ * @internal
+ */
+export const INSTRUCTIONS_KEPT_BY_EVERY_CLIENT = 2000
+
+/**
  * Server-level instructions sent in the MCP initialize result. Kept factual
  * and scoped to the user's request: OpenAI's plugin review holds instructions
  * that override the host's judgment about tool availability, advertise
@@ -445,6 +455,10 @@ export function buildServerInstructions(opts: {
     ...(opts.includeThreadTools
       ? ["Review assistant access history with talonic_monitor_mcp."]
       : []),
+    // Before the tool guide, never after it: a client may keep only the start
+    // of the instructions (see INSTRUCTIONS_KEPT_BY_EVERY_CLIENT), and a rule
+    // the assistant never received is a status nobody ever gets.
+    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Which tool for which question:",
     "(0) any question about what the documents contain (counts, totals, duplicates,",
     "comparisons, anomalies) -> talonic_ask FIRST, in one call; do not explore fields,",
@@ -507,7 +521,6 @@ export function buildServerInstructions(opts: {
           "decision-task tools; in between, call its tools with talonic_mining_call_round_tool.",
         ]
       : []),
-    ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Tools that change workspace data (saving schemas, app updates, decisions) should only",
     "be called when the user asked for that change. Every error ends with a 'Next step'",
     "line: follow it.",
