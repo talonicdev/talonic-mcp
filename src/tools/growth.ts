@@ -321,7 +321,7 @@ const SITE_EVENTS_DESCRIPTION = [
   "",
   "USE WHEN: asked which website events exist, how often a custom event fired, or how one splits by page, source or one of its own properties.",
   "INTERNAL: Talonic growth data; other accounts are rejected by the platform.",
-  "ARGS: all optional: range (7d | 30d | 90d, default 30d), event (exact name), page (exact path), by (event | page | landing_page | source | country | device | prop:<key>, default event). prop:<key> groups by a property the website attached to the event.",
+  "ARGS: all optional: range (7d | 30d | 90d, default 30d), event (exact name), page (exact path), by (event | utc_day | page | landing_page | source | country | device | prop:<key>, default event). prop:<key> groups by a property the website attached to the event.",
   "RETURNS: { rangeDays, by, rows[] } with each row { key, count, first_seen, last_seen }. Event counts, never visitors: anonymous events carry no visitor identity.",
 ].join("\n")
 
@@ -793,7 +793,7 @@ export function registerGrowthTools(
           .string()
           .optional()
           .describe(
-            "Group by: event | page | landing_page | source | country | device | prop:<key> (default event).",
+            "Group by: event | utc_day | page | landing_page | source | country | device | prop:<key> (default event).",
           ),
       },
       annotations: { title: "Growth: Anonymous Website Events", ...READ_ONLY },
