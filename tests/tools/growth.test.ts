@@ -214,6 +214,7 @@ describe("governed growth reads", () => {
     const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}))
     vi.stubGlobal("fetch", fetchMock)
 
+    await read("talonic_growth_mcp_activation", { days: 1, include_flagged: false })
     await read("talonic_growth_recent_signups", {
       from: "2026-01-31",
       to: "2026-01-31",
@@ -241,6 +242,7 @@ describe("governed growth reads", () => {
 
     const base = "https://api.talonic.com/v1/growth"
     expect(fetchMock.mock.calls.map((c) => (c as [string])[0])).toEqual([
+      `${base}/mcp-activation?days=1`,
       `${base}/recent-signups?from=2026-01-31&to=2026-01-31&outcome=blocked&include_sign_ins=true&limit=20&offset=0`,
       `${base}/signup-dropoffs?days=180&dimension=source`,
       `${base}/product-use?breakdown=run_failure`,
