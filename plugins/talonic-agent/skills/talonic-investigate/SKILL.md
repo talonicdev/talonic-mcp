@@ -12,3 +12,12 @@ For real data, discover what this reader can use with talonic_list_agent_tools. 
 Use an identifier from one record as match with the selected table_id. Compare matched_columns before choosing column. Project just the necessary fields. Follow every page before making a total. Preserve duplicate keys, unmatched rows and competing measures. Check units, period, grain and arithmetic. A duplicate attachment does not establish independent corroboration.
 
 Use talonic_ask for document questions when appropriate and available. Questions and data reads can cost credits. If the registry tool or table arguments are unavailable, state the limits of what you checked. Cite document evidence and table name, column and row IDs. An empty filename search cannot establish absence from the workspace.
+
+## Task guides
+
+- [Find accessible tables](https://talonic.com/docs/data-registry#inventory)
+- [Search across sources](https://talonic.com/docs/data-registry#search)
+- [Compare records](https://talonic.com/docs/data-registry#reconcile)
+- [Trace failed MCP requests](https://talonic.com/docs/data-registry#history)
+
+For Markdown, request the guide with `Accept: text/markdown`. These public examples need no workspace credentials.

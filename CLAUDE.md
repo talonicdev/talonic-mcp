@@ -1,8 +1,10 @@
 # CLAUDE.md — Claude Code entry point for `talonic-mcp`
 
+[Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
+
 **Full agent orientation lives in [`AGENTS.md`](AGENTS.md).** Read it first — it covers the repo map, the tool groups and their counts (generated from `tools/list`), the browser-handoff upload architecture, the CI/publish chain, and the common workflows. This file repeats only the two things you must not get wrong, plus the commands you'll use every session.
 
-This repo is the **Talonic MCP server** (`@talonic/mcp`): document-extraction API exposed as MCP tools, running over stdio (local installs) and Streamable HTTP (`mcp.talonic.com`, for Claude.ai connectors).
+This repo is the **Talonic MCP server** (`@talonic/mcp`): data registry, connected sources, document extraction and reusable checks exposed as MCP tools, running over stdio (local installs) and Streamable HTTP (`mcp.talonic.com`, for Claude.ai connectors).
 
 ## ⚠️ Before touching docs content — two parallel surfaces
 

@@ -1,8 +1,8 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.140",
+  "version": "0.1.141",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "Discover and reconcile data across tables, documents and connected systems. Build reusable checks and explore an offline synthetic registry via MCP.",
+  "description": "MCP server for a shared data registry. Discover connected tables, search documents, reconcile records, track MCP requests and draft internal apps.",
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
   "homepage": "https://talonic.com",
@@ -17,6 +17,13 @@
     "talonic",
     "mcp",
     "model-context-protocol",
+    "mcp-server",
+    "data-catalog",
+    "cross-source-search",
+    "data-reconciliation",
+    "internal-tools",
+    "mcp-monitoring",
+    "data-layer",
     "ai",
     "agent",
     "claude",
@@ -42,6 +49,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
       "types": "./dist/index.d.ts",
@@ -56,6 +64,7 @@
     "talonic-mcp": "dist/server.js"
   },
   "files": [
+    "src/preview/registry-guide.json",
     "src/preview/approval-sample.json",
     "dist",
     "README.md",

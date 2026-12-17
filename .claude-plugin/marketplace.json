@@ -1,6 +1,6 @@
 {
   "name": "talonic-mcp",
-  "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic.",
+  "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic.",
   "owner": {
     "name": "Talonic GmbH",
     "url": "https://talonic.com"
@@ -9,7 +9,7 @@
     {
       "name": "talonic-agent",
       "source": "./claude-code/talonic-agent",
-      "description": "Trace data across tables and documents, build reusable checks and track shared work with Talonic. Handle permissions and decisions in your Talonic thread."
+      "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic. Handle permissions and decisions in your Talonic thread."
     }
   ]
 }
