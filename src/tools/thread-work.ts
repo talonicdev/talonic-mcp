@@ -128,11 +128,7 @@ export const workInputSchema = {
     .uuid()
     .optional()
     .describe("The id of the colleague's request this work is for, from talonic_thread_open_asks."),
-  model: z
-    .string()
-    .max(80)
-    .optional()
-    .describe("The model you run on, by its short name (e.g. the name your system prompt gives)."),
+  model: z.string().max(80).optional().describe("The model you run on, by its short name."),
 }
 
 const STATES = new Set(["active", "started", "progress", "blocked", "done"])

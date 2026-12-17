@@ -7368,7 +7368,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "model",
         "type": "string",
         "required": false,
-        "description": "The model you run on, by its short name (e.g. the name your system prompt gives)."
+        "description": "The model you run on, by its short name."
       }
     ]
   },
