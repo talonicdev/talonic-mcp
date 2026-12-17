@@ -44,7 +44,7 @@ const PAGE_QUERY = ["limit", "cursor", "order", "after", "before"] as const
 const PAGE_RETURNS = "pagination { total, limit, has_more, next_cursor }"
 
 const LIST_DOCUMENTS = describe({
-  what: "List the workspace's documents, newest first, one page at a time, with filters. Only documents this connection may see are listed.",
+  what: "Files imported as tables do not appear here. For an unknown source, start with talonic_discover_data. List the workspace's documents, newest first, one page at a time, with filters. Only documents this connection may see are listed.",
   use: "browsing or counting documents by status, source, upload time or filename (e.g. 'which uploads failed today', 'the attachments of this email').",
   not: "finding documents by their content or a field value (talonic_search, talonic_filter); one document's details (talonic_get_document).",
   args: "`status` (e.g. completed, error, extracting), `source_id`, `source_type`, `search` (filename contains), `parent_id` (documents unpacked from one container: email attachments, archive members, packet parts), `relation` (why a document is nested, e.g. email_attachment), `top_level` (true: hide nested documents), `text_degraded` (true: only documents whose text could not be read verbatim), `after` / `before` (ISO-8601 creation time), `limit` 1-100 (default 20), `cursor`, `order` asc|desc.",

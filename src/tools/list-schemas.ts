@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 /**
@@ -47,6 +47,7 @@ export const schemaItem = z.object({
 })
 
 export const outputSchema = {
+  ...sdkMetadata,
   data: z.array(schemaItem).describe("Saved schemas in the workspace."),
   pagination: z
     .object({
@@ -88,7 +89,7 @@ export async function handleListSchemas(talonic: Talonic): Promise<ToolResult> {
           return summary
         })
       : result?.data
-    return jsonOk({ ...result, data })
+    return sdkJson({ ...result, data })
   } catch (err) {
     return toolError(err)
   }

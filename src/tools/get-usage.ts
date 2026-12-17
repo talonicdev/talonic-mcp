@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -24,6 +24,7 @@ const inputSchema = {
 }
 
 const outputSchema = {
+  ...sdkMetadata,
   period_days: z.number().describe("Length of the reporting window in days."),
   total_credits: z.number().describe("Total credits consumed across all functions in the window."),
   by_function: z
@@ -45,7 +46,7 @@ const outputSchema = {
 export async function handleGetUsage(talonic: Talonic, days?: number): Promise<ToolResult> {
   try {
     const result = await talonic.usage.getByFunction(days)
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

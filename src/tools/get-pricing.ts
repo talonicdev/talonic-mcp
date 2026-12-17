@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -16,6 +16,7 @@ const DESCRIPTION = [
 const inputSchema = {}
 
 const outputSchema = {
+  ...sdkMetadata,
   currency: z.string().describe("Billing currency (always EUR)."),
   credits_per_eur: z.number().describe("Credits per EUR (e.g. 1000 = €1)."),
   multipliers: z
@@ -44,7 +45,7 @@ const outputSchema = {
 export async function handleGetPricing(talonic: Talonic): Promise<ToolResult> {
   try {
     const result = await talonic.pricing.get()
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

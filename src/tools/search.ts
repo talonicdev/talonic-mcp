@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -30,6 +30,7 @@ const inputSchema = {
 }
 
 export const outputSchema = {
+  ...sdkMetadata,
   documents: z
     .array(
       z.object({
@@ -122,12 +123,12 @@ export async function handleSearch(
       (r["schemas"]?.length ?? 0) === 0 &&
       (r["fields"]?.length ?? 0) === 0
     if (empty) {
-      return jsonOk({
+      return sdkJson({
         ...result,
         hint: "No matches. Matching is literal keyword search — retry with ONE short, SINGULAR term or an exact filename (e.g. 'invoice', not 'invoices' or a sentence) before concluding nothing exists.",
       })
     }
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

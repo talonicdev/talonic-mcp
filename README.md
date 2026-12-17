@@ -2,7 +2,19 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+Use a file or SQLite for one local join. Call the service directly for a single API and one reader. Choose Talonic when multiple agents or apps need to reuse verified relationships across systems and check evidence under their own permissions.
+
+The synthetic sample runs offline after installation and uses no Talonic credits. New workspaces may wait for access. Ask the owner about plan limits and processing costs before importing data.
+
+- [Discover connected tables and check permissions](https://talonic.com/docs/data-registry/inventory) with `talonic_discover_data`
+- [Search structured data and documents for an invoice](https://talonic.com/docs/data-registry/search) with `talonic_search_across_sources`
+- [Reconcile work orders with maintenance issues](https://talonic.com/docs/data-registry/reconcile) with `talonic_reconcile_records`
+- [Trace failed MCP requests and check access](https://talonic.com/docs/data-registry/history) with `talonic_monitor_mcp`
+- [Turn a reconciliation into a reusable app draft](https://talonic.com/docs/data-registry/reuse) with `talonic_build_app_draft`
+
 ## Try it without a key
+
+Run `npx -y @talonic/mcp@latest --check-approvals` to find two offsetting £15 discrepancies in a synthetic invoice. Exit 2 means review. Run `npx -y @talonic/mcp@latest --check-sample` for 32 matching keys and exit 0.
 
 Start the local stdio server with this MCP configuration. Omit TALONIC_API_KEY from the environment.
 
@@ -40,7 +52,11 @@ Exit 0 means all keys matched. Exit 2 means the result has exceptions or both in
 {"left":{"table_id":"Maintenance/jobs","key":"IssueId"},"right":{"table_id":"Maintenance/issues","key":"IssueId"}}
 ```
 
-Connected comparisons and search read up to 2,000 rows per selected table into the MCP process. Larger tables are refused. A check compares separate reads, so confirm source freshness before acting. Choose exact, unique keys. Set an optional `amount` field name on both sides only when units and grain agree.
+Workspace reads require permission. Version 2 checks default to 10,000 rows and 8 MiB per table. Older servers support separate reads up to 2,000 rows, with no verified match. App drafts need a separate worker.
+
+Use `talonic_discover_data` to choose two table IDs and exact column names. A blank key matches nothing. Where the server returns `key_review`, review the groups across all pages. Confirm case and whitespace variants before joining.
+
+Save only `recipe` to check.json. Each reader needs access to the named tables. Run `talonic-mcp --check check.json` to compare current data again. A failed document question can still cost credits.
 
 For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. The three sample-only tools disappear. The five task tools use workspace permissions and availability. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
 
@@ -57,7 +73,7 @@ The authenticated server includes these document and workflow tools.
 
 | Tool | What it does |
 | --- | --- |
-| **`talonic_extract`** | Extract schema-validated JSON from a document, with per-field confidence scores. The primary tool. |
+| **`talonic_extract`** | Extract schema-validated JSON from a document, with per-field confidence scores. |
 | **`talonic_request_upload`** | Get a browser upload link for files too large to pass through a hosted connector (e.g. Claude.ai). The robust path for real-world documents. |
 | **`talonic_to_markdown`** | OCR a document to clean markdown. |
 | **`talonic_search`** | Omnisearch across documents, fields, sources, and schemas. |

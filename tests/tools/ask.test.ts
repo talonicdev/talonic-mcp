@@ -328,3 +328,24 @@ describe("talonic_get_answer", () => {
     expect(body.conversation_id).toBe(CONV)
   })
 })
+
+describe("application failures on successful HTTP responses", () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it.each(["ask_failed", "ask_interrupted", "ask_abandoned"])(
+    "marks %s on both paths",
+    async (error) => {
+      const failure = { status: "error", error, message: "No answer.", next_step: "Check sources." }
+      stubSequence([failure, failure])
+      for (const result of [
+        await handleAsk(getToken, undefined, { question: "q" }),
+        await handleGetAnswer(getToken, undefined, { ask_id: ASK }),
+      ]) {
+        expect(result.isError).toBe(true)
+        expect(JSON.parse(result.content[0]!.text)).toMatchObject({
+          error,
+          message: "No answer. Check sources.",
+        })
+      }
+    },
+  )
+})

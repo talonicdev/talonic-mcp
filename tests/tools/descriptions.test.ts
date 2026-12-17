@@ -60,6 +60,10 @@ function descriptions(): Record<string, string> {
 
 describe("tool descriptions are tight and decision-oriented", () => {
   const d = descriptions()
+  it("explains the cost and discovery path before asking", () => {
+    expect(d["talonic_ask"]).toContain("A failed question may still be charged")
+    expect(d["talonic_ask"]).toContain("talonic_discover_data")
+  })
 
   it.each(ALL_TOOLS)("%s has a non-empty description under the length budget", (name) => {
     expect(d[name].length).toBeGreaterThan(0)

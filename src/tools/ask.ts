@@ -20,10 +20,10 @@ export const ASK_MAX_WAIT_S = 55
 const POLL_HINT = "still processing — call talonic_get_answer with this ask_id in a few seconds"
 
 const ASK_DESCRIPTION = [
-  "Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown). Talonic looks across the extracted data and the documents' text, backs every claim that matters with a quote from a source document, and checks the answer before returning it. Consumes credits.",
+  "Document analysis only. Consumes credits. A failed question may still be charged. Do not retry automatically. If the source is unknown, start with talonic_discover_data. For table-only workspaces skip this tool.",
   "",
-  "USE WHEN (the default for questions): the user asks anything about what their documents contain — counts, totals, duplicates, comparisons, anomalies ('which vendors invoiced us twice in May?'), or a summary across documents. One call replaces exploring fields, schemas, Specs and queries yourself; skip that exploration.",
-  "NOT FOR: reading a known field's values (talonic_field_values, free) or filtering documents by a known value (talonic_filter, free); locating which field holds a concept (talonic_find_data).",
+  "USE WHEN you have identified relevant documents and need a cited answer from their text or extracted data. Ask about totals, duplicates or summaries across those documents.",
+  "NOT FOR imported tables or spreadsheet rows. Use talonic_search_across_sources for evidence or talonic_reconcile_records for a comparison. For known document fields use talonic_field_values or talonic_filter.",
   "ARGS: `question`; optional `scope` { document_ids[], schema_id, pipeline_id, data_product_id, document_type, source_id, tags[], ingested_after, ingested_before } (ANDed), `conversation_id` (continue a thread), `output_format` { instruction, template }, `wait_seconds` (0–55, default 45).",
   "RETURNS: { ask_id, status ('completed'|'processing'|'error'), conversation_id, answer (markdown), citations[] { quote, document_id, kind, filename, app_url }, verification { verdict, checks_total, checks_unsupported, correction }, usage { tokens, credits_charged }, tool_calls, artifacts[], waited_ms }. If status is still 'processing' after the wait, call talonic_get_answer with the ask_id.",
 ].join("\n")
@@ -108,6 +108,25 @@ interface AskPollResponse extends Record<string, unknown> {
   status?: string
 }
 
+// The question endpoints own this status. Never interpret fields in a
+// generic data lookup as the outcome of an MCP operation.
+async function runQuestion(fn: () => Promise<unknown>): Promise<ToolResult> {
+  const result = await runTool(fn)
+  const body = result.structuredContent as AskPollResponse | undefined
+  if (!body || (body.status !== "error" && body.status !== "failed")) return result
+  const next =
+    typeof body.next_step === "string" && body.next_step.trim()
+      ? body.next_step
+      : "Next step: check available sources before asking again."
+  const message = typeof body.message === "string" ? body.message : "The question failed."
+  const details = {
+    ...body,
+    next_step: next,
+    message: message.includes(next) ? message : message + " " + next,
+  }
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(details) }] }
+}
+
 function withHint(body: AskPollResponse): Record<string, unknown> {
   return body.status === "processing" ? { ...body, poll_hint: POLL_HINT } : body
 }
@@ -128,7 +147,7 @@ export async function handleAsk(
     ? (args.wait_seconds as number)
     : ASK_DEFAULT_WAIT_S
   const waitS = Math.max(0, Math.min(ASK_MAX_WAIT_S, Math.floor(requestedWaitS)))
-  return runTool(async () => {
+  return runQuestion(async () => {
     const created = await apiJson<AskCreateResponse>(getToken, baseUrl, "POST", "/v1/ask", {
       body: {
         question: args.question,
@@ -138,6 +157,7 @@ export async function handleAsk(
       },
       signal: AbortSignal.timeout(15000),
     })
+    if (created.status === "error" || created.status === "failed") return created
     const pollPath = `/v1/ask/${encodeURIComponent(created.ask_id)}`
     const start = now()
     const deadline = start + waitS * 1000
@@ -172,7 +192,7 @@ export async function handleGetAnswer(
   baseUrl: string | undefined,
   args: { ask_id: string },
 ): Promise<ToolResult> {
-  return runTool(async () => {
+  return runQuestion(async () => {
     const body = await apiJson<AskPollResponse>(
       getToken,
       baseUrl,

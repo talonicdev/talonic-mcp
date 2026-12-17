@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic, FilterCondition, FilterSort } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -86,6 +86,7 @@ const inputSchema = {
 }
 
 export const outputSchema = {
+  ...sdkMetadata,
   data: z
     .array(
       z
@@ -187,7 +188,7 @@ export async function handleFilter(talonic: Talonic, args: FilterArgs): Promise<
         ? { source_connection_id: args.source_connection_id }
         : {}),
     })
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

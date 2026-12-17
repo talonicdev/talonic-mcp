@@ -147,6 +147,20 @@ describe("agent registry wrappers", () => {
   })
 
   describe("talonic_invoke_agent_tool", () => {
+    it("only interprets the operation envelope, never a customer's fields", async () => {
+      const row = { status: "failed", error: "part defect", ok: false }
+      for (const ok of [true, false]) {
+        stubFetch({ tool: "workspace_overview", ok, content: JSON.stringify(row) })
+        const res = await handleInvokeAgentTool(getToken, undefined, {
+          name: "workspace_overview",
+          args: {},
+        })
+        if (ok) {
+          expect(res.isError).toBeUndefined()
+          expect(parsed(res).result).toEqual(row)
+        } else expect(res.isError).toBe(true)
+      }
+    })
     it("POSTs args and an optional document scope to the named tool", async () => {
       const { calls } = stubFetch({
         tool: "query_data",
