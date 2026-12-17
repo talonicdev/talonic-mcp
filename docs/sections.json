@@ -379,7 +379,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
+        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. When Codex asks for an approval, the permission hook also sends that tool call (tool, command, file or address): a standing rule you set answers it at once, and while you are away a card with Allow once, Always allow and Deny reaches you in Talonic, Slack or Telegram. Otherwise Codex asks as usual. At the end of a turn the Stop hook also sends the session's last message, so that, while you are away or have asked for it always, your agent tells you where the session stands and offers what to tell it next; the message is read once and not kept. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
       },
       {
         "type": "heading",
@@ -35363,6 +35363,12 @@
             "description": "The Claude Code session id."
           },
           {
+            "name": "model",
+            "type": "string",
+            "required": false,
+            "description": "The model the session runs on, when the client says."
+          },
+          {
             "name": "wait_seconds",
             "type": "number | string",
             "required": false,
@@ -35655,8 +35661,8 @@
         "type": "list",
         "items": [
           "**Use it when:** the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
-          "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
-          "**Returns:** { away, until }."
+          "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).",
+          "**Returns:** { away, until, everywhere }."
         ]
       },
       {
@@ -35701,6 +35707,12 @@
             "type": "number",
             "required": false,
             "description": "How long they are away (default 12). Range: 0.25 to 72."
+          },
+          {
+            "name": "everywhere",
+            "type": "boolean",
+            "required": false,
+            "description": "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away."
           }
         ]
       },
@@ -35949,7 +35961,7 @@
           "**Use it when:** shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
           "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
           "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
-          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
+          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
           "**Returns:** { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }."
         ]
       },
@@ -36025,6 +36037,12 @@
             "type": "string",
             "required": false,
             "description": "The id of the colleague's request this work is for, from talonic_thread_open_asks."
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "required": false,
+            "description": "The model you run on, by its short name."
           }
         ]
       },
@@ -36145,6 +36163,24 @@
             "type": "string",
             "required": false,
             "description": "Set by a client hook: the result is then that hook's output."
+          },
+          {
+            "name": "last_message",
+            "type": "string",
+            "required": false,
+            "description": "Set by a client's Stop hook: the last message the session wrote."
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "required": false,
+            "description": "Set by a client hook: the model the session runs on."
+          },
+          {
+            "name": "wait_seconds",
+            "type": "number | string",
+            "required": false,
+            "description": "Set by a client's Stop hook: how long to wait for the person (0-570)."
           }
         ]
       },

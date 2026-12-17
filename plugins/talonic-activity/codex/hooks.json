@@ -1,5 +1,28 @@
 {
   "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "talonic",
+            "tool": "talonic_thread_permission",
+            "input": {
+              "tool": "${tool_name}",
+              "command": "${tool_input.command}",
+              "file_path": "${tool_input.file_path}",
+              "url": "${tool_input.url}",
+              "description": "${tool_input.description}",
+              "cwd": "${cwd}",
+              "session": "${session_id}",
+              "wait_seconds": "240",
+              "model": "${model}"
+            },
+            "timeout": 600
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [
@@ -27,9 +50,12 @@
             "input": {
               "session": "${session_id}",
               "project": "${cwd}",
-              "hook": "Stop"
+              "hook": "Stop",
+              "last_message": "${last_assistant_message}",
+              "wait_seconds": "240",
+              "model": "${model}"
             },
-            "timeout": 8
+            "timeout": 300
           }
         ]
       }

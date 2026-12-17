@@ -16,7 +16,8 @@
               "description": "${tool_input.description}",
               "cwd": "${cwd}",
               "session": "${session_id}",
-              "wait_seconds": "240"
+              "wait_seconds": "240",
+              "model": "${model}"
             },
             "timeout": 600,
             "statusMessage": "Asking you in Talonic",
@@ -72,10 +73,14 @@
             "input": {
               "session": "${session_id}",
               "project": "${cwd}",
-              "hook": "Stop"
+              "hook": "Stop",
+              "last_message": "${last_assistant_message}",
+              "wait_seconds": "240",
+              "model": "${model}"
             },
-            "timeout": 8,
-            "onFailure": "continue"
+            "timeout": 300,
+            "onFailure": "continue",
+            "statusMessage": "Asking you in Talonic what is next"
           }
         ]
       }

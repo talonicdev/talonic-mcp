@@ -32,10 +32,10 @@ export interface DecisionView {
 }
 
 /** Keeps a long call's stream alive; a client that ignores it loses nothing. */
-type KeepAlive = () => Promise<void>
+export type KeepAlive = () => Promise<void>
 
 /** Waits on one request in platform-sized steps until it is decided or `seconds` are up. */
-async function waitFor(
+export async function waitFor(
   getToken: () => string,
   baseUrl: string | undefined,
   first: DecisionView,
@@ -122,6 +122,11 @@ export const permissionInputSchema = {
   description: hookText.describe("What the call is for, as Claude Code describes it."),
   cwd: hookText.describe("The working directory."),
   session: z.string().max(200).optional().describe("The Claude Code session id."),
+  model: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("The model the session runs on, when the client says."),
   wait_seconds: z
     .union([z.number(), z.string()])
     .optional()
@@ -137,10 +142,19 @@ export async function handlePermission(
 ): Promise<ToolResult> {
   try {
     const call: Record<string, unknown> = {}
-    for (const k of ["tool", "command", "file_path", "url", "description", "cwd", "session"]) {
+    for (const k of [
+      "tool",
+      "command",
+      "file_path",
+      "url",
+      "description",
+      "cwd",
+      "session",
+      "model",
+    ]) {
       const v =
         typeof args[k] === "string"
-          ? (args[k] as string).slice(0, k === "command" ? 8000 : 2000)
+          ? (args[k] as string).slice(0, k === "command" ? 8000 : k === "model" ? 80 : 2000)
           : ""
       if (v && !/^\$\{[^}]*\}$/.test(v.trim())) call[k] = v
     }
@@ -248,26 +262,36 @@ export const AWAY_DESCRIPTION = [
   "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.",
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
-  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
-  "RETURNS: { away, until }.",
+  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).",
+  "RETURNS: { away, until, everywhere }.",
 ].join("\n")
 
 export const awayInputSchema = {
   away: z.boolean().optional().describe("true: away; false: back at the terminal; omit to read."),
   hours: z.number().min(0.25).max(72).optional().describe("How long they are away (default 12)."),
+  everywhere: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away.",
+    ),
 }
 
 /** @internal */
 export function handleAway(
   getToken: () => string,
   baseUrl: string | undefined,
-  args: { away?: boolean; hours?: number } = {},
+  args: { away?: boolean; hours?: number; everywhere?: boolean } = {},
 ): Promise<ToolResult> {
   return runTool(() =>
-    args.away === undefined
+    args.away === undefined && args.everywhere === undefined
       ? apiJson(getToken, baseUrl, "GET", "/v1/thread/away")
       : apiJson(getToken, baseUrl, "POST", "/v1/thread/away", {
-          body: { away: args.away, ...(args.hours !== undefined ? { hours: args.hours } : {}) },
+          body: {
+            ...(args.away !== undefined ? { away: args.away } : {}),
+            ...(args.hours !== undefined ? { hours: args.hours } : {}),
+            ...(args.everywhere !== undefined ? { everywhere: args.everywhere } : {}),
+          },
         }),
   )
 }

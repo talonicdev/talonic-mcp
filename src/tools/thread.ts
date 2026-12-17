@@ -1025,7 +1025,7 @@ export function registerThreadTools(
       WORK_SESSION_DESCRIPTION,
       workSessionInputSchema,
       write(false),
-      (a) => handleWorkSession(getToken, baseUrl, a),
+      (a, keepAlive) => handleWorkSession(getToken, baseUrl, a, keepAlive),
     ],
     [
       "talonic_thread_work_read",
