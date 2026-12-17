@@ -32,8 +32,31 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
   const manifest = read(activity + "/plugin.json")
   expect(manifest.name).toBe("talonic-activity")
   const { hooks } = read(activity + "/" + manifest.extensions["com.openai"].hooks)
-  expect(Object.keys(hooks).sort()).toEqual(["Stop", "UserPromptSubmit"])
-  for (const hook of Object.keys(hooks)) {
+  expect(Object.keys(hooks).sort()).toEqual(["PermissionRequest", "Stop", "UserPromptSubmit"])
+  // An approval Codex asks for goes to the person's thread through the same connection, with the call it is for.
+  expect(hooks.PermissionRequest).toEqual([
+    {
+      hooks: [
+        {
+          type: "mcp_tool",
+          server: "talonic",
+          tool: "talonic_thread_permission",
+          input: {
+            tool: "${tool_name}",
+            command: "${tool_input.command}",
+            file_path: "${tool_input.file_path}",
+            url: "${tool_input.url}",
+            description: "${tool_input.description}",
+            cwd: "${cwd}",
+            session: "${session_id}",
+            wait_seconds: "240",
+          },
+          timeout: 600,
+        },
+      ],
+    },
+  ])
+  for (const hook of ["Stop", "UserPromptSubmit"]) {
     expect(hooks[hook]).toEqual([
       {
         hooks: [
