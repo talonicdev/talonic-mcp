@@ -96,8 +96,8 @@ export const WORK_DESCRIPTION = [
   "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
   "NOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
   "",
-  "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
-  "RETURNS: { noted, id, project, state, visibility } or { noted: false, reason }.",
+  "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
+  "RETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
 ].join("\n")
 
 export const workInputSchema = {
@@ -120,6 +120,11 @@ export const workInputSchema = {
     .boolean()
     .optional()
     .describe("true when the person said this project is private. It cannot open one again."),
+  ask_id: z
+    .string()
+    .uuid()
+    .optional()
+    .describe("The id of the colleague's request this work is for, from talonic_thread_open_asks."),
 }
 
 const STATES = new Set(["active", "started", "progress", "blocked", "done"])
@@ -136,6 +141,7 @@ export function handleWork(
     const project = given(args.project, 2000)
     const session = given(args.session, 200)
     const standards = Array.isArray(args.standards) ? args.standards : undefined
+    const askId = given(args.ask_id, 40)
     return apiJson<Record<string, unknown>>(getToken, baseUrl, "POST", "/v1/thread/work", {
       body: {
         ...(text ? { text } : {}),
@@ -145,6 +151,7 @@ export function handleWork(
         ...(standards?.length ? { standards } : {}),
         // Only ever narrows: a false is not sent.
         ...(args.private === true ? { private: true } : {}),
+        ...(askId ? { ask_id: askId } : {}),
       },
     })
   })
