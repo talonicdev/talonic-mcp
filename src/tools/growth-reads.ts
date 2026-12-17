@@ -80,6 +80,22 @@ const flagged = (what: string) =>
 /** @internal Exported for unit testing. */
 export const GROWTH_READS: readonly GrowthRead[] = [
   {
+    name: "talonic_growth_mcp_activation",
+    title: "Growth: MCP Connections and Repeat Use",
+    path: "mcp-activation",
+    description: [
+      "Count new MCP connections, workspaces reporting successful tool calls and first-week return visits over complete UTC days.",
+      "USE WHEN: checking workspace adoption, reporting gaps or repeat use by client family or connection method.",
+      "DO NOT USE WHEN: counting anonymous visits or initialization attempts (talonic_growth_site_events). They cannot be linked to a workspace.",
+      COUNTS,
+      "ARGS: days (default 7), include_flagged (default false).",
+      "RETURNS: window, totals, by_day, by_family, by_via, repeat_first_week, excluded, notes and coverage where available.",
+      "Show coverage before interpreting repeat use. A workspace success may predate a new connection. The reporting switch is current only.",
+      "Missing reports cannot establish inactivity. Null means unavailable. Only judge repeat use for mature workspaces.",
+    ],
+    input: { days: days(90, 7), include_flagged: flagged("workspaces") },
+  },
+  {
     name: "talonic_growth_recent_signups",
     title: "Growth: Recent Sign-ups",
     path: "recent-signups",
