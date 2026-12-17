@@ -49,6 +49,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
       "types": "./dist/index.d.ts",
@@ -63,6 +64,7 @@
     "talonic-mcp": "dist/server.js"
   },
   "files": [
+    "src/preview/registry-guide.json",
     "src/preview/approval-sample.json",
     "dist",
     "README.md",

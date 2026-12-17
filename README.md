@@ -2,6 +2,8 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+[Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
+
 ## Find the right tool
 
 | What you need | Start here | Check the result |
@@ -106,7 +108,9 @@ The authenticated server includes these document and workflow tools.
 | **`talonic_release_decision_task`** | Give a decision task back to `available` undecided. |
 | **`talonic_fail_decision_task`** | Declare a decision task undecidable: raises a Human Review and applies the app's fallback policy. |
 
-Plus two resources for clients that browse them (Claude Desktop, Cowork render these in-UI):
+MCP resources for clients that browse them
+
+- **`talonic://docs/registry`** — task guides and exact JSON examples bundled with the server. Available in both samples and workspaces, without a web request. The resources below require workspace access.
 
 - **`talonic://schemas`** — the saved-schemas list.
 - **`talonic://webhooks/reference`** — webhook event types, delivery semantics, signature verification, and retry policy.
