@@ -42,6 +42,7 @@ import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer, makeTaggedFetch } from "./server-factory.js"
+import { initializeEvent, recordInitialize } from "./initialize-count.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
 import {
   THREAD_RECONNECT_TEXT,
@@ -288,6 +289,14 @@ export async function probeTokenAccepted(
   plugin?: string,
   request?: unknown,
 ): Promise<boolean> {
+  return (await probeOutcome(token, plugin, request)) !== false
+}
+
+async function probeOutcome(
+  token: string,
+  plugin?: string,
+  request?: unknown,
+): Promise<boolean | undefined> {
   try {
     const base = process.env["TALONIC_BASE_URL"] ?? "https://api.talonic.com"
     // Stateless HTTP has the host version only at initialize. Attach releases
@@ -311,14 +320,16 @@ export async function probeTokenAccepted(
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(5000),
     })
-    return res.status !== 401
+    // Authentication keeps the existing non-401 behavior. Only an affirmative
+    // account response is evidence for the anonymous sign-in count.
+    return res.status === 401 ? false : res.ok ? true : undefined
   } catch {
-    return true
+    return undefined
   }
 }
 
 const TOKEN_CHECK_TTL_MS = 60 * 1000
-const tokenCheckCache = new Map<string, { ok: boolean; expiresAt: number }>()
+const tokenCheckCache = new Map<string, { ok: boolean | undefined; expiresAt: number }>()
 
 /** @internal Exported for tests. Keyed by hash: this cache needs no raw credential. */
 export async function tokenAcceptedCached(
@@ -326,6 +337,15 @@ export async function tokenAcceptedCached(
   probe: (token: string) => Promise<boolean> = probeTokenAccepted,
   now: () => number = Date.now,
 ): Promise<boolean> {
+  return (await cachedOutcome(token, probe, now)) !== false
+}
+
+/** @internal Keep indeterminate results distinct on cache hits, too. */
+export async function cachedOutcome(
+  token: string,
+  probe: (token: string) => Promise<boolean | undefined> = probeOutcome,
+  now: () => number = Date.now,
+): Promise<boolean | undefined> {
   const key = createHash("sha256").update(token).digest("hex")
   const hit = tokenCheckCache.get(key)
   if (hit && hit.expiresAt > now()) return hit.ok
@@ -921,10 +941,10 @@ export function createRequestHandler(
     const accepted =
       options.tokenAccepted ??
       ((value: string) =>
-        tokenAcceptedCached(value, (credential) =>
-          probeTokenAccepted(credential, pluginVersion, parsed),
-        ))
-    if (!token || !(await accepted(token))) {
+        cachedOutcome(value, (credential) => probeOutcome(credential, pluginVersion, parsed)))
+    const signedIn = token ? await accepted(token) : false
+    void recordInitialize(initializeEvent(parsed, req.headers["user-agent"], token, signedIn))
+    if (!token || signedIn === false) {
       res.writeHead(401, {
         "Content-Type": "application/json",
         "WWW-Authenticate": wwwAuthenticate(path),

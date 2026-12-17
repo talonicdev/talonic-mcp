@@ -8,7 +8,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "To find the right tool for a task, list MCP resources and read talonic://docs/registry. It includes sample arguments and links to the guides at https://talonic.com/docs/data-registry. Reading this bundled guide makes no workspace request."
+        "text": "To find the right tool for a task, list MCP resources and read talonic://docs/registry. It includes sample arguments and links to the guides at https://talonic.com/docs/data-registry. Reading this bundled guide makes no workspace request. The hosted service can count initialization requests by claimed client family, credential type and sign-in status. These counts include retries. The offline sample sends no such events."
       },
       {
         "type": "paragraph",
