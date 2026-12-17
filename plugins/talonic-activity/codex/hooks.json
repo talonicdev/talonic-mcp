@@ -15,7 +15,8 @@
               "description": "${tool_input.description}",
               "cwd": "${cwd}",
               "session": "${session_id}",
-              "wait_seconds": "240"
+              "wait_seconds": "240",
+              "model": "${model}"
             },
             "timeout": 600
           }
@@ -51,7 +52,8 @@
               "project": "${cwd}",
               "hook": "Stop",
               "last_message": "${last_assistant_message}",
-              "wait_seconds": "240"
+              "wait_seconds": "240",
+              "model": "${model}"
             },
             "timeout": 300
           }

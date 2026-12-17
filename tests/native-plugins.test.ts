@@ -50,6 +50,7 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
             cwd: "${cwd}",
             session: "${session_id}",
             wait_seconds: "240",
+            model: "${model}",
           },
           timeout: 600,
         },
@@ -70,7 +71,11 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
               project: "${cwd}",
               hook,
               ...(hook === "Stop"
-                ? { last_message: "${last_assistant_message}", wait_seconds: "240" }
+                ? {
+                    last_message: "${last_assistant_message}",
+                    wait_seconds: "240",
+                    model: "${model}",
+                  }
                 : {}),
             },
             timeout: hook === "Stop" ? 300 : 8,

@@ -122,6 +122,11 @@ export const permissionInputSchema = {
   description: hookText.describe("What the call is for, as Claude Code describes it."),
   cwd: hookText.describe("The working directory."),
   session: z.string().max(200).optional().describe("The Claude Code session id."),
+  model: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("The model the session runs on, when the client says."),
   wait_seconds: z
     .union([z.number(), z.string()])
     .optional()
@@ -137,10 +142,19 @@ export async function handlePermission(
 ): Promise<ToolResult> {
   try {
     const call: Record<string, unknown> = {}
-    for (const k of ["tool", "command", "file_path", "url", "description", "cwd", "session"]) {
+    for (const k of [
+      "tool",
+      "command",
+      "file_path",
+      "url",
+      "description",
+      "cwd",
+      "session",
+      "model",
+    ]) {
       const v =
         typeof args[k] === "string"
-          ? (args[k] as string).slice(0, k === "command" ? 8000 : 2000)
+          ? (args[k] as string).slice(0, k === "command" ? 8000 : k === "model" ? 80 : 2000)
           : ""
       if (v && !/^\$\{[^}]*\}$/.test(v.trim())) call[k] = v
     }
