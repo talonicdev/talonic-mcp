@@ -8,6 +8,10 @@
     "content": [
       {
         "type": "paragraph",
+        "text": "To find the right tool for a task, list MCP resources and read talonic://docs/registry. It includes sample arguments and links to the guides at https://talonic.com/docs/data-registry. Reading this bundled guide makes no workspace request."
+      },
+      {
+        "type": "paragraph",
         "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Use talonic_discover_data to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in."
       },
       {
