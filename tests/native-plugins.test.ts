@@ -64,11 +64,31 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
             type: "mcp_tool",
             server: "talonic",
             tool: "talonic_thread_work_session",
-            input: { session: "${session_id}", project: "${cwd}", hook },
-            timeout: 8,
+            // The turn end also carries the session's last message and waits for what the person tells it next.
+            input: {
+              session: "${session_id}",
+              project: "${cwd}",
+              hook,
+              ...(hook === "Stop"
+                ? { last_message: "${last_assistant_message}", wait_seconds: "240" }
+                : {}),
+            },
+            timeout: hook === "Stop" ? 300 : 8,
           },
         ],
       },
     ])
   }
+})
+
+it("hands a stopped session the person's instruction, and lets it stop otherwise", async () => {
+  const { nextStepOutput } = await import("../src/tools/thread-work.js")
+  expect(nextStepOutput({ id: "d", status: "decided", choice: "Open the pull request" })).toEqual({
+    decision: "block",
+    reason:
+      "The person answered from their Talonic thread, away from this terminal. Their instruction: Open the pull request",
+  })
+  expect(nextStepOutput({ id: "d", status: "decided", choice: "Nothing for now" })).toEqual({})
+  expect(nextStepOutput({ id: "d", status: "pending" })).toEqual({})
+  expect(nextStepOutput({ id: "d", status: "expired" })).toEqual({})
 })

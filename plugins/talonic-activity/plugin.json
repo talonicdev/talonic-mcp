@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-activity",
   "version": "0.2.0",
-  "description": "Optional automatic project activity for Codex. Connect Talonic Agent first. Sends the working directory, session ID and turn events. When Codex asks for an approval, also sends that tool call (tool, command, file or address) so you can answer it from Talonic, Slack or Telegram.",
+  "description": "Optional automatic project activity for Codex. Connect Talonic Agent first. Sends the working directory, session ID and turn events. When Codex asks for an approval, also sends that tool call (tool, command, file or address) so you can answer it from Talonic, Slack or Telegram. At the end of a turn, also sends the last message of the session so you can tell it what to do next from there.",
   "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
   "extensions": {
     "com.openai": {

@@ -49,9 +49,11 @@
             "input": {
               "session": "${session_id}",
               "project": "${cwd}",
-              "hook": "Stop"
+              "hook": "Stop",
+              "last_message": "${last_assistant_message}",
+              "wait_seconds": "240"
             },
-            "timeout": 8
+            "timeout": 300
           }
         ]
       }

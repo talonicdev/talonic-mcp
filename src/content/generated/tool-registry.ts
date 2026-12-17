@@ -7249,7 +7249,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_away",
     "group": "thread",
     "title": "Away from the terminal",
-    "description": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).\nRETURNS: { away, until }.",
+    "description": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).\nRETURNS: { away, until, everywhere }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7268,6 +7268,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "How long they are away (default 12).",
         "minimum": 0.25,
         "maximum": 72
+      },
+      {
+        "name": "everywhere",
+        "type": "boolean",
+        "required": false,
+        "description": "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away."
       }
     ]
   },
@@ -7387,6 +7393,18 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "Set by a client hook: the result is then that hook's output."
+      },
+      {
+        "name": "last_message",
+        "type": "string",
+        "required": false,
+        "description": "Set by a client's Stop hook: the last message the session wrote."
+      },
+      {
+        "name": "wait_seconds",
+        "type": "number | string",
+        "required": false,
+        "description": "Set by a client's Stop hook: how long to wait for the person (0-570)."
       }
     ]
   },
