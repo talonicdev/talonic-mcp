@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -27,6 +27,7 @@ const inputSchema = {
 }
 
 export const outputSchema = {
+  ...sdkMetadata,
   id: z.string().describe("UUID of the newly saved schema."),
   short_id: z.string().optional().describe("Human-readable short id (SCH-XXXXXXXX)."),
   name: z.string(),
@@ -67,7 +68,7 @@ export async function handleSaveSchema(
       definition: args.definition,
       ...(args.description !== undefined ? { description: args.description } : {}),
     })
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

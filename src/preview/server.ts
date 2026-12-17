@@ -1,3 +1,4 @@
+import capabilities from "../content/registry-capabilities.json" with { type: "json" }
 import { registerRegistryJobs, type Table, type Registry } from "../tools/registry-jobs.js"
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
@@ -191,7 +192,7 @@ const annotations = {
 }
 // The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
 // Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
-const ownData = {
+const ownData = (approvals: boolean) => ({
   when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
   has_account: {
     connect: "https://mcp.talonic.com/mcp",
@@ -199,10 +200,19 @@ const ownData = {
     note: "The person signs in to Talonic in the browser. No API key is needed. Keep the name talonic-workspace: this sample may already be registered as talonic. Use talonic-workspace for the person's data and this server only for the sample.",
   },
   no_account: {
-    sign_up: "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview",
+    sign_up:
+      "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview&task=" +
+      (approvals ? "approvals" : "reconcile"),
     note: "Free plan, no card. The person signs up themselves. A new workspace may have to wait before it opens.",
   },
-}
+  availability:
+    "Offline. Access and waiting time are unconfirmed. Verify availability before committing to a deadline.",
+  cost: "This sample uses no credits. Check workspace usage and applicable costs before importing or running paid actions.",
+  privacy:
+    "Workspace tools send authorized requests to Talonic. Keep keys out of chat and reports private.",
+  first_tool: "talonic_discover_data",
+  next: "Look up current permitted tables. Do not copy sample identifiers into a private workspace.",
+})
 export function createPreviewServer(approvals = false) {
   const { sample, catalog, links, trace, result, page, offset, all } = approvals
     ? approval
@@ -211,6 +221,10 @@ export function createPreviewServer(approvals = false) {
     { name: SERVER_NAME, version: VERSION },
     {
       instructions:
+        capabilities.decision +
+        " " +
+        capabilities.cost +
+        " " +
         "Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
   )
@@ -239,7 +253,7 @@ export function createPreviewServer(approvals = false) {
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
-        own_data: ownData,
+        own_data: ownData(approvals),
       }),
   )
   server.registerTool(

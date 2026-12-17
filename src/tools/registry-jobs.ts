@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
+import { inspector, fullCheck, type Inspect } from "./registry-inspect.js"
 import { apiJson, runTool } from "./_http.js"
+import { ApiHttpError } from "./_shared.js"
 
 export type RecordRow = { id: string; cells: Record<string, unknown> }
 export type Table = {
@@ -9,13 +11,23 @@ export type Table = {
   name: string
   columns: string[]
   status: string
+  check_version?: number
   row_count: number
   source_type: string
 }
 export interface Registry {
+  inspect?: Inspect
   sample?: string
   scenario?: "approvals"
-  inventory: () => Promise<{ tables: Table[]; access: unknown; sources: unknown }>
+  inventory: () => Promise<{
+    tables: Table[]
+    access: unknown
+    sources: unknown
+    table_access?: "member_required" | "unavailable"
+    table_guidance?: string
+    source_access?: "unavailable" | "not_requested"
+    source_guidance?: string
+  }>
   table: (id: string) => Promise<Table>
   read: (table: Table) => Promise<RecordRow[]>
   documents: (q: string) => Promise<unknown>
@@ -34,7 +46,9 @@ const metadata = z
     status: z.string(),
     row_count: z.number().int().nonnegative(),
     source_type: z.string(),
-    updated_at: z.string().optional(),
+    verified_concepts: z.array(z.object({ column: z.string(), concept: z.string() })).optional(),
+    check_version: z.number().optional(),
+    updated_at: z.string().nullable().optional(),
   })
   .transform((t) => ({ ...t, columns: t.columns.map((c) => c.name) }))
 const pageSchema = z.object({
@@ -53,19 +67,64 @@ export function workspaceRegistry(
     const t = metadata.parse(
       await apiJson(token, base, "GET", `/v1/reference-data/${encodeURIComponent(id)}`),
     )
-    if (t.id !== id) throw Error("Table identity changed.")
+    if (t.id !== id.toLowerCase()) throw Error("Table identity changed.")
     return t
   }
   return {
+    inspect: inspector(token, base),
     inventory: async () => {
       const access = await apiJson(token, base, "GET", "/v1/capabilities")
-      const tables = z
-        .object({ data: z.array(metadata) })
-        .parse(await apiJson(token, base, "GET", "/v1/reference-data")).data
+      // Each catalog has its own permissions. Never downgrade a session failure
+      // or a malformed response into an empty inventory.
+      const unavailable = (error: unknown) => {
+        if (error instanceof ApiHttpError && [403, 404].includes(error.status)) return null
+        throw error
+      }
+      const listing = await apiJson(token, base, "GET", "/v1/reference-data")
+        .then((result) =>
+          z.object({ data: z.array(metadata), table_access: z.string().optional() }).parse(result),
+        )
+        .catch(unavailable)
       const sources = integrations
-        ? await apiJson(token, base, "GET", "/v1/sources/connections")
+        ? await apiJson(token, base, "GET", "/v1/sources/connections").catch(unavailable)
         : null
-      return { tables, access, sources }
+      const inventory = {
+        tables: listing?.data ?? [],
+        access,
+        sources,
+        ...(sources === null
+          ? {
+              source_access: integrations ? ("unavailable" as const) : ("not_requested" as const),
+              source_guidance:
+                "Connection coverage is unknown. Use other authorized data and disclose this gap.",
+            }
+          : {}),
+      }
+      if (!listing || listing.table_access === "unavailable") {
+        return {
+          ...inventory,
+          table_access: "unavailable" as const,
+          table_guidance:
+            "Table inventory unavailable for this request. Continue with any other authorized sources. Table coverage is unknown.",
+        }
+      }
+      if (listing.table_access === "member_required") {
+        return {
+          ...inventory,
+          tables: [],
+          table_access: "member_required" as const,
+          table_guidance:
+            "Table access requires an active workspace member. Ask the person to sign in through Talonic, then retry discovery. Never request a key in chat.",
+        }
+      }
+      if (!listing.data.length) {
+        return {
+          ...inventory,
+          table_guidance:
+            "No reference tables are visible to this reader. The workspace may still contain data. Continue with any other authorized sources.",
+        }
+      }
+      return inventory
     },
     table: getTable,
     async read(t) {
@@ -117,7 +176,9 @@ export function workspaceRegistry(
 }
 
 const field = z.string().min(1).max(256)
-const key = z.object({ table_id: field, key: field, amount: field.optional() }).strict()
+const key = z
+  .object({ table_id: field, key: field, amount: field.optional(), unit: field.optional() })
+  .strict()
 const pair = {
   left: key.describe("First table ID, key column and optional decimal amount column."),
   right: key.describe(
@@ -144,7 +205,8 @@ function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   const missing: { side: string; row_id: string }[] = []
   function index(rows: RecordRow[], side: "left" | "right", column: string) {
     for (const row of rows) {
-      const k = value(row, column)
+      const raw = row.cells[column]
+      const k = typeof raw === "number" && !Number.isSafeInteger(raw) ? null : value(row, column)
       if (k === null) {
         missing.push({ side, row_id: row.id })
         continue
@@ -156,7 +218,19 @@ function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   }
   index(a, "left", left.key)
   index(b, "right", right.key)
+  const variants = new Map<string, { id: number; left: number; right: number }>()
+  for (const [k, g] of groups) {
+    const folded = k.trim().toLowerCase()
+    const bucket = variants.get(folded) ?? { id: variants.size + 1, left: 0, right: 0 }
+    if (g.left.length) bucket.left++
+    if (g.right.length) bucket.right++
+    variants.set(folded, bucket)
+  }
   const evidence = Array.from(groups, ([k, g]) => {
+    const bucket = variants.get(k.trim().toLowerCase())!
+    const possible =
+      (g.left.length > 0 && bucket.right > Number(g.right.length > 0)) ||
+      (g.right.length > 0 && bucket.left > Number(g.left.length > 0))
     const l = left.amount ? decimal(g.left[0] ? value(g.left[0], left.amount) : null) : null
     const r = right.amount ? decimal(g.right[0] ? value(g.right[0], right.amount) : null) : null
     const state =
@@ -175,7 +249,9 @@ function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
                   : "matched"
     return {
       key: k,
-      state,
+      state:
+        possible && (state === "left_only" || state === "right_only") ? "possible_match" : state,
+      ...(possible ? { possible_match_group: bucket.id } : {}),
       left: g.left.map((x) => x.id),
       right: g.right.map((x) => x.id),
       ...(left.amount && g.left.length === 1 && g.right.length === 1 ? { amounts: [l, r] } : {}),
@@ -185,6 +261,14 @@ function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   for (const row of evidence) counts[row.state] = (counts[row.state] ?? 0) + 1
   return {
     counts,
+    key_review: {
+      missing: missing.length,
+      possible_groups: new Set(
+        evidence.flatMap((e) => (e.possible_match_group ? [e.possible_match_group] : [])),
+      ).size,
+      guidance:
+        "Missing or unusable keys match nothing. Exclude these rows from all totals. A possible_match_group links spelling variants for review only. Never combine them without confirmation. Only exact keys can match.",
+    },
     evidence: [...missing.map((m) => ({ ...m, state: "missing_key" })), ...evidence],
   }
 }
@@ -198,7 +282,7 @@ function draft(name: string, left: Side, right: Side) {
     input_bindings: [left, right].map((s, i) => ({
       alias: i ? "right" : "left",
       source: { kind: "reference_table", referenceDataId: s.table_id },
-      select: { fields: [s.key, ...(s.amount ? [s.amount] : [])] },
+      select: { fields: [s.key, ...(s.amount ? [s.amount] : []), ...(s.unit ? [s.unit] : [])] },
     })),
     output_contract: {
       type: "object",
@@ -217,6 +301,7 @@ function draft(name: string, left: Side, right: Side) {
 }
 
 async function tables(registry: Registry, left: Side, right: Side) {
+  if (left.unit || right.unit) throw Error("Unit columns require server snapshot support.")
   if (left.table_id === right.table_id || !!left.amount !== !!right.amount)
     throw Error("Choose distinct tables and specify amount on both or neither.")
   return Promise.all(
@@ -244,9 +329,35 @@ function recipe(registry: Registry, left: Side, right: Side) {
   }
 }
 
+async function probe(registry: Registry, ids: string[]) {
+  if (!registry.inspect || registry.sample) return { snapshot: false, registry }
+  const metadata = await Promise.all(ids.map((id) => registry.table(id)))
+  if (metadata.every((t) => t.check_version === 2)) return { snapshot: true, registry }
+  if (metadata.some((t) => t.check_version !== undefined))
+    throw Error("Inconsistent check support. Retry after the update.")
+  // Consume each initial read once. The closing read must hit the API again.
+  const initial = new Map(ids.map((id, i) => [id, metadata[i]!]))
+  return {
+    snapshot: false,
+    registry: {
+      ...registry,
+      table: async (id: string) => {
+        const table = initial.get(id)
+        initial.delete(id)
+        return table ?? registry.table(id)
+      },
+    },
+  }
+}
+
 async function reconcile(registry: Registry, left: Side, right: Side) {
   const [a, b] = await tables(registry, left, right)
   const result = compare(left, right, await registry.read(a!), await registry.read(b!))
+  if (!registry.sample && registry.inspect) {
+    for (const t of [a!, b!])
+      if (fingerprint(await registry.table(t.id)) !== fingerprint(t))
+        throw Error("Table changed. Restart the check.")
+  }
   const matched = result.counts.matched ?? 0
   return {
     ...result,
@@ -254,8 +365,13 @@ async function reconcile(registry: Registry, left: Side, right: Side) {
       result.evidence.length === 0
         ? "empty"
         : matched === result.evidence.length
-          ? "matched"
+          ? registry.sample
+            ? "matched"
+            : "unverified"
           : "review",
+    ...(!registry.sample
+      ? { coverage: "Separate reads on a legacy API. A complete match cannot be verified." }
+      : {}),
     recipe: recipe(registry, left, right),
   }
 }
@@ -274,7 +390,20 @@ export async function runRecipe(registry: Registry, raw: unknown) {
     })
     .strict()
     .parse(raw)
-  const result = await reconcile(registry, left, right)
+  const source = await probe(registry, [left.table_id, right.table_id])
+  if (registry.inspect && source.snapshot) {
+    const result = await fullCheck(registry.inspect, {
+      operation: "compare",
+      inputs: [left, right],
+    })
+    return {
+      ...result,
+      recipe: recipe(registry, left, right),
+      synthetic: false,
+      checked_at: new Date().toISOString(),
+    }
+  }
+  const result = await reconcile(source.registry, left, right)
   return {
     ...result,
     synthetic: !!registry.sample,
@@ -297,9 +426,10 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     }))
   const tableId = synthetic ? field : z.string().uuid()
   const side = key.extend({ table_id: tableId })
+  const selector = side
   const input = {
-    left: side.describe(pair.left.description!),
-    right: side.describe(pair.right.description!),
+    left: selector.describe(pair.left.description!),
+    right: selector.describe(pair.right.description!),
   }
   async function rows(t: Table) {
     if (t.row_count > maximum)
@@ -335,7 +465,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Discover connected data and permissions",
       description:
-        "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+        "Start here when the source or format is unknown. Spreadsheets may be tables. Discover visible table IDs, columns, sources, app availability and scopes. Missing source inventory means unknown. NOT FOR reading rows.",
       annotations,
       inputSchema: {},
     },
@@ -346,17 +476,37 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Reconcile records across systems",
       description:
-        "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
+        "USE WHEN comparing two ready tables by exact identifiers. Supply both table IDs and named columns from talonic_discover_data. Use unit columns with amounts on snapshot servers. Missing keys match nothing. Confirm case or whitespace variants before joining. Count each group once across pages. Save recipe for --check. Legacy reads are limited to 2000 rows and cannot certify a match. NOT FOR many-to-many totals.",
       annotations,
-      inputSchema: { ...input, ...paging },
+      inputSchema: {
+        left: selector.describe(pair.left.description!),
+        right: selector.describe(pair.right.description!),
+        ...paging,
+      },
     },
     async ({ left, right, offset, digest }) =>
       action(async () => {
-        const result = await reconcile(registry, left, right)
+        const first = side.parse(left),
+          second = side.parse(right)
+        const source = await probe(registry, [first.table_id, second.table_id])
+        if (registry.inspect && source.snapshot) {
+          return {
+            ...(await registry.inspect({
+              operation: "compare",
+              inputs: [first, second],
+              offset,
+              digest,
+            })),
+            recipe: recipe(registry, first, second),
+          }
+        }
+        const result = await reconcile(source.registry, first, second)
         return {
           left,
           right,
+          ...("coverage" in result ? { coverage: result.coverage } : {}),
           counts: result.counts,
+          key_review: result.key_review,
           status: result.status,
           recipe: result.recipe,
           ...page(result.evidence, [left, right], offset, digest),
@@ -368,7 +518,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Build a reusable reconciliation app draft",
       description:
-        "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
+        "USE WHEN drafting a repeatable comparison with two named table IDs and key columns. Review the manifest and connect a worker before use. NOT FOR installing an app.",
       annotations,
       inputSchema: {
         ...input,
@@ -380,8 +530,14 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     },
     async ({ name, left, right }) =>
       action(async () => {
-        await tables(registry, left, right)
-        const content = draft(name, left, right)
+        const bindings: [Side, Side] = [side.parse(left), side.parse(right)]
+        const source = await probe(registry, [left.table_id, right.table_id])
+        if (source.snapshot && registry.inspect)
+          await registry.inspect({ operation: "compare", inputs: bindings })
+        else await tables(source.registry, ...bindings)
+        const saved = recipe(registry, ...bindings)
+
+        const content = draft(name, ...bindings)
         const validation = registry.validate ? await registry.validate(content) : null
         if (validation && !validation.valid)
           throw Error("App manifest rejected: " + JSON.stringify(validation.violations))
@@ -389,12 +545,12 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
           content,
           validated: validation?.valid === true,
           saved: false,
-          recipe: recipe(registry, left, right),
+          recipe: saved,
           worker: {
             tool: "talonic_reconcile_records",
             arguments: { left, right },
             instructions:
-              "Recheck access, read all evidence pages using the same digest, include counts once. Stop on any error or missing evidence. Review exceptions before acting.",
+              "Run the saved recipe with --check under the current reader. Include counts once. Stop on any error or missing evidence. Review exceptions before acting.",
           },
           next: "Connect an external decision worker and review the draft before saving. No app was installed.",
         }
@@ -434,7 +590,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     {
       title: "Search tables and documents together",
       description:
-        "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
+        "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables. Legacy servers limit each to 2000 rows. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
       annotations,
       inputSchema: {
         query: z.string().trim().min(1).max(128).describe("One identifier or short keyword."),
@@ -444,9 +600,28 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     },
     async ({ query, table_ids, offset, digest }) =>
       action(async () => {
+        const ids = [...new Set(table_ids)]
+        const source = await probe(registry, ids)
+        if (registry.inspect && source.snapshot) {
+          const result = await registry.inspect({
+            operation: "search",
+            query,
+            inputs: ids.map((table_id) => ({ table_id })),
+            offset,
+            digest,
+          })
+          return {
+            ...result,
+            query,
+            table_ids,
+            documents: offset ? null : await registry.documents(query),
+            coverage:
+              "Authorized table snapshot only. Document candidates are a separate search on the first page.",
+          }
+        }
         const matches = []
         for (const id of new Set(table_ids)) {
-          const t = await registry.table(id)
+          const t = await source.registry.table(id)
           if (t.status !== "ready") throw Error("A selected table is not ready.")
           for (const row of await rows(t)) {
             const columns = t.columns.filter((c) =>

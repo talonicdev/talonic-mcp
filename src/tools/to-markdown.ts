@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { TalonicError, type Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult, validationError } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult, validationError } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -47,6 +47,7 @@ const inputSchema = {
 }
 
 const outputSchema = {
+  ...sdkMetadata,
   document_id: z.string().describe("ID of the document the markdown was extracted from."),
   markdown: z.string().describe("The document's full text as markdown."),
   cost: z
@@ -140,7 +141,7 @@ export async function handleToMarkdown(
     }
 
     const result = await talonic.documents.getMarkdown(documentId)
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

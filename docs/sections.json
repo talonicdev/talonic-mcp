@@ -5941,7 +5941,7 @@
         "items": [
           "[`talonic_list_agent_tools`](/docs/mcp/tools/list-agent-tools): List Talonic's data tools: read-only look-ups and queries over the workspace (find_data, describe_data, query_data for a read-only SQL query over the extracted data, get_document_markdown, workspace_overview, …), each with its input schema and whether THIS credential may call it.",
           "[`talonic_invoke_agent_tool`](/docs/mcp/tools/invoke-agent-tool): Run ONE named data tool directly and get its exact output (e.g. `query_data` for a read-only SQL SELECT over the extracted data, `describe_data` for the queryable field list, `get_document_markdown` to read a document's text).",
-          "[`talonic_ask`](/docs/mcp/tools/ask): Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown).",
+          "[`talonic_ask`](/docs/mcp/tools/ask): Document analysis only.",
           "[`talonic_get_answer`](/docs/mcp/tools/get-answer): Poll an ask started by talonic_ask that was still processing when the wait ended."
         ]
       },
@@ -5958,7 +5958,7 @@
       {
         "type": "list",
         "items": [
-          "[`talonic_discover_data`](/docs/mcp/tools/discover-data): USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup.",
+          "[`talonic_discover_data`](/docs/mcp/tools/discover-data): Start here when the source or format is unknown.",
           "[`talonic_integrations_connectors`](/docs/mcp/tools/integrations-connectors): What the workspace can connect: per connector its slug, name, kind (source or destination), method (authorize = a browser sign-in this server can start; credentials = keys or passwords, entered by a person in the Talonic web app or sent to the REST API, never through this conversation), personal (one person's own account) and available (false = not offered on this deployment).",
           "[`talonic_integrations_connect`](/docs/mcp/tools/integrations-connect): Start connecting an account through a browser sign-in.",
           "[`talonic_integrations_connect_status`](/docs/mcp/tools/integrations-connect-status): Where a browser connect started by talonic_integrations_connect stands: status pending (the user has not finished yet), connected, failed (with error code and message), expired or cancelled.",
@@ -6166,7 +6166,7 @@
       {
         "type": "list",
         "items": [
-          "[`talonic_reconcile_records`](/docs/mcp/tools/reconcile-records): USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit.",
+          "[`talonic_reconcile_records`](/docs/mcp/tools/reconcile-records): USE WHEN comparing two ready tables by exact identifiers.",
           "[`talonic_data_product_update_definition`](/docs/mcp/tools/data-product-update-definition): Replace the definition of a shared data product (the keyed dataset several runs contribute to: identity, roles, readiness rules).",
           "[`talonic_data_product_runs`](/docs/mcp/tools/data-product-runs): List the runs a run-backed data product reads its rows from, with their progress (documents total, completed, failed).",
           "[`talonic_data_product_add_run`](/docs/mcp/tools/data-product-add-run): Link one more run (a structuring run or a resolution run of the workspace) to a run-backed data product; its rows appear in the product on the next read.",
@@ -6209,7 +6209,7 @@
       {
         "type": "list",
         "items": [
-          "[`talonic_build_app_draft`](/docs/mcp/tools/build-app-draft): USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker.",
+          "[`talonic_build_app_draft`](/docs/mcp/tools/build-app-draft): USE WHEN drafting a repeatable comparison with two named table IDs and key columns.",
           "[`talonic_process_get`](/docs/mcp/tools/process-get): One process with its draft: fields, steps (id, kind, name, settings) and the arrows between them.",
           "[`talonic_process_create`](/docs/mcp/tools/process-create): Set up a new process as a DRAFT.",
           "[`talonic_process_change`](/docs/mcp/tools/process-change): Change a process draft from an instruction in plain words: add, remove or reorder steps, change who decides, what is sent, any setting.",
@@ -7140,7 +7140,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions."
+        "text": "Start here when the source or format is unknown. Spreadsheets may be tables. Discover visible table IDs, columns, sources, app availability and scopes. Missing source inventory means unknown. NOT FOR reading rows."
       },
       {
         "type": "heading",
@@ -7206,6 +7206,14 @@
     ],
     "faq": [
       {
+        "question": "Why is the table list empty?",
+        "answer": "An empty list covers only what this reader can see. If table_access is member_required, sign in through Talonic as a workspace member and retry discovery. If table_access is unavailable, table coverage is unknown. Other authorized sources can still be used. Never paste an API key into chat."
+      },
+      {
+        "question": "How do I interpret missing connection information?",
+        "answer": "When source_access is unavailable, the connection inventory could not be returned. When it is not_requested, this session skipped that inventory. In both cases connection coverage is unknown. Report that gap alongside any results."
+      },
+      {
         "question": "Can I read every listed record?",
         "answer": "Visibility of a source does not establish access to its contents. Use the current reader's credentials for every lookup. Source history is unavailable in the offline demo."
       }
@@ -7221,7 +7229,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
+        "text": "USE WHEN comparing two ready tables by exact identifiers. Supply both table IDs and named columns from talonic_discover_data. Use unit columns with amounts on snapshot servers. Missing keys match nothing. Confirm case or whitespace variants before joining. Count each group once across pages. Save recipe for --check. Legacy reads are limited to 2000 rows and cannot certify a match. NOT FOR many-to-many totals."
       },
       {
         "type": "heading",
@@ -7312,6 +7320,10 @@
     ],
     "faq": [
       {
+        "question": "How can another reader repeat the same verified check?",
+        "answer": "Save the recipe with the two table IDs and exact column names. Each reader needs access to both tables. Run talonic-mcp --check with the recipe file. Review missing keys separately and confirm spelling variants before combining records."
+      },
+      {
         "question": "How do I reproduce the check?",
         "answer": "Use the example to match work orders to issues. Expect 32 unique matches. To check amounts, run `npx -y @talonic/mcp@latest --check-approvals` offline. Expect 30 matches and two differences despite equal totals. For MCP, launch with `--sample-approvals` without a key and use the comparison arguments from talonic_explore. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units."
       }
@@ -7327,7 +7339,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker."
+        "text": "USE WHEN drafting a repeatable comparison with two named table IDs and key columns. Review the manifest and connect a worker before use. NOT FOR installing an app."
       },
       {
         "type": "heading",
@@ -7427,7 +7439,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof."
+        "text": "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables. Legacy servers limit each to 2000 rows. NOT FOR claiming exhaustive absence or treating a keyword match as proof."
       },
       {
         "type": "heading",
@@ -10550,7 +10562,15 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown). Talonic looks across the extracted data and the documents' text, backs every claim that matters with a quote from a source document, and checks the answer before returning it. Consumes credits."
+        "text": "Document analysis only. Consumes credits. A failed question may still be charged. Do not retry automatically. If the source is unknown, start with talonic_discover_data. For table-only workspaces skip this tool."
+      },
+      {
+        "type": "paragraph",
+        "text": "USE WHEN you have identified relevant documents and need a cited answer from their text or extracted data. Ask about totals, duplicates or summaries across those documents."
+      },
+      {
+        "type": "paragraph",
+        "text": "NOT FOR imported tables or spreadsheet rows. Use talonic_search_across_sources for evidence or talonic_reconcile_records for a comparison. For known document fields use talonic_field_values or talonic_filter."
       },
       {
         "type": "heading",
@@ -10561,8 +10581,6 @@
       {
         "type": "list",
         "items": [
-          "**Use it when (the default for questions):** the user asks anything about what their documents contain — counts, totals, duplicates, comparisons, anomalies ('which vendors invoiced us twice in May?'), or a summary across documents. One call replaces exploring fields, schemas, Specs and queries yourself; skip that exploration.",
-          "**Not for:** reading a known field's values (talonic_field_values, free) or filtering documents by a known value (talonic_filter, free); locating which field holds a concept (talonic_find_data).",
           "**Arguments:** `question`; optional `scope` { document_ids[], schema_id, pipeline_id, data_product_id, document_type, source_id, tags[], ingested_after, ingested_before } (ANDed), `conversation_id` (continue a thread), `output_format` { instruction, template }, `wait_seconds` (0–55, default 45).",
           "**Returns:** { ask_id, status ('completed'|'processing'|'error'), conversation_id, answer (markdown), citations[] { quote, document_id, kind, filename, app_url }, verification { verdict, checks_total, checks_unsupported, correction }, usage { tokens, credits_charged }, tool_calls, artifacts[], waited_ms }. If status is still 'processing' after the wait, call talonic_get_answer with the ask_id."
         ]

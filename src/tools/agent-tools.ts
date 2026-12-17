@@ -18,7 +18,7 @@ import { widgetToolMeta } from "../widgets/types.js"
 /** Shape of `POST /v1/agent/tools/:name/invoke`. */
 interface InvokeResponse {
   tool: string
-  ok: true
+  ok: boolean
   content: string
   cards?: unknown[]
   artifacts?: unknown[]
@@ -27,6 +27,10 @@ interface InvokeResponse {
 
 /** The invoke route returns the tool's JSON as a string; hand agents the object. */
 function unwrap(res: InvokeResponse): Record<string, unknown> {
+  if (res.ok === false)
+    throw Error(
+      "Tool invocation failed. Next step: check permissions and arguments before retrying.",
+    )
   let result: unknown = res.content
   if (typeof res.content === "string") {
     try {
@@ -36,6 +40,14 @@ function unwrap(res: InvokeResponse): Record<string, unknown> {
     }
   }
   const out: Record<string, unknown> = { tool: res.tool, result }
+  if (
+    res.tool === "workspace_overview" &&
+    result &&
+    typeof result === "object" &&
+    "table_id" in result
+  )
+    out.key_guidance =
+      "Blank or unusable identifiers match nothing. Exclude them from totals. Case or padding variants require confirmation. Use talonic_reconcile_records for exact comparisons."
   if (res.citations?.length) out["citations"] = res.citations
   if (res.artifacts?.length) out["artifacts"] = res.artifacts
   if (res.cards?.length) out["cards"] = res.cards

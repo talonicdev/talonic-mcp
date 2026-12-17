@@ -1,0 +1,81 @@
+{
+  "version": 2,
+  "decision": "Use a file or SQLite for one local join. Call the service directly for a single API and one reader. Choose Talonic when multiple agents or apps need to reuse verified relationships across systems and check evidence under their own permissions.",
+  "cost": "The synthetic sample runs offline after installation and uses no Talonic credits. New workspaces may wait for access. Ask the owner about plan limits and processing costs before importing data.",
+  "limits": "Workspace reads require permission. Version 2 checks default to 10,000 rows and 8 MiB per table. Older servers support separate reads up to 2,000 rows, with no verified match. App drafts need a separate worker.",
+  "command": "npx -y @talonic/mcp@latest",
+  "sampleCommand": "npx -y @talonic/mcp@latest --check-sample",
+  "jobs": [
+    {
+      "name": "talonic_discover_data",
+      "anchor": "inventory",
+      "task": "Discover connected tables and check permissions",
+      "description": "List visible tables, columns and permissions. Missing connection inventory means unknown.",
+      "arguments": {},
+      "evidence": "Find Maintenance/jobs, Maintenance/issues and Property/properties. Jobs and issues share IssueId. To reach a property, join PropertyRef on the issue to Property ID. In a workspace, use the returned table IDs and check permissions. If connection details are missing, leave sync status unknown.",
+      "recovery": "If connections are unavailable, check the current scopes with the workspace owner. Leave freshness unknown until you see a successful sync."
+    },
+    {
+      "name": "talonic_search_across_sources",
+      "anchor": "search",
+      "task": "Search structured data and documents for an invoice",
+      "description": "Find matching table cells and document candidates. The offline note is derived from the table and supplies no independent evidence.",
+      "arguments": {
+        "query": "AHG-04401",
+        "table_ids": [
+          "Maintenance/jobs"
+        ]
+      },
+      "evidence": "Look for AHG-04401. In the public sample, jobs row 1 is work order WO-50480. Its issue FX-101839 appears on issues row 1 and points to PRP-21346 on properties row 448. The simulated note repeats table data. For independent confirmation, open the original document in your workspace and cite its location.",
+      "recovery": "If no hit appears, check the selected tables and the exact invoice number. Confirm document access separately before concluding the invoice is absent."
+    },
+    {
+      "name": "talonic_reconcile_records",
+      "anchor": "reconcile",
+      "task": "Reconcile work orders with maintenance issues",
+      "description": "Compare exact keys. Expect 32 matched jobs and issues. Continue with next as offset and the same digest. Count the summary once.",
+      "arguments": {
+        "left": {
+          "table_id": "Maintenance/jobs",
+          "key": "IssueId"
+        },
+        "right": {
+          "table_id": "Maintenance/issues",
+          "key": "IssueId"
+        }
+      },
+      "evidence": "Compare the two tables by IssueId. Expect 32 matches. Separately, filter jobs by InvoiceNumber AHG-04401 and sum InvoiceAmountNet once per job. The 32 rows total 2,767.00 net. Compare that with the original invoice before accepting the charge. A matching issue ID alone cannot verify the amount.",
+      "recovery": "If the digest changes, discard all pages and restart at offset zero. Resolve duplicate keys and currency conflicts before treating amounts as comparable."
+    },
+    {
+      "name": "talonic_monitor_mcp",
+      "anchor": "history",
+      "task": "Trace failed MCP requests and check access",
+      "description": "Review recorded assistant requests within your permissions. Offline history is simulated. This cannot prove live connectivity.",
+      "arguments": {
+        "state": "failed"
+      },
+      "evidence": "Inspect the simulated failed requests. For a live investigation, check the signed-in reader’s access to request history first. A denied read leaves the outcome unknown. A past success cannot establish that an MCP connection still works.",
+      "recovery": "If history is empty or denied, confirm the signed-in identity. Repeat an authorized request and look for the new event before reporting recovery."
+    },
+    {
+      "name": "talonic_build_app_draft",
+      "anchor": "reuse",
+      "task": "Turn a reconciliation into a reusable app draft",
+      "description": "Prepare an app manifest and external worker instructions. No installation or publishing. Replace sample paths with permitted IDs before use.",
+      "arguments": {
+        "name": "job-check",
+        "left": {
+          "table_id": "Maintenance/jobs",
+          "key": "IssueId"
+        },
+        "right": {
+          "table_id": "Maintenance/issues",
+          "key": "IssueId"
+        }
+      },
+      "evidence": "Review the proposed manifest and worker instructions. The draft checks issue IDs. It leaves invoice approval to the reviewer. To run the comparison again, save only the returned recipe object as check.json. Installing an app or scheduling a worker is a separate step.",
+      "recovery": "If a binding disappears, stop. Discover the visible fields again and have the owner verify their meaning before preparing a replacement check."
+    }
+  ]
+}

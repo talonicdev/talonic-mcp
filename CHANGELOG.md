@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Discover accessible tables and compare named columns with row evidence. Review missing identifiers and possible matches where available. Failed questions now return tool errors and may still consume credits.
+- Explain when to use a shared registry and how to continue a sample task during signup.
+
 ## [0.1.140] - 2026-12-17
 
 ### Changed

@@ -1,23 +1,33 @@
 import type { ToolPage } from "../tool-reference-types"
-const join = {
-  left: { table_id: "Maintenance/jobs", key: "IssueId" },
-  right: { table_id: "Maintenance/issues", key: "IssueId" },
+import capabilities from "../registry-capabilities.json" with { type: "json" }
+const demo = (name: string) => {
+  const job = capabilities.jobs.find((item) => item.name === name)!
+  return [
+    {
+      title: "Offline example with the local MCP server and no API key",
+      language: "json",
+      code: JSON.stringify(job.arguments, null, 2),
+    },
+  ]
 }
-const demo = (args: object) => [
-  {
-    title: "Offline example with the local MCP server and no API key",
-    language: "json",
-    code: JSON.stringify(args, null, 2),
-  },
-]
 export const REGISTRY_JOBS: Record<string, ToolPage> = {
   talonic_discover_data: {
     task: "sources",
     seoTitle: "Discover connected data and permissions with Talonic MCP",
     description:
       "List visible reference tables, columns, source connections, app availability and credential scopes before asking an agent to look up sensitive business records.",
-    examples: demo({}),
+    examples: demo("talonic_discover_data"),
     faq: [
+      {
+        question: "Why is the table list empty?",
+        answer:
+          "An empty list covers only what this reader can see. If table_access is member_required, sign in through Talonic as a workspace member and retry discovery. If table_access is unavailable, table coverage is unknown. Other authorized sources can still be used. Never paste an API key into chat.",
+      },
+      {
+        question: "How do I interpret missing connection information?",
+        answer:
+          "When source_access is unavailable, the connection inventory could not be returned. When it is not_requested, this session skipped that inventory. In both cases connection coverage is unknown. Report that gap alongside any results.",
+      },
       {
         question: "Can I read every listed record?",
         answer:
@@ -30,8 +40,13 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     seoTitle: "Reconcile records across business systems with Talonic MCP",
     description:
       "Compare two tables by a shared key, check decimal amounts and find missing rows, duplicate IDs and mismatched values with source row evidence in Talonic MCP.",
-    examples: demo(join),
+    examples: demo("talonic_reconcile_records"),
     faq: [
+      {
+        question: "How can another reader repeat the same verified check?",
+        answer:
+          "Save the recipe with the two table IDs and exact column names. Each reader needs access to both tables. Run talonic-mcp --check with the recipe file. Review missing keys separately and confirm spelling variants before combining records.",
+      },
       {
         question: "How do I reproduce the check?",
         answer:
@@ -44,7 +59,7 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     seoTitle: "Build a reusable reconciliation app draft with Talonic MCP",
     description:
       "Turn a comparison of two tables into a reusable Talonic app draft with field bindings, an output contract and a procedure for the external decision worker.",
-    examples: demo({ name: "job-check", ...join }),
+    examples: demo("talonic_build_app_draft"),
     faq: [
       {
         question: "Is the app running?",
@@ -58,7 +73,7 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     seoTitle: "Monitor MCP connections and access with Talonic tools",
     description:
       "Review assistant connection history, last use, failed requests and revoked access in Talonic. Filter by person or state within the visibility of the caller.",
-    examples: demo({ state: "failed" }),
+    examples: demo("talonic_monitor_mcp"),
     faq: [
       {
         question: "Does an empty result prove nobody connected?",
@@ -72,7 +87,7 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     seoTitle: "Search tables and documents together with Talonic MCP",
     description:
       "Look up a business reference in selected tables and documents. Get matching cells and source row IDs alongside document candidates to verify in Talonic MCP.",
-    examples: demo({ query: "AHG-04401", table_ids: ["Maintenance/jobs"] }),
+    examples: demo("talonic_search_across_sources"),
     faq: [
       {
         question: "Does matching text prove agreement?",

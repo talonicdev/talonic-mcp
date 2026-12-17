@@ -503,9 +503,9 @@ export function buildServerInstructions(opts: {
     // the assistant never received is a status nobody ever gets.
     ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
     "Which tool for which question:",
-    "(0) any question about what the documents contain (counts, totals, duplicates,",
-    "comparisons, anomalies) -> talonic_ask FIRST, in one call; do not explore fields,",
-    "schemas, specs or SQL to answer it yourself;",
+    "(0) unknown source or format -> talonic_discover_data first. Compare tables with",
+    "talonic_reconcile_records using named columns. For known document contents use",
+    "talonic_ask. Failed questions may still be charged. Do not retry automatically.",
     "(1) a document by name or keyword -> talonic_search (literal keywords: one short term",
     "or an exact filename; on an empty result retry with a shorter keyword), then use the",
     "returned document_id;",

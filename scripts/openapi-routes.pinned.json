@@ -1,6 +1,9 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
   "fetched_at": "2026-12-16T13:06:30.267Z",
+  "supplement": {
+    "/v1/reference-data/inspect": "platform 4961a94584 packages/docs/openapi.json (local main snapshot)"
+  },
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -565,6 +568,12 @@
     "/v1/reference-data": {
       "methods": [
         "GET",
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/reference-data/inspect": {
+      "methods": [
         "POST"
       ],
       "uuid_params": []

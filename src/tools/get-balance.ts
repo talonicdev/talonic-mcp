@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { sdkJson, sdkMetadata, toolError, type ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -16,6 +16,7 @@ const DESCRIPTION = [
 const inputSchema = {}
 
 const outputSchema = {
+  ...sdkMetadata,
   balance_credits: z.number().describe("Current credit balance."),
   balance_eur: z.number().describe("Current balance in EUR (two decimals)."),
   burn_rate_30d_credits: z.number().describe("Total credits consumed in the trailing 30 days."),
@@ -37,7 +38,7 @@ const outputSchema = {
 export async function handleGetBalance(talonic: Talonic): Promise<ToolResult> {
   try {
     const result = await talonic.credits.getBalance()
-    return jsonOk(result)
+    return sdkJson(result)
   } catch (err) {
     return toolError(err)
   }

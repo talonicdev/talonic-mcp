@@ -47,6 +47,7 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
     expect(signUp.searchParams.get("utm_source")).toBe("mcp_preview")
     // The sample is already registered as "talonic", so the workspace server needs a name of its own.
+    expect(signUp.searchParams.get("task")).toBe("reconcile")
     expect(first.own_data.has_account.claude_code).toContain(" talonic-workspace https://")
     expect(first.own_data.has_account.connect).toBe("https://mcp.talonic.com/mcp")
     expect(client.getInstructions()).toContain(first.own_data.has_account.connect)
@@ -135,6 +136,7 @@ it("exposes the approval comparison from discovery through both evidence pages",
     }
     const { comparison, snapshot, own_data } = await call("talonic_explore")
     expect(own_data.has_account.claude_code).toContain(" talonic-workspace ")
+    expect(new URL(own_data.no_account.sign_up).searchParams.get("task")).toBe("approvals")
     expect(own_data.no_account.note).toContain("wait")
     const first = await call(comparison.tool, comparison.arguments)
     expect(first).toMatchObject({
@@ -155,6 +157,38 @@ it("exposes the approval comparison from discovery through both evidence pages",
     expect(second.evidence).toContainEqual(
       expect.objectContaining({ key: "FX-102352", state: "different_amount" }),
     )
+  } finally {
+    await client.close()
+  }
+})
+
+it("reports partial coverage through the workspace MCP client without leaking error text", async () => {
+  const fetch = vi.fn(async (url: string) => {
+    switch (new URL(url).pathname) {
+      case "/v1/capabilities":
+        return Response.json({ scopes: ["read"] })
+      case "/v1/reference-data":
+        return Response.json({ data: [], table_access: "member_required" })
+      case "/v1/sources/connections":
+        return new Response("private response", { status: 403 })
+      default:
+        throw Error("Unexpected request")
+    }
+  })
+  vi.stubGlobal("fetch", fetch)
+  const client = await open(createServer({ apiKey: "tlnc_test", includeIntegrationsTools: true }))
+  try {
+    const result = await client.callTool({ name: "talonic_discover_data", arguments: {} })
+    expect(result.isError).toBeFalsy()
+    const text = (result.content as { text: string }[])[0]!.text
+    expect(text).not.toContain("private response")
+    expect(JSON.parse(text)).toMatchObject({
+      synthetic: false,
+      access: { scopes: ["read"] },
+      table_access: "member_required",
+      source_access: "unavailable",
+      source_guidance: expect.stringContaining("coverage is unknown"),
+    })
   } finally {
     await client.close()
   }

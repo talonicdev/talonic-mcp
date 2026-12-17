@@ -1,6 +1,30 @@
 import { TalonicError } from "@talonic/node"
 import { z } from "zod"
 
+// @talonic/node attaches these fields even when both headers are absent.
+// Declare them only on tools returning SDK envelopes, never on customer rows.
+export const sdkMetadata = {
+  rateLimit: z.object({ limit: z.number(), remaining: z.number(), resetAt: z.string() }).nullish(),
+  cost: z
+    .object({
+      costCredits: z.number(),
+      costEur: z.number(),
+      balanceCredits: z.number(),
+      cellsResolvedRegistry: z.number(),
+      cellsResolvedAi: z.number(),
+    })
+    .nullish(),
+}
+
+export function sdkJson<T extends object>(value: T): ToolSuccessResult {
+  const rate = (value as { rateLimit?: { resetAt?: unknown } }).rateLimit
+  return jsonOk(
+    rate?.resetAt instanceof Date
+      ? { ...value, rateLimit: { ...rate, resetAt: rate.resetAt.toISOString() } }
+      : value,
+  )
+}
+
 /** Older platform deployments omit the destination. */
 export const workspaceSchema = z.object({ id: z.string(), name: z.string().nullable() }).optional()
 
