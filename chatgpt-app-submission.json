@@ -3,8 +3,8 @@
   "schema_version": 1,
   "app_info": {
     "display_name": "Talonic",
-    "subtitle": "Extract document data",
-    "description": "Talonic helps users turn documents such as PDFs, scans, invoices, contracts, certificates, statements, and forms into schema-validated JSON. Users can extract structured fields, convert documents to markdown, search and filter their Talonic workspace, manage reusable extraction schemas, check document status, request browser upload links, and view credit balance information.",
+    "subtitle": "Find and compare data",
+    "description": "Find tables you can access, search across documents and table cells, and compare records by identifier. Talonic can draft an app from a comparison, extract structured fields from PDFs and spreadsheets, and reuse saved schemas. Workspace access depends on your permissions.",
     "category": "PRODUCTIVITY"
   },
   "tools": {

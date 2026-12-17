@@ -2,7 +2,7 @@
 
 > This is the canonical agent-facing guide for this repository. It is read by Claude Code, Cursor, Codex, and other agent tools that look for `AGENTS.md`. [`CLAUDE.md`](CLAUDE.md) is a short Claude Code entry point that points here.
 
-This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that exposes Talonic's document-extraction API as Model Context Protocol tools. It runs two ways from one codebase:
+This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that exposes Talonic’s data registry, connected tables, document extraction, reconciliation, request history and app drafts through the Model Context Protocol. It runs two ways from one codebase:
 
 - **stdio** — for local installs (Claude Desktop, Cursor, Cline, Continue, Cowork) launched via `npx @talonic/mcp`.
 - **Streamable HTTP** — the hosted server at `mcp.talonic.com`, used by Claude.ai connectors.

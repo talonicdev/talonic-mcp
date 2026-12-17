@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.talonicdev/talonic-mcp",
   "title": "Talonic",
-  "description": "Trace data across tables and documents, reconcile records and explore a free offline sample.",
-  "websiteUrl": "https://talonic.com",
+  "description": "Find tables, search documents, reconcile records and trace MCP requests. Try a keyless sample.",
+  "websiteUrl": "https://talonic.com/docs/data-registry",
   "repository": {
     "url": "https://github.com/talonicdev/talonic-mcp",
     "source": "github"

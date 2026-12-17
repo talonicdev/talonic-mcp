@@ -1,6 +1,18 @@
-# @talonic/mcp
+# @talonic/mcp — MCP server for a shared data registry
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
+
+## Find the right tool
+
+| What you need | Start here | Check the result |
+| --- | --- | --- |
+| Find connected tables and columns before building an app | [talonic_discover_data](https://talonic.com/docs/data-registry#inventory) | Confirm which sources the current reader can see. |
+| Look up a reference in tables and documents | [talonic_search_across_sources](https://talonic.com/docs/data-registry#search) | Cite matching row IDs and distinguish copies from independent evidence. |
+| Compare two lists by ID or reconcile billed amounts | [talonic_reconcile_records](https://talonic.com/docs/data-registry#reconcile) | Follow every page before drawing conclusions. |
+| Find failed requests from an MCP client | [talonic_monitor_mcp](https://talonic.com/docs/data-registry#history) | Check the scope of recorded activity. Live availability is a separate question. |
+| Reuse a check in an internal app | [talonic_build_app_draft](https://talonic.com/docs/data-registry#reuse) | Inspect the draft and recipe before installing anything. |
+
+Each linked example runs on synthetic data without a workspace key. For a first look without installing anything, [inspect the source rows](https://talonic.com/registry-sample.json).
 
 ## Try it without a key
 
