@@ -91,6 +91,21 @@ describe("thread work: saying where a project stands", () => {
     await handleWork(() => "t", "https://api.example", { text: "x", private: false })
     expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ text: "x" })
   })
+
+  it("names the colleague's request the work is for", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ noted: true }))
+    vi.stubGlobal("fetch", fetch)
+    await handleWork(() => "t", "https://api.example", {
+      text: "On it.",
+      state: "active",
+      ask_id: ID,
+    })
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      text: "On it.",
+      state: "active",
+      ask_id: ID,
+    })
+  })
 })
 
 describe("thread work: a working session", () => {

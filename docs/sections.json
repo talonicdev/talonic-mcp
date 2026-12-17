@@ -35945,8 +35945,8 @@
           "**Use it when:** shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
           "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
           "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
-          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone).",
-          "**Returns:** { noted, id, project, state, visibility } or { noted: false, reason }."
+          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
+          "**Returns:** { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }."
         ]
       },
       {
@@ -36015,6 +36015,12 @@
             "type": "boolean",
             "required": false,
             "description": "true when the person said this project is private. It cannot open one again."
+          },
+          {
+            "name": "ask_id",
+            "type": "string",
+            "required": false,
+            "description": "The id of the colleague's request this work is for, from talonic_thread_open_asks."
           }
         ]
       },
