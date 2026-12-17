@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import approvalData from "./approval-sample.json" with { type: "json" }
 import original from "./sample.json" with { type: "json" }
+import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "../registry-docs.js"
 import { SERVER_NAME, VERSION } from "../version.js"
 
 // Only the reviewed public projection from platform/packages/api/src/api/sandbox.
@@ -208,12 +209,14 @@ export function createPreviewServer(approvals = false) {
     ? approval
     : standard
   const server = new McpServer(
-    { name: SERVER_NAME, version: VERSION },
+    { name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
-        "Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
+        GUIDE_HINT +
+        " Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
   )
+  registerRegistryGuide(server, true)
   server.registerTool(
     "talonic_explore",
     {

@@ -60,6 +60,7 @@ import { registerRunTools } from "./tools/run.js"
 import { registerAskTools } from "./tools/ask.js"
 import { registerToolGroups } from "./tools/tool-groups.js"
 import { registerOperationsTools, type OperationsFamily } from "./tools/workspace-operations.js"
+import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "./registry-docs.js"
 import { SERVER_NAME, VERSION } from "./version.js"
 
 /**
@@ -490,10 +491,9 @@ export function buildServerInstructions(opts: {
   includeThreadTools?: boolean
 }): string {
   return [
-    "Talonic connects documents, structured records, sources and apps in a permission-aware data registry.",
-    "Talonic turns unstructured documents (PDFs, scans, images, DOCX, emails) into",
-    "schema-validated JSON with per-field confidence scores and source provenance, and",
-    "answers questions about the documents in the user's Talonic workspace.",
+    GUIDE_HINT,
+    "Talonic connects tables, documents, sources and apps in a permission-aware data registry.",
+    "Extract schema-validated JSON with per-field confidence and source provenance, or ask questions about workspace documents.",
     "Map permissions with talonic_discover_data. Use talonic_search_across_sources for table and document evidence, talonic_reconcile_records for exact joins and talonic_build_app_draft for a reusable check.",
     ...(opts.includeThreadTools
       ? ["Review assistant access history with talonic_monitor_mcp."]
@@ -662,6 +662,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   const server = new McpServer(
     {
       name: SERVER_NAME,
+      websiteUrl: REGISTRY_DOCS,
       version: VERSION,
     },
     {
@@ -705,15 +706,13 @@ export function createServer(options: CreateServerOptions): McpServer {
   registerSaveSchema(server, getTalonic)
   registerGetDocument(server, getTalonic)
   registerSearch(server, getTalonic)
-  registerRegistryJobs(
-    server,
-    workspaceRegistry(
-      rawToken,
-      baseUrl,
-      !!options.includeThreadTools,
-      !!options.includeIntegrationsTools,
-    ),
+  const registry = workspaceRegistry(
+    rawToken,
+    baseUrl,
+    !!options.includeThreadTools,
+    !!options.includeIntegrationsTools,
   )
+  registerRegistryJobs(server, registry)
   registerFilter(server, getTalonic)
   // Only a local install (no per-request tokenProvider) may read a caller's file_path.
   const localFiles = !options.tokenProvider
@@ -841,6 +840,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
 
   // Resource registrations.
+  registerRegistryGuide(server, Boolean(registry.history))
   registerSchemasResource(server, getTalonic)
   registerWebhooksResource(server, rawToken, baseUrl)
 

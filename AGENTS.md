@@ -2,12 +2,14 @@
 
 > This is the canonical agent-facing guide for this repository. It is read by Claude Code, Cursor, Codex, and other agent tools that look for `AGENTS.md`. [`CLAUDE.md`](CLAUDE.md) is a short Claude Code entry point that points here.
 
-This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that exposes Talonic's document-extraction API as Model Context Protocol tools. It runs two ways from one codebase:
+This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that exposes Talonic’s data registry, connected tables, document extraction, reconciliation, request history and app drafts through the Model Context Protocol. It runs two ways from one codebase:
 
 - **stdio** — for local installs (Claude Desktop, Cursor, Cline, Continue, Cowork) launched via `npx @talonic/mcp`.
 - **Streamable HTTP** — the hosted server at `mcp.talonic.com`, used by Claude.ai connectors.
 
 ---
+
+[Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 ## ⚠️ #1 footgun: there are TWO parallel docs surfaces
 
@@ -170,7 +172,7 @@ Both are not in the public tool count or the submission manifest; their referenc
 
 Annotations are locked by `tests/widgets/tool-annotations.test.ts` (22 read-only lookup tools, 14 write-capable); every public tool renders a widget (`tests/widgets/all-widgets.test.ts`, 36/36) and declares Apps SDK status strings. Adding a tool = also adding a widget: one `WIDGET_URIS` key + description + status in `src/widgets/types.ts`, one entry in `src/widgets/register.ts`, `_meta: widgetToolMeta(key)` on the tool, a fixture + render test under `tests/widgets/`, and an entry in `chatgpt-app-submission.json`. Five additional `talonic_admin_*_agent_task` variants are Talonic-internal and appear only after the superadmin access probe passes; every platform call is re-authorized, and payload calls require interactive OAuth, a named tenant, reason, and TOTP step-up.
 
-Two resources: `talonic://schemas` and `talonic://webhooks/reference` (`src/resources/`).
+The bundled `talonic://docs/registry` guide is available without a web request. Workspace resources include `talonic://schemas` and `talonic://webhooks/reference` (`src/resources/`).
 
 ---
 
