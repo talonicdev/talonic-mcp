@@ -16,9 +16,11 @@ Read only the relevant JSON below. Each file is an offline result from the packa
 | What tables are usable? | [Inventory](references/talonic_discover_data.json) | Table names, columns and availability. Metadata alone cannot prove row access. |
 | Where does a reference appear? | [Search](references/talonic_search_across_sources.json) | Cite table, row and field. A derived note is a copy. |
 | Which identifiers differ? | [Exact comparison](references/talonic_reconcile_records.json) | Compare exact keys. Separate missing and duplicate keys. |
-| Can equal totals conceal discrepancies? | [Approval check](references/approvals.json) | Compute amounts in decimal units. Cite both row IDs and each signed difference. |
+| Can equal totals conceal discrepancies? | [Approval check](references/approvals.json) | Use its separate [source snapshot](references/approval_source.json). Cite each invoiced minus approved difference in GBP net and both record IDs. |
 | Which assistant requests failed? | [MCP history](references/talonic_monitor_mcp.json) | State the scope. Simulated history cannot establish a live outage or its cause. |
 | How can a colleague reuse the check? | [App draft](references/talonic_build_app_draft.json) | Inspect bindings, required worker and validation status. Nothing was installed. |
+
+The five default outputs share one snapshot. The approval example has different columns and a different snapshot. Its row arrays start with the record ID, followed by cells in column order. Use the ID, never the array position. Matching identifiers alone cannot prove amounts agree.
 
 To reproduce with Node.js 18 or newer, run `npx -y @talonic/mcp@latest --try` or append a tool name from a file above. The separate approval scenario uses `npx -y @talonic/mcp@latest --check-approvals`. Exit 2 means review the evidence. Never pass private inputs to these examples.
 
