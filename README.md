@@ -2,6 +2,8 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+**Already have two CSV exports?** [Compare them locally](#compare-two-local-csv-files) without an account or upload. Get a check you can run again with the next exports.
+
 **Evaluate before installing.** Read the [portable agent skill](./skills/talonic-registry/SKILL.md) and its [synthetic evidence](./skills/talonic-registry/references/). Try the [approval check](./skills/talonic-registry/references/approvals.json) to see how two discrepancies disappear in a balanced total.
 
 ## Get a result in one command
@@ -15,6 +17,23 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 **Reading from a coding agent?** Open the [bundled guide](./llms.txt) or [machine-readable examples](./src/preview/registry-guide.json). Run `npx -y @talonic/mcp@latest --guide` to print the same instructions without visiting the website. Each example includes a `workspace_step` for repeating the task on authorized data.
 
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
+
+## Compare two local CSV files
+
+```sh
+npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference
+```
+
+Supply each file followed by its exact key header. To compare amounts in the same unit, append `--amount OrderNet InvoiceNet`. The CLI reads the two local files, even when a workspace key is configured. No file goes to Talonic. Installing the package may require a network connection. The JSON output contains selected values, so keep it private.
+
+- Check `counts`, `evidence` and `key_review`. Missing keys match nothing. Duplicates stay grouped. Differences in case or surrounding spaces remain separate, with possible matches marked for review.
+- Cite the side and one-based data record number. The header and empty lines are excluded. Quoted newlines stay inside a record. Each source has a SHA-256 digest.
+- Save only the returned `recipe` object as `check.json`. It contains the column selections and no paths or credentials. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
+- Exit 0 means every key matched one to one and any requested amounts agreed. Exit 2 means review or empty input. Exit 1 means no result. Two empty files never count as a match.
+
+Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. Amounts use a decimal point without currency symbols or thousands separators. This local command does not grant MCP clients access to files.
+
+For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
 
 ## Find the right tool
 

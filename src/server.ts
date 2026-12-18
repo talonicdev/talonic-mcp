@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { runRecipe, workspaceRegistry } from "./tools/registry-jobs.js"
 import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/server.js"
+import { checkCsv } from "./local-csv.js"
 import { registryGuideText } from "./registry-docs.js"
 import { tryRegistry } from "./preview/try.js"
 import { createServer } from "./server-factory.js"
@@ -55,6 +56,9 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
   talonic-mcp                          Start the server on stdio (default)
+  talonic-mcp --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount]
+  talonic-mcp --check-csv recipe.json left.csv right.csv
+                                       Compare local files offline (0 matched, 2 review or empty, 1 error)
   talonic-mcp --guide                  Print the offline agent guide and exit
   talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
@@ -111,6 +115,7 @@ export async function main(
     return 0
   }
 
+  if (argv[0] === "--compare-csv" || argv[0] === "--check-csv") return checkCsv(argv, out, err)
   if (argv[0] === "--guide" && argv.length === 1) {
     out(registryGuideText(true))
     return 0

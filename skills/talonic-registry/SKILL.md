@@ -5,7 +5,7 @@ description: Evaluate Talonic as a data layer for an agent or app. Inspect offli
 
 # Talonic data registry
 
-Choose the example closest to the requested task. For a real-data question, use authorized workspace tools directly. If access is missing, explain what is needed. A synthetic example cannot answer a question about someone's own data.
+Choose the example closest to the requested task. For a real-data question, use the authorized files or workspace directly. If access is missing, explain what is needed. A synthetic example cannot answer a question about someone's own data.
 
 ## Evaluate without connecting
 
@@ -21,6 +21,12 @@ Read only the relevant JSON below. Each file is an offline result from the packa
 | How can a colleague reuse the check? | [App draft](references/talonic_build_app_draft.json) | Inspect bindings, required worker and validation status. Nothing was installed. |
 
 To reproduce with Node.js 18 or newer, run `npx -y @talonic/mcp@latest --try` or append a tool name from a file above. The separate approval scenario uses `npx -y @talonic/mcp@latest --check-approvals`. Exit 2 means review the evidence. Never pass private inputs to these examples.
+
+## Compare two local exports
+
+With the person's permission to read both CSVs and run the CLI, use `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey` with the actual paths and headers. For comparable decimal amounts append `--amount leftAmount rightAmount`. These local files stay on the machine. Keep stdout private.
+
+Use up to 2,000 records per file. Treat case and padding suggestions as possible matches only. Cite one-based data record numbers per side. Exit 2 means review or empty input. Exit 1 means no result. To repeat the check, save only the recipe and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on the next exports.
 
 ## Continue in a workspace
 

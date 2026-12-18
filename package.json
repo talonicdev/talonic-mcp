@@ -2,7 +2,7 @@
   "name": "@talonic/mcp",
   "version": "0.1.142",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "MCP server for a shared data registry. Discover connected tables, search documents, reconcile records, track MCP requests and draft internal apps.",
+  "description": "Compare two CSV files locally without an account. Get row evidence and a repeatable check. Discover connected tables, search documents, trace MCP requests and draft apps with the Talonic data registry.",
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
   "homepage": "https://talonic.com/docs/data-registry",
@@ -18,6 +18,12 @@
     "mcp",
     "model-context-protocol",
     "mcp-server",
+    "compare",
+    "csv",
+    "spreadsheet",
+    "offline",
+    "data-lookup",
+    "table-discovery",
     "data-catalog",
     "cross-source-search",
     "data-reconciliation",
@@ -97,6 +103,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@talonic/node": "0.1.25",
+    "csv-parse": "6.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -139,7 +139,7 @@ function decimal(s: string | null) {
   const n = whole!.replace(/^0+(?=\d)/, "") + (tail ? "." + tail : "")
   return n === "0" || !s.startsWith("-") ? n : "-" + n
 }
-function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
+export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   const groups = new Map<string, { left: RecordRow[]; right: RecordRow[] }>()
   const missing: { side: string; row_id: string }[] = []
   function index(rows: RecordRow[], side: "left" | "right", column: string) {
