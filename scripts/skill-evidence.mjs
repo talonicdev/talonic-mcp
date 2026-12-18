@@ -22,8 +22,40 @@ function save(name, value) {
 for (const example of run("--try", 0).examples) save(example.name, example)
 const { checked_at, ...report } = run("--check-approvals", 2)
 const source = JSON.parse(readFileSync("src/preview/approval-sample.json", "utf8"))
+// This fixture is GBP net. Fail generation if the unit or precision changes.
+function pence(amount) {
+  if (source.measure.unit !== "GBP net" || !/^-?\d+(?:\.\d{1,2})?$/.test(amount))
+    throw Error("Expected GBP in pounds and pence")
+  const [whole, fraction = ""] = amount.split(".")
+  return BigInt(whole + fraction.padEnd(2, "0"))
+}
+function cite(side, entry) {
+  const binding = report.recipe[side]
+  return { table: binding.table_id, record_id: entry[side][0], column: binding.amount }
+}
 save("approvals", {
-  name: "talonic_reconcile_records",
+  name: "billing_approval_review",
+  tool: "talonic_reconcile_records",
+  synthetic: true,
+  basis:
+    "Match both identifier and amount. Review means at least one exception needs investigation. No payment evidence is present.",
+  verification:
+    "SHA-256 of UTF-8 JSON.stringify with original field order. For snapshot use the parsed source object. For digest use [[result.recipe.left,result.recipe.right],result.evidence].",
+  exceptions: report.evidence
+    .filter((row) => row.state !== "matched")
+    .map((row) => {
+      if (row.state !== "different_amount") throw Error("Review new exception type")
+      const delta = pence(row.amounts[0]) - pence(row.amounts[1])
+      const digits = (delta < 0n ? -delta : delta).toString().padStart(3, "0")
+      return {
+        key: row.key,
+        snapshot: report.snapshot,
+        invoiced: cite("left", row),
+        approved: cite("right", row),
+        invoiced_minus_approved_gbp_net:
+          (delta < 0n ? "-" : "+") + digits.slice(0, -2) + "." + digits.slice(-2),
+      }
+    }),
   scenario:
     "Separate approval snapshot. The five default examples do not contain the approval columns.",
   source: "approval_source.json",

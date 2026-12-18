@@ -1,5 +1,41 @@
 {
-  "name": "talonic_reconcile_records",
+  "name": "billing_approval_review",
+  "tool": "talonic_reconcile_records",
+  "synthetic": true,
+  "basis": "Match both identifier and amount. Review means at least one exception needs investigation. No payment evidence is present.",
+  "verification": "SHA-256 of UTF-8 JSON.stringify with original field order. For snapshot use the parsed source object. For digest use [[result.recipe.left,result.recipe.right],result.evidence].",
+  "exceptions": [
+    {
+      "key": "FX-101842",
+      "snapshot": "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
+      "invoiced": {
+        "table": "Maintenance/jobs",
+        "record_id": "3",
+        "column": "InvoiceAmountNet"
+      },
+      "approved": {
+        "table": "Maintenance/issues",
+        "record_id": "3",
+        "column": "ApprovedNet"
+      },
+      "invoiced_minus_approved_gbp_net": "+15.00"
+    },
+    {
+      "key": "FX-102352",
+      "snapshot": "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
+      "invoiced": {
+        "table": "Maintenance/jobs",
+        "record_id": "65",
+        "column": "InvoiceAmountNet"
+      },
+      "approved": {
+        "table": "Maintenance/issues",
+        "record_id": "70",
+        "column": "ApprovedNet"
+      },
+      "invoiced_minus_approved_gbp_net": "-15.00"
+    }
+  ],
   "scenario": "Separate approval snapshot. The five default examples do not contain the approval columns.",
   "source": "approval_source.json",
   "citations": "Use the recipe table_id to find a table by path. Each row starts with its record ID, then cells in columns order. Record IDs are not array offsets.",

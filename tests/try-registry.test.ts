@@ -77,6 +77,27 @@ it("ships the exact synthetic results an agent gets from each command", async ()
   delete approval.checked_at
   const file = read("approvals")
   expect(file.result).toEqual(approval)
+  expect(file.name).not.toBe(file.tool)
+  expect(file.exceptions).toHaveLength(2)
+  for (const [index, entry] of approval.evidence
+    .filter((e: any) => e.state === "different_amount")
+    .entries()) {
+    expect(file.exceptions[index]).toEqual({
+      key: entry.key,
+      snapshot: approval.snapshot,
+      invoiced: {
+        table: approval.recipe.left.table_id,
+        record_id: entry.left[0],
+        column: approval.recipe.left.amount,
+      },
+      approved: {
+        table: approval.recipe.right.table_id,
+        record_id: entry.right[0],
+        column: approval.recipe.right.amount,
+      },
+      invoiced_minus_approved_gbp_net: ["+15.00", "-15.00"][index],
+    })
+  }
   expect(file.result.comparison).toMatchObject({
     basis: "key_and_amount",
     complete_one_to_one: true,
@@ -85,6 +106,11 @@ it("ships the exact synthetic results an agent gets from each command", async ()
   const source = read("approval_source")
   const { createHash } = await import("node:crypto")
   expect(createHash("sha256").update(JSON.stringify(source)).digest("hex")).toBe(approval.snapshot)
+  expect(
+    createHash("sha256")
+      .update(JSON.stringify([[approval.recipe.left, approval.recipe.right], approval.evidence]))
+      .digest("hex"),
+  ).toBe(approval.digest)
   for (const entry of approval.evidence) {
     for (const [index, side] of ["left", "right"].entries()) {
       const binding = approval.recipe[side]
