@@ -1,476 +1,508 @@
 {
-  "counts": {
-    "missing_key": 0,
-    "matched": 30,
-    "different_amount": 2
+  "name": "talonic_reconcile_records",
+  "scenario": "Separate approval snapshot. The five default examples do not contain the approval columns.",
+  "source": "approval_source.json",
+  "citations": "Use the recipe table_id to find a table by path. Each row starts with its record ID, then cells in columns order. Record IDs are not array offsets.",
+  "amounts": {
+    "left": "invoiced",
+    "right": "approved",
+    "unit": "GBP net",
+    "difference": "invoiced minus approved"
   },
-  "evidence": [
-    {
-      "key": "FX-101839",
-      "state": "matched",
-      "left": [
-        "1"
-      ],
-      "right": [
-        "1"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
+  "result": {
+    "counts": {
+      "missing_key": 0,
+      "matched": 30,
+      "different_amount": 2
     },
-    {
-      "key": "FX-101815",
-      "state": "matched",
-      "left": [
-        "2"
-      ],
-      "right": [
-        "2"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
+    "comparison": {
+      "left_records": 32,
+      "right_records": 32,
+      "basis": "key_and_amount",
+      "complete_one_to_one": true,
+      "amounts": {
+        "order": [
+          "left",
+          "right"
+        ],
+        "left_column": "InvoiceAmountNet",
+        "right_column": "ApprovedNet",
+        "totals": {
+          "left": "2767",
+          "right": "2767",
+          "left_minus_right": "0"
+        },
+        "interpretation": "Totals require a valid one-to-one pairing and decimals up to 256 characters. Equal totals can hide row differences. Verify units before use."
+      }
     },
-    {
-      "key": "FX-101842",
-      "state": "different_amount",
-      "left": [
-        "3"
-      ],
-      "right": [
-        "3"
-      ],
-      "amounts": [
-        "85",
-        "70"
-      ]
+    "evidence": [
+      {
+        "key": "FX-101839",
+        "state": "matched",
+        "left": [
+          "1"
+        ],
+        "right": [
+          "1"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101815",
+        "state": "matched",
+        "left": [
+          "2"
+        ],
+        "right": [
+          "2"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101842",
+        "state": "different_amount",
+        "left": [
+          "3"
+        ],
+        "right": [
+          "3"
+        ],
+        "amounts": [
+          "85",
+          "70"
+        ]
+      },
+      {
+        "key": "FX-101830",
+        "state": "matched",
+        "left": [
+          "4"
+        ],
+        "right": [
+          "4"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101833",
+        "state": "matched",
+        "left": [
+          "6"
+        ],
+        "right": [
+          "6"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101836",
+        "state": "matched",
+        "left": [
+          "7"
+        ],
+        "right": [
+          "7"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102013",
+        "state": "matched",
+        "left": [
+          "8"
+        ],
+        "right": [
+          "8"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101872",
+        "state": "matched",
+        "left": [
+          "9"
+        ],
+        "right": [
+          "9"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102028",
+        "state": "matched",
+        "left": [
+          "10"
+        ],
+        "right": [
+          "10"
+        ],
+        "amounts": [
+          "72",
+          "72"
+        ]
+      },
+      {
+        "key": "FX-101803",
+        "state": "matched",
+        "left": [
+          "14"
+        ],
+        "right": [
+          "14"
+        ],
+        "amounts": [
+          "72",
+          "72"
+        ]
+      },
+      {
+        "key": "FX-101926",
+        "state": "matched",
+        "left": [
+          "15"
+        ],
+        "right": [
+          "15"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102280",
+        "state": "matched",
+        "left": [
+          "16"
+        ],
+        "right": [
+          "16"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102286",
+        "state": "matched",
+        "left": [
+          "17"
+        ],
+        "right": [
+          "17"
+        ],
+        "amounts": [
+          "72",
+          "72"
+        ]
+      },
+      {
+        "key": "FX-101812",
+        "state": "matched",
+        "left": [
+          "18"
+        ],
+        "right": [
+          "18"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101806",
+        "state": "matched",
+        "left": [
+          "20"
+        ],
+        "right": [
+          "20"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101971",
+        "state": "matched",
+        "left": [
+          "21"
+        ],
+        "right": [
+          "21"
+        ],
+        "amounts": [
+          "72",
+          "72"
+        ]
+      },
+      {
+        "key": "FX-101800",
+        "state": "matched",
+        "left": [
+          "24"
+        ],
+        "right": [
+          "24"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102022",
+        "state": "matched",
+        "left": [
+          "27"
+        ],
+        "right": [
+          "27"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102238",
+        "state": "matched",
+        "left": [
+          "34"
+        ],
+        "right": [
+          "34"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102256",
+        "state": "matched",
+        "left": [
+          "35"
+        ],
+        "right": [
+          "35"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101848",
+        "state": "matched",
+        "left": [
+          "36"
+        ],
+        "right": [
+          "36"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102058",
+        "state": "matched",
+        "left": [
+          "37"
+        ],
+        "right": [
+          "37"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102289",
+        "state": "matched",
+        "left": [
+          "38"
+        ],
+        "right": [
+          "38"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102319",
+        "state": "matched",
+        "left": [
+          "40"
+        ],
+        "right": [
+          "40"
+        ],
+        "amounts": [
+          "72",
+          "72"
+        ]
+      },
+      {
+        "key": "FX-101851",
+        "state": "matched",
+        "left": [
+          "41"
+        ],
+        "right": [
+          "41"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-102136",
+        "state": "matched",
+        "left": [
+          "42"
+        ],
+        "right": [
+          "42"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101818",
+        "state": "matched",
+        "left": [
+          "47"
+        ],
+        "right": [
+          "52"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-101809",
+        "state": "matched",
+        "left": [
+          "53"
+        ],
+        "right": [
+          "58"
+        ],
+        "amounts": [
+          "85",
+          "85"
+        ]
+      },
+      {
+        "key": "FX-100924",
+        "state": "matched",
+        "left": [
+          "62"
+        ],
+        "right": [
+          "65"
+        ],
+        "amounts": [
+          "90",
+          "90"
+        ]
+      },
+      {
+        "key": "FX-102352",
+        "state": "different_amount",
+        "left": [
+          "65"
+        ],
+        "right": [
+          "70"
+        ],
+        "amounts": [
+          "85",
+          "100"
+        ]
+      },
+      {
+        "key": "FX-101365",
+        "state": "matched",
+        "left": [
+          "115"
+        ],
+        "right": [
+          "125"
+        ],
+        "amounts": [
+          "185",
+          "185"
+        ]
+      },
+      {
+        "key": "FX-100822",
+        "state": "matched",
+        "left": [
+          "137"
+        ],
+        "right": [
+          "150"
+        ],
+        "amounts": [
+          "92",
+          "92"
+        ]
+      }
+    ],
+    "status": "review",
+    "recipe": {
+      "version": 1,
+      "scenario": "approvals",
+      "mode": "sample",
+      "left": {
+        "table_id": "Maintenance/jobs",
+        "key": "IssueId",
+        "amount": "InvoiceAmountNet"
+      },
+      "right": {
+        "table_id": "Maintenance/issues",
+        "key": "MaintenanceRef",
+        "amount": "ApprovedNet"
+      }
     },
-    {
-      "key": "FX-101830",
-      "state": "matched",
-      "left": [
-        "4"
-      ],
-      "right": [
-        "4"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101833",
-      "state": "matched",
-      "left": [
-        "6"
-      ],
-      "right": [
-        "6"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101836",
-      "state": "matched",
-      "left": [
-        "7"
-      ],
-      "right": [
-        "7"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102013",
-      "state": "matched",
-      "left": [
-        "8"
-      ],
-      "right": [
-        "8"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101872",
-      "state": "matched",
-      "left": [
-        "9"
-      ],
-      "right": [
-        "9"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102028",
-      "state": "matched",
-      "left": [
-        "10"
-      ],
-      "right": [
-        "10"
-      ],
-      "amounts": [
-        "72",
-        "72"
-      ]
-    },
-    {
-      "key": "FX-101803",
-      "state": "matched",
-      "left": [
-        "14"
-      ],
-      "right": [
-        "14"
-      ],
-      "amounts": [
-        "72",
-        "72"
-      ]
-    },
-    {
-      "key": "FX-101926",
-      "state": "matched",
-      "left": [
-        "15"
-      ],
-      "right": [
-        "15"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102280",
-      "state": "matched",
-      "left": [
-        "16"
-      ],
-      "right": [
-        "16"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102286",
-      "state": "matched",
-      "left": [
-        "17"
-      ],
-      "right": [
-        "17"
-      ],
-      "amounts": [
-        "72",
-        "72"
-      ]
-    },
-    {
-      "key": "FX-101812",
-      "state": "matched",
-      "left": [
-        "18"
-      ],
-      "right": [
-        "18"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101806",
-      "state": "matched",
-      "left": [
-        "20"
-      ],
-      "right": [
-        "20"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101971",
-      "state": "matched",
-      "left": [
-        "21"
-      ],
-      "right": [
-        "21"
-      ],
-      "amounts": [
-        "72",
-        "72"
-      ]
-    },
-    {
-      "key": "FX-101800",
-      "state": "matched",
-      "left": [
-        "24"
-      ],
-      "right": [
-        "24"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102022",
-      "state": "matched",
-      "left": [
-        "27"
-      ],
-      "right": [
-        "27"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102238",
-      "state": "matched",
-      "left": [
-        "34"
-      ],
-      "right": [
-        "34"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102256",
-      "state": "matched",
-      "left": [
-        "35"
-      ],
-      "right": [
-        "35"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101848",
-      "state": "matched",
-      "left": [
-        "36"
-      ],
-      "right": [
-        "36"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102058",
-      "state": "matched",
-      "left": [
-        "37"
-      ],
-      "right": [
-        "37"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102289",
-      "state": "matched",
-      "left": [
-        "38"
-      ],
-      "right": [
-        "38"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102319",
-      "state": "matched",
-      "left": [
-        "40"
-      ],
-      "right": [
-        "40"
-      ],
-      "amounts": [
-        "72",
-        "72"
-      ]
-    },
-    {
-      "key": "FX-101851",
-      "state": "matched",
-      "left": [
-        "41"
-      ],
-      "right": [
-        "41"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-102136",
-      "state": "matched",
-      "left": [
-        "42"
-      ],
-      "right": [
-        "42"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101818",
-      "state": "matched",
-      "left": [
-        "47"
-      ],
-      "right": [
-        "52"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-101809",
-      "state": "matched",
-      "left": [
-        "53"
-      ],
-      "right": [
-        "58"
-      ],
-      "amounts": [
-        "85",
-        "85"
-      ]
-    },
-    {
-      "key": "FX-100924",
-      "state": "matched",
-      "left": [
-        "62"
-      ],
-      "right": [
-        "65"
-      ],
-      "amounts": [
-        "90",
-        "90"
-      ]
-    },
-    {
-      "key": "FX-102352",
-      "state": "different_amount",
-      "left": [
-        "65"
-      ],
-      "right": [
-        "70"
-      ],
-      "amounts": [
-        "85",
-        "100"
-      ]
-    },
-    {
-      "key": "FX-101365",
-      "state": "matched",
-      "left": [
-        "115"
-      ],
-      "right": [
-        "125"
-      ],
-      "amounts": [
-        "185",
-        "185"
-      ]
-    },
-    {
-      "key": "FX-100822",
-      "state": "matched",
-      "left": [
-        "137"
-      ],
-      "right": [
-        "150"
-      ],
-      "amounts": [
-        "92",
-        "92"
-      ]
-    }
-  ],
-  "status": "review",
-  "recipe": {
-    "version": 1,
-    "scenario": "approvals",
-    "mode": "sample",
-    "left": {
-      "table_id": "Maintenance/jobs",
-      "key": "IssueId",
-      "amount": "InvoiceAmountNet"
-    },
-    "right": {
-      "table_id": "Maintenance/issues",
-      "key": "MaintenanceRef",
-      "amount": "ApprovedNet"
-    }
-  },
-  "synthetic": true,
-  "snapshot": "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
-  "digest": "97b2802a0b1dbc8db725f38220ba76d82ce43199abf8018cb4f35e6e2c18bb68"
+    "synthetic": true,
+    "snapshot": "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
+    "digest": "97b2802a0b1dbc8db725f38220ba76d82ce43199abf8018cb4f35e6e2c18bb68"
+  }
 }

@@ -1,3 +1,4 @@
+import { amountTotals } from "./amount-totals.js"
 import { createHash } from "node:crypto"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -183,8 +184,29 @@ export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[])
   })
   const counts: Record<string, number> = { missing_key: missing.length }
   for (const row of evidence) counts[row.state] = (counts[row.state] ?? 0) + 1
+  const paired = (counts.matched ?? 0) + (counts.different_amount ?? 0)
+  const complete = paired > 0 && paired === a.length && paired === b.length
+  const comparison = {
+    left_records: a.length,
+    right_records: b.length,
+    basis: left.amount ? "key_and_amount" : "key_only",
+    complete_one_to_one: complete,
+    ...(left.amount && right.amount
+      ? {
+          amounts: {
+            order: ["left", "right"],
+            left_column: left.amount,
+            right_column: right.amount,
+            totals: amountTotals(evidence, complete),
+            interpretation:
+              "Totals require a valid one-to-one pairing and decimals up to 256 characters. Equal totals can hide row differences. Verify units before use.",
+          },
+        }
+      : {}),
+  }
   return {
     counts,
+    comparison,
     evidence: [...missing.map((m) => ({ ...m, state: "missing_key" })), ...evidence],
   }
 }
@@ -357,6 +379,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
           left,
           right,
           counts: result.counts,
+          comparison: result.comparison,
           status: result.status,
           recipe: result.recipe,
           ...page(result.evidence, [left, right], offset, digest),

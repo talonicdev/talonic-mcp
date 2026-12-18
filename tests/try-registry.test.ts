@@ -75,8 +75,30 @@ it("ships the exact synthetic results an agent gets from each command", async ()
   expect(await main(["--check-approvals"], {}, out)).toBe(2)
   const approval = JSON.parse(out.mock.calls[1]![0])
   delete approval.checked_at
-  expect(read("approvals")).toEqual(approval)
+  const file = read("approvals")
+  expect(file.result).toEqual(approval)
+  expect(file.result.comparison).toMatchObject({
+    basis: "key_and_amount",
+    complete_one_to_one: true,
+    amounts: { totals: { left: "2767", right: "2767", left_minus_right: "0" } },
+  })
+  const source = read("approval_source")
+  const { createHash } = await import("node:crypto")
+  expect(createHash("sha256").update(JSON.stringify(source)).digest("hex")).toBe(approval.snapshot)
+  for (const entry of approval.evidence) {
+    for (const [index, side] of ["left", "right"].entries()) {
+      const binding = approval.recipe[side]
+      const table = source.tables.find((t: any) => t.path === binding.table_id)
+      const row = table.rows.find((r: any[]) => String(r[0]) === entry[side][0])
+      expect(row[table.columns.indexOf(binding.key) + 1]).toBe(entry.key)
+      expect(Number(row[table.columns.indexOf(binding.amount) + 1])).toBe(
+        Number(entry.amounts[index]),
+      )
+    }
+  }
   expect(readdirSync(dir).sort()).toEqual(
-    [...tasks.map((t) => t.name), "approvals"].map((name) => name + ".json").sort(),
+    [...tasks.map((t) => t.name), "approvals", "approval_source"]
+      .map((name) => name + ".json")
+      .sort(),
   )
 })

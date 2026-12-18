@@ -1,7 +1,7 @@
 {
   "name": "talonic_reconcile_records",
   "task": "Compare two tables by key with MCP",
-  "description": "Compare exact keys. Expect 32 matched jobs and issues. Continue with next as offset and the same digest. Count the summary once.",
+  "description": "Compare exact keys only. Expect 32 matched jobs and issues. This does not check amounts. Use --check-approvals for the separate billing example. Continue with next as offset and the same digest. Count the summary once.",
   "arguments": {
     "left": {
       "table_id": "Maintenance/jobs",
@@ -352,6 +352,12 @@
     "counts": {
       "missing_key": 0,
       "matched": 32
+    },
+    "comparison": {
+      "left_records": 32,
+      "right_records": 32,
+      "basis": "key_only",
+      "complete_one_to_one": true
     },
     "status": "matched",
     "recipe": {
