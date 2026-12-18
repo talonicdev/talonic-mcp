@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { handlePermission, hookOutput } from "../../src/tools/thread-decisions.js"
+import { handlePermission, hookOutput, waitFor } from "../../src/tools/thread-decisions.js"
 
 describe("thread decisions: the permission hook's output", () => {
   it("allows only on a decided allow", () => {
@@ -59,5 +59,114 @@ describe("thread decisions: handlePermission", () => {
     const body = JSON.parse(fetch.mock.calls[0][1].body)
     expect(body).toMatchObject({ tool: "Bash", command: "git push" })
     expect(body.url).toBeUndefined()
+  })
+})
+
+describe("thread decision delivery", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function request() {
+    const result = await handlePermission(() => "t", "https://api.example", {
+      tool: "Bash",
+      command: "ls",
+      wait_seconds: 10,
+    })
+    return JSON.parse((result.content[0] as any).text)
+  }
+
+  const pending = () => Response.json({ id: "same", status: "pending" })
+  const denied = () => Response.json({ id: "same", status: "decided", decision: "deny" })
+
+  it.each(["disconnect", "503"])(
+    "recovers a reply after %s without repeating the POST",
+    async (failure) => {
+      const send = vi.fn().mockResolvedValueOnce(pending())
+      if (failure === "disconnect") send.mockRejectedValueOnce(new TypeError("fetch failed"))
+      else send.mockResolvedValueOnce(new Response(null, { status: 503 }))
+      send.mockResolvedValueOnce(denied())
+      vi.stubGlobal("fetch", send)
+      expect((await request()).hookSpecificOutput.decision.behavior).toBe("deny")
+      expect(send.mock.calls.map(([url, init]) => [init.method, new URL(url).pathname])).toEqual([
+        ["POST", "/v1/thread/decisions/permission"],
+        ["GET", "/v1/thread/decisions/same"],
+        ["GET", "/v1/thread/decisions/same"],
+      ])
+    },
+  )
+
+  it("falls back locally after one retry", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(pending())
+      .mockRejectedValue(new TypeError("fetch failed"))
+    vi.stubGlobal("fetch", send)
+    expect(await request()).toEqual({})
+    expect(send).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([401, 403, 429])("does not retry a %i response", async (status) => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(pending())
+      .mockResolvedValueOnce(new Response(null, { status }))
+    vi.stubGlobal("fetch", send)
+    expect(await request()).toEqual({})
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("does not extend the wait to retry a dropped read", async () => {
+    const send = vi.fn().mockRejectedValue(new TypeError("fetch failed"))
+    vi.stubGlobal("fetch", send)
+    await expect(
+      waitFor(() => "t", "https://api.example", { id: "same", status: "pending" }, 0.1),
+    ).rejects.toThrow("fetch failed")
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it("stops a retry when the caller cancels", async () => {
+    const controller = new AbortController()
+    const send = vi.fn(async () => {
+      setTimeout(() => controller.abort(), 5)
+      throw new TypeError("fetch failed")
+    })
+    vi.stubGlobal("fetch", send)
+    await expect(
+      waitFor(
+        () => "t",
+        "https://api.example",
+        { id: "same", status: "pending" },
+        10,
+        undefined,
+        controller.signal,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" })
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it("asks locally when the card expired without suggesting it can still be approved", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(pending())
+      .mockResolvedValueOnce(Response.json({ id: "same", status: "expired" }))
+    vi.stubGlobal("fetch", send)
+    expect(await request()).toEqual({
+      systemMessage: "The Talonic request expired. Please decide here in the terminal.",
+    })
+  })
+
+  it("never retries creation when the response is lost", async () => {
+    const send = vi.fn().mockRejectedValue(new TypeError("fetch failed"))
+    vi.stubGlobal("fetch", send)
+    expect(await request()).toEqual({})
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it("never applies an approval from another request", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(pending())
+      .mockResolvedValueOnce(Response.json({ id: "other", status: "decided", decision: "allow" }))
+    vi.stubGlobal("fetch", send)
+    expect(await request()).toEqual({})
   })
 })
