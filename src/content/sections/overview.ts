@@ -18,7 +18,7 @@ export const sections: RawSection[] = [
     content: [
       {
         type: "paragraph",
-        text: "Compare local CSV exports with npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey. Supply the actual file paths and key headers. The CLI works offline after installation and returns record citations without uploading either file. Use up to 2,000 records per file. Exit 2 means review or empty input. Save the recipe object to repeat the check with --check-csv check.json left.csv right.csv.",
+        text: "Compare local CSV exports with npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey. Supply the actual file paths and key headers. The CLI works offline after installation and returns record citations without uploading either file. Use up to 2,000 records per file. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 means review or empty input. Save the recipe object to repeat the check with --check-csv check.json left.csv right.csv.",
       },
       {
         type: "paragraph",

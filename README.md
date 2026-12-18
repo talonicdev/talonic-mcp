@@ -28,10 +28,10 @@ Supply each file followed by its exact key header. To compare amounts in the sam
 
 - Check `counts`, `evidence` and `key_review`. Missing keys match nothing. Duplicates stay grouped. Differences in case or surrounding spaces remain separate, with possible matches marked for review.
 - Cite the side and one-based data record number. The header and empty lines are excluded. Quoted newlines stay inside a record. Each source has a SHA-256 digest.
-- Save only the returned `recipe` object as `check.json`. It contains the column selections and no paths or credentials. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
+- Save only the returned `recipe` object as `check.json`. It contains column selections, format options and SHA-256 file fingerprints. Keep it private. On replay, `changed_since_baseline` compares each file with its original bytes. A null value means no prior baseline. Use `record_sha256` to trace unchanged rows after reordering. Identical records share a fingerprint. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
 - Exit 0 means every key matched one to one and any requested amounts agreed. Exit 2 means review or empty input. Exit 1 means no result. Two empty files never count as a match.
 
-Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. Amounts use a decimal point without currency symbols or thousands separators. This local command does not grant MCP clients access to files.
+Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. By default amounts use a decimal point without grouping. For German numbers such as `"1.234,56 €"`, append `--locale de-DE --currency €` after the amount columns. Both files must use the chosen conventions and Latin digits. A specified currency symbol or three-letter code must appear on every amount. There is no conversion. Invalid amounts prevent totals. This local command does not grant MCP clients access to files.
 
 For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
 

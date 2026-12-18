@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFileSync, statSync } from "node:fs"
 import { parse } from "csv-parse/sync"
 import { z } from "zod"
+import { amountReader } from "./csv-amounts.js"
 import { compare, type RecordRow } from "./tools/registry-jobs.js"
 
 // CLI only. Neither an MCP call nor the saved recipe can name a file.
@@ -11,10 +12,17 @@ const column = z
   .max(256)
   .refine((name) => !!name.trim())
 const selection = z.object({ key: column, amount: column.optional() }).strict()
+const digest = z.string().regex(/^[0-9a-f]{64}$/)
 const csvRecipe = z
   .object({
     version: z.literal(1),
     mode: z.literal("csv"),
+    baseline: z.object({ left: digest, right: digest }).strict().optional(),
+    locale: z.string().min(2).max(64).optional(),
+    currency: z
+      .string()
+      .regex(/^(?:[A-Z]{3}|\p{Sc})$/u)
+      .optional(),
     left: selection,
     right: selection,
   })
@@ -50,7 +58,12 @@ function read(path: string, label: string, limit: number) {
   }
 }
 
-function load(path: string, label: string, side: z.infer<typeof selection>) {
+function load(
+  path: string,
+  label: string,
+  side: z.infer<typeof selection>,
+  parseAmount: ReturnType<typeof amountReader>,
+) {
   const file = read(path, label, maxBytes)
   let data: string[][]
   try {
@@ -73,15 +86,25 @@ function load(path: string, label: string, side: z.infer<typeof selection>) {
   if (selected.some((c) => !header.includes(c)) || side.key === side.amount)
     throw new InputError(label + " needs distinct key and amount columns with exact header names.")
   const indices = selected.map((c) => header.indexOf(c))
+  const fingerprints = data.map((values) =>
+    createHash("sha256")
+      .update(JSON.stringify([header, values]))
+      .digest("hex"),
+  )
   const rows: RecordRow[] = data.map((values, index) => ({
     id: String(index + 1),
-    cells: Object.fromEntries(selected.map((c, i) => [c, values[indices[i]!]])),
+    cells: Object.fromEntries(
+      selected.map((c, i) => [
+        c,
+        i === 1 ? parseAmount(values[indices[i]!]!) : values[indices[i]!],
+      ]),
+    ),
   }))
   return {
     rows,
     dev: file.dev,
     ino: file.ino,
-    source: { sha256: file.sha256, records: rows.length },
+    source: { sha256: file.sha256, records: rows.length, record_sha256: fingerprints },
   }
 }
 
@@ -105,24 +128,46 @@ function keyReview(rows: ReturnType<typeof compare>["evidence"]) {
 
 function run(argv: string[]) {
   const repeat = argv[0] === "--check-csv"
-  const amounts = argv.length === 8 && argv[5] === "--amount"
-  if (repeat ? argv.length !== 4 : argv[0] !== "--compare-csv" || (argv.length !== 5 && !amounts))
-    throw new InputError(
-      "Use --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount] or --check-csv recipe.json left.csv right.csv.",
-    )
+  const usage =
+    "Use --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount [--locale de-DE] [--currency EUR]] or --check-csv recipe.json left.csv right.csv."
+  if (
+    repeat
+      ? argv.length !== 4
+      : argv[0] !== "--compare-csv" ||
+        (argv.length !== 5 && (argv.length < 8 || argv[5] !== "--amount"))
+  )
+    throw new InputError(usage)
+  let locale: string | undefined, currency: string | undefined
+  for (let i = 8; i < argv.length; i += 2) {
+    if (!argv[i + 1]) throw new InputError(usage)
+    if (argv[i] === "--locale" && !locale) locale = argv[i + 1]
+    else if (argv[i] === "--currency" && !currency) currency = argv[i + 1]
+    else throw new InputError(usage)
+  }
+  if (currency && !/^(?:[A-Z]{3}|\p{Sc})$/u.test(currency))
+    throw new InputError("Use one currency symbol or three uppercase letters such as EUR.")
   const recipe = csvRecipe.parse(
     repeat
       ? JSON.parse(read(argv[1]!, "Recipe", 16384).text)
       : {
           version: 1,
           mode: "csv",
+          locale,
+          currency,
           left: { key: argv[2], amount: argv[6] },
           right: { key: argv[4], amount: argv[7] },
         },
   )
   if (!!recipe.left.amount !== !!recipe.right.amount) throw Error()
-  const a = load(argv[repeat ? 2 : 1]!, "Left file", recipe.left)
-  const b = load(argv[3]!, "Right file", recipe.right)
+  if (!recipe.left.amount && (recipe.locale || recipe.currency)) throw new InputError(usage)
+  let parseAmount
+  try {
+    parseAmount = amountReader(recipe.locale, recipe.currency)
+  } catch {
+    throw new InputError("Choose a supported locale with Latin digits, such as de-DE.")
+  }
+  const a = load(argv[repeat ? 2 : 1]!, "Left file", recipe.left, parseAmount)
+  const b = load(argv[3]!, "Right file", recipe.right, parseAmount)
   if (a.dev === b.dev && a.ino === b.ino) throw new InputError("Select two distinct files.")
   const result = compare(
     { ...recipe.left, table_id: "left" },
@@ -140,8 +185,17 @@ function run(argv: string[]) {
     mode: "csv",
     sources: { left: a.source, right: b.source },
     citations:
-      "One-based data record numbers on each side, excluding the header and empty lines. Quoted newlines stay in one record.",
-    recipe,
+      "One-based data record numbers on each side, excluding the header and empty lines. Quoted newlines stay in one record. Match record_sha256 at record number minus one across reordered exports with unchanged headers and cells. Identical rows share a fingerprint.",
+    recipe: {
+      ...recipe,
+      baseline: recipe.baseline ?? { left: a.source.sha256, right: b.source.sha256 },
+    },
+    changed_since_baseline: recipe.baseline
+      ? {
+          left: recipe.baseline.left !== a.source.sha256,
+          right: recipe.baseline.right !== b.source.sha256,
+        }
+      : null,
     key_review: keyReview(result.evidence),
     ...result,
   }
