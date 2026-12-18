@@ -97,7 +97,7 @@ export const MCP_CLIENTS: McpClient[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, its permission requests and questions come to your thread on the web, in Slack or in Telegram as cards you answer with one press, and Always allow means you are asked less over time. Type /talonic-agent:away when you leave and /talonic-agent:back when you return.",
+        text: "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, you can respond to shell, file, notebook and web fetch permission requests in Talonic, Slack or Telegram. Other tools ask locally. For supported requests, the hook sends the tool name, command, path or URL as applicable, working directory and session ID. At the end of a turn, the hook sends the final reply so you can tell Claude what to do next. Type /talonic-agent:away when you leave and /talonic-agent:back when you return.",
       },
       {
         type: "code",
@@ -137,7 +137,7 @@ export const MCP_CLIENTS: McpClient[] = [
       },
       {
         type: "paragraph",
-        text: "Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. When Codex asks for an approval, the permission hook also sends that tool call (tool, command, file or address): a standing rule you set answers it at once, and while you are away a card with Allow once, Always allow and Deny reaches you in Talonic, Slack or Telegram. Otherwise Codex asks as usual. At the end of a turn the Stop hook also sends the session's last message, so that, while you are away or have asked for it always, your agent tells you where the session stands and offers what to tell it next; the message is read once and not kept. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.",
+        text: "Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Talonic receives your working directory, session ID and activity when you submit a prompt, apply a patch or finish a turn. Prompt text and patch contents are excluded from those events. The Stop hook sends the final reply so you can choose what happens next. For shell approvals Talonic receives the command and checks your standing rules. Other approvals stay in Codex. While away, you can answer in Talonic, Slack or Telegram. Codex waits up to 40 seconds for your answer. If you miss it, permissions return to the terminal and finished turns can stop. When you send a follow-up, Codex may show “Blocked by hook” as it resumes with your reply. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.",
       },
     ],
   },

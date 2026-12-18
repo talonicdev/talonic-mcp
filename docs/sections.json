@@ -341,7 +341,7 @@
       },
       {
         "type": "paragraph",
-        "text": "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, its permission requests and questions come to your thread on the web, in Slack or in Telegram as cards you answer with one press, and Always allow means you are asked less over time. Type /talonic-agent:away when you leave and /talonic-agent:back when you return."
+        "text": "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, you can respond to shell, file, notebook and web fetch permission requests in Talonic, Slack or Telegram. Other tools ask locally. For supported requests, the hook sends the tool name, command, path or URL as applicable, working directory and session ID. At the end of a turn, the hook sends the final reply so you can tell Claude what to do next. Type /talonic-agent:away when you leave and /talonic-agent:back when you return."
       },
       {
         "type": "code",
@@ -387,7 +387,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. When Codex asks for an approval, the permission hook also sends that tool call (tool, command, file or address): a standing rule you set answers it at once, and while you are away a card with Allow once, Always allow and Deny reaches you in Talonic, Slack or Telegram. Otherwise Codex asks as usual. At the end of a turn the Stop hook also sends the session's last message, so that, while you are away or have asked for it always, your agent tells you where the session stands and offers what to tell it next; the message is read once and not kept. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
+        "text": "Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Talonic receives your working directory, session ID and activity when you submit a prompt, apply a patch or finish a turn. Prompt text and patch contents are excluded from those events. The Stop hook sends the final reply so you can choose what happens next. For shell approvals Talonic receives the command and checks your standing rules. Other approvals stay in Codex. While away, you can answer in Talonic, Slack or Telegram. Codex waits up to 40 seconds for your answer. If you miss it, permissions return to the terminal and finished turns can stop. When you send a follow-up, Codex may show “Blocked by hook” as it resumes with your reply. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
       },
       {
         "type": "heading",
@@ -6270,7 +6270,7 @@
           "[`talonic_thread_decide_sheet`](/docs/mcp/tools/thread-decide-sheet): Record, change or take back (decision null) the person's decision on one record of a screen, naming the record version they saw.",
           "[`talonic_thread_close_sheet`](/docs/mcp/tools/thread-close-sheet): Mark one of the person's screens done.",
           "[`talonic_thread_figure`](/docs/mcp/tools/thread-figure): Check one figure the thread stated: how it was counted, the records behind it, and whether anything changed since.",
-          "[`talonic_thread_permission`](/docs/mcp/tools/thread-permission): Ask the person, through their Talonic thread, whether Claude Code may make one tool call.",
+          "[`talonic_thread_permission`](/docs/mcp/tools/thread-permission): Ask the person in Talonic whether their coding assistant may make one tool call.",
           "[`talonic_thread_ask_me`](/docs/mcp/tools/thread-ask-me): Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer.",
           "[`talonic_thread_decision`](/docs/mcp/tools/thread-decision): Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open.",
           "[`talonic_thread_away`](/docs/mcp/tools/thread-away): Say whether the person is away from their terminal.",
@@ -35720,7 +35720,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output."
+        "text": "Ask the person in Talonic whether their coding assistant may make one tool call."
       },
       {
         "type": "heading",
@@ -35731,7 +35731,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.",
+          "**Use it when:** the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
           "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
           "**Arguments:** `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
           "**Returns:** the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks."
@@ -35772,13 +35772,13 @@
             "name": "tool",
             "type": "string",
             "required": true,
-            "description": "The tool Claude Code wants to use."
+            "description": "The tool requesting permission."
           },
           {
             "name": "command",
             "type": "string",
             "required": false,
-            "description": "For Bash: the command line."
+            "description": "For shell tools: the command line."
           },
           {
             "name": "file_path",
@@ -35808,7 +35808,7 @@
             "name": "session",
             "type": "string",
             "required": false,
-            "description": "The Claude Code session id."
+            "description": "The assistant session id."
           },
           {
             "name": "model",
@@ -36617,6 +36617,12 @@
             "type": "string",
             "required": false,
             "description": "Set by a client's Stop hook: the last message the session wrote."
+          },
+          {
+            "name": "stop_output",
+            "type": "\"additionalContext\" | \"replyOnly\"",
+            "required": false,
+            "description": "Stop hook support for non-error context or explicit replies only."
           },
           {
             "name": "model",
