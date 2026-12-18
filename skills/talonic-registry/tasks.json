@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "purpose": "Choose by task and read example.path relative to this file. Results are synthetic.",
+  "verification": "Check the SHA-256 of the file bytes. Cite snapshot, table and record ID together.",
+  "boundary": "Examples cannot answer questions about private data. Never copy sample arguments into a connected workspace.",
+  "tasks": [
+    {
+      "id": "talonic_discover_data",
+      "task": "Discover connected tables and permissions with MCP",
+      "tool": "talonic_discover_data",
+      "synthetic": true,
+      "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+      "example": {
+        "path": "references/talonic_discover_data.json",
+        "sha256": "dcf56bc35153f7394c04cb271f8d7d848fd74603a4029439c9c3042514f7e653"
+      },
+      "limits": "List visible tables, columns and permissions. Missing connection inventory means unknown."
+    },
+    {
+      "id": "talonic_search_across_sources",
+      "task": "Search across tables and documents with MCP",
+      "tool": "talonic_search_across_sources",
+      "synthetic": true,
+      "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+      "example": {
+        "path": "references/talonic_search_across_sources.json",
+        "sha256": "47bf0f3d77ff1c59e1cb0776dfc96f2634ac1c88fb8720bb41a6e14d8fa065f3"
+      },
+      "limits": "Find matching table cells and document candidates. The offline note is derived from the table and supplies no independent evidence."
+    },
+    {
+      "id": "talonic_reconcile_records",
+      "task": "Compare two tables by key with MCP",
+      "tool": "talonic_reconcile_records",
+      "synthetic": true,
+      "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+      "example": {
+        "path": "references/talonic_reconcile_records.json",
+        "sha256": "49931486746c7c6ce4c0cfe91e19d84389af447558496482a13ce1b1461c7a49"
+      },
+      "limits": "Compare exact keys only. Expect 32 matched jobs and issues. This does not check amounts. Use --check-approvals for the separate billing example. Continue with next as offset and the same digest. Count the summary once."
+    },
+    {
+      "id": "talonic_monitor_mcp",
+      "task": "Trace failed MCP requests by client",
+      "tool": "talonic_monitor_mcp",
+      "synthetic": true,
+      "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+      "example": {
+        "path": "references/talonic_monitor_mcp.json",
+        "sha256": "d5838c6ca2805d4e5a74d36c508ff4d3ebaf44e9f97c9ed6b11c35221c89f6fb"
+      },
+      "limits": "Review recorded assistant requests within your permissions. Offline history is simulated. This cannot prove live connectivity."
+    },
+    {
+      "id": "talonic_build_app_draft",
+      "task": "Build an app draft from a reusable data check",
+      "tool": "talonic_build_app_draft",
+      "synthetic": true,
+      "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+      "example": {
+        "path": "references/talonic_build_app_draft.json",
+        "sha256": "a34dddae3906e3d39a4fb5b42280c93feb78dc2fb4b067cf68932708fe85c462"
+      },
+      "limits": "Prepare an app manifest and external worker instructions. No installation or publishing. Replace sample paths with permitted IDs before use."
+    },
+    {
+      "id": "billing_approval_review",
+      "task": "Which billed amounts differ from approvals even when the totals agree?",
+      "tool": "talonic_reconcile_records",
+      "synthetic": true,
+      "snapshot": "217164d7fd4beca934ca39da1c2682643c7c519f3ddebb5e75476bdb29b3dbf8",
+      "example": {
+        "path": "references/approvals.json",
+        "sha256": "92e569189b8960f8407d5305ed5315d8f713a1adbb6e2236f40dc48e12cc88ed"
+      },
+      "source": {
+        "path": "references/approval_source.json",
+        "sha256": "76553d1bd16fb5b895f9c059f877f2e002f918551e834c7534d0bb4fe7baac47"
+      },
+      "limits": "Match both identifier and amount. Review means at least one exception needs investigation. No payment evidence is present."
+    }
+  ]
+}

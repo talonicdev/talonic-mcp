@@ -71,6 +71,9 @@ save("approvals", {
 })
 save("approval_source", source)
 
+// Refresh both task indexes before copying the rest of the portable skill.
+await import("./task-index.mjs")
+
 // Both plugin clients copy only the plugin directory during installation.
 cpSync("skills/talonic-registry", "plugins/talonic-sample/skills/talonic-registry", {
   recursive: true,

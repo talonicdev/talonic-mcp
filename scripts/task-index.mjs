@@ -58,15 +58,45 @@ const index = {
     "Examples cannot answer questions about private data. Never copy sample arguments into a connected workspace.",
   tasks: entries,
 }
-const output = JSON.stringify(index, null, 2) + "\n"
-if (process.argv.includes("--check")) {
-  assert.equal(
-    readFileSync("tasks.json", "utf8"),
-    output,
-    "Regenerate tasks.json with node scripts/task-index.mjs",
-  )
-} else {
-  writeFileSync("tasks.json", output)
+function emit(path, value) {
+  const output = JSON.stringify(value, null, 2) + "\n"
+  if (process.argv.includes("--check")) {
+    assert.equal(
+      readFileSync(path, "utf8"),
+      output,
+      "Regenerate " + path + " with node scripts/task-index.mjs",
+    )
+  } else {
+    writeFileSync(path, output)
+  }
+}
+emit("tasks.json", index)
+
+// Installed skills may be the only directory the client copies. Keep every
+// pointer relative to SKILL.md and remove network dependencies from this view.
+function localFile({ path, sha256 }) {
+  const relative = path.slice("skills/talonic-registry/".length)
+  assert.match(relative, /^references\/[a-z_]+\.json$/)
+  return { path: relative, sha256 }
+}
+const localIndex = {
+  version: index.version,
+  purpose: "Choose by task and read example.path relative to this file. Results are synthetic.",
+  verification: "Check the SHA-256 of the file bytes. Cite snapshot, table and record ID together.",
+  boundary: index.boundary,
+  tasks: entries.map(({ id, task, tool, synthetic, snapshot, example, source, limits }) => ({
+    id,
+    task,
+    tool,
+    synthetic,
+    snapshot,
+    example: localFile(example),
+    ...(source ? { source: localFile(source) } : {}),
+    limits,
+  })),
+}
+for (const prefix of ["", "plugins/talonic-sample/"]) {
+  emit(prefix + "skills/talonic-registry/tasks.json", localIndex)
 }
 if (process.argv.includes("--verify-links")) {
   for (const { example, source } of entries) {
