@@ -489,12 +489,16 @@ export const SCOPES_SUPPORTED: readonly string[] = [
 
 function renderProtectedResourceMetadata(resourcePath = ""): {
   resource: string
+  resource_name: string
+  resource_documentation: string
   authorization_servers: string[]
   scopes_supported: string[]
   bearer_methods_supported: string[]
 } {
   return {
     resource: `${RESOURCE_URL}${resourcePath}`,
+    resource_name: "Talonic",
+    resource_documentation: "https://talonic.com/docs/mcp/install",
     authorization_servers: [AUTHORIZATION_SERVER],
     scopes_supported: [...SCOPES_SUPPORTED],
     bearer_methods_supported: ["header"],

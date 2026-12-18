@@ -3,7 +3,7 @@ name: talonic-work
 description: Read Talonic project updates and record verified milestones when the user asks to track work in their Talonic workspace.
 ---
 
-Use the connected Talonic server with the user's own permissions. If Codex reports that Talonic needs authentication, offer `codex mcp login talonic` once for the requested task. In other clients use the host's MCP sign-in screen. Resume the requested task when connected. Never reinstall for a sign-in error or retry on unrelated turns. Never request a token in chat.
+Use the connected Talonic server with the user's own permissions. If Codex reports that Talonic needs authentication, offer `codex mcp login talonic` once for the requested task. Explain that Codex shows its own local “Authentication complete” page. The person can close it and check the terminal. Never request the browser address. Stop if they cancel. In other clients use the host's MCP sign-in screen. Resume the requested task when connected. Never reinstall for a sign-in error or retry on unrelated turns. Never request a token in chat.
 
 For the person's own assistant sessions, call `talonic_thread_work_read` with `sessions: true` and follow `next_offset`. Use `days: 1` for current activity. Keep sessions separate even in one folder. Give each last reported task and when it was reported. An event cannot prove a session is still running. If reports are missing, explain that the assistant needs to report its task. Leave out unrelated chat and document matches.
 

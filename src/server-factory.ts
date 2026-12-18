@@ -61,7 +61,7 @@ import { registerAskTools } from "./tools/ask.js"
 import { registerToolGroups } from "./tools/tool-groups.js"
 import { registerOperationsTools, type OperationsFamily } from "./tools/workspace-operations.js"
 import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "./registry-docs.js"
-import { SERVER_NAME, VERSION } from "./version.js"
+import { SERVER_BRAND, SERVER_NAME, VERSION } from "./version.js"
 
 /**
  * Wrap a fetch so every outbound Talonic API call carries
@@ -661,6 +661,7 @@ export function createServer(options: CreateServerOptions): McpServer {
 
   const server = new McpServer(
     {
+      ...SERVER_BRAND,
       name: SERVER_NAME,
       websiteUrl: REGISTRY_DOCS,
       version: VERSION,

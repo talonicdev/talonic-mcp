@@ -97,3 +97,15 @@ it("hands a stopped session the person's instruction, and lets it stop otherwise
   expect(nextStepOutput({ id: "d", status: "pending" })).toEqual({})
   expect(nextStepOutput({ id: "d", status: "expired" })).toEqual({})
 })
+
+it.each(["talonic-agent", "talonic-activity"])("ships self-contained branding for %s", (name) => {
+  const root = `./plugins/${name}/`
+  const branding = read(root + "plugin.json").extensions["com.openai"].interface
+  expect(branding.brandColor).toBe("#512DA8")
+  for (const key of ["logo", "logoDark", "composerIcon"]) {
+    expect(branding[key]).toMatch(/^\.\/assets\/[\w-]+\.svg$/)
+    const svg = readFileSync(root + branding[key], "utf8")
+    expect(svg).toContain(key === "composerIcon" ? "0 0 34 34" : "-200 -200 400 400")
+    expect(svg).not.toMatch(/<script|href=|url\(/i)
+  }
+})

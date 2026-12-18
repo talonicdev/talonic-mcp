@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Added Talonic icons to MCP and Codex plugin metadata and clarified the browser return, cancellation and reconnect steps for supported assistants.
+
 ## [0.1.144] - 2026-12-17
 
 ### Changed

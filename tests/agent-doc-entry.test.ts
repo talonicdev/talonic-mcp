@@ -19,6 +19,8 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
     try {
       await server.connect(a)
       await client.connect(b)
+      const registry = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
+      expect(client.getServerVersion()).toMatchObject({ title: "Talonic", icons: registry.icons })
       expect(client.getServerVersion()?.websiteUrl).toBe(guide)
       expect(client.getInstructions()?.slice(0, 200)).toContain(guide)
       expect(client.getInstructions()?.slice(0, 200)).toContain("Accept: text/markdown")

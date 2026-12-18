@@ -4,6 +4,9 @@
   "title": "Talonic",
   "description": "Find tables, search documents, reconcile records and trace MCP requests. Try a keyless sample.",
   "websiteUrl": "https://talonic.com/docs/data-registry",
+  "icons": [
+    { "src": "https://mcp.talonic.com/favicon.png", "mimeType": "image/png", "sizes": ["32x32"] }
+  ],
   "repository": {
     "url": "https://github.com/talonicdev/talonic-mcp",
     "source": "github"
