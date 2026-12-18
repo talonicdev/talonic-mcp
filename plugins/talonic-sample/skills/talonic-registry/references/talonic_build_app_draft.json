@@ -1,0 +1,116 @@
+{
+  "name": "talonic_build_app_draft",
+  "task": "Build an app draft from a reusable data check",
+  "description": "Prepare an app manifest and external worker instructions. No installation or publishing. Replace sample paths with permitted IDs before use.",
+  "arguments": {
+    "name": "job-check",
+    "left": {
+      "table_id": "Maintenance/jobs",
+      "key": "IssueId"
+    },
+    "right": {
+      "table_id": "Maintenance/issues",
+      "key": "IssueId"
+    }
+  },
+  "guide": "https://talonic.com/docs/data-registry#reuse",
+  "workspace_step": "Reconcile permitted workspace tables first. Reuse the verified left and right bindings and choose an app name. Inspect validation and the required worker. Draft only.",
+  "result": {
+    "synthetic": true,
+    "content": {
+      "name": "job-check",
+      "display_name": "job-check",
+      "version": "1.0.0",
+      "mode": "external",
+      "logic": {
+        "kind": "external",
+        "decisionSlaSeconds": 300,
+        "leaseSeconds": 60,
+        "allowUnevidenced": false
+      },
+      "input_bindings": [
+        {
+          "alias": "left",
+          "source": {
+            "kind": "reference_table",
+            "referenceDataId": "Maintenance/jobs"
+          },
+          "select": {
+            "fields": [
+              "IssueId"
+            ]
+          }
+        },
+        {
+          "alias": "right",
+          "source": {
+            "kind": "reference_table",
+            "referenceDataId": "Maintenance/issues"
+          },
+          "select": {
+            "fields": [
+              "IssueId"
+            ]
+          }
+        }
+      ],
+      "output_contract": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "counts",
+          "evidence"
+        ]
+      },
+      "acts": [],
+      "thresholds": {},
+      "triggers": {
+        "manual": true,
+        "api": true
+      },
+      "fallback": "none",
+      "credit_cost": 0
+    },
+    "validated": false,
+    "saved": false,
+    "recipe": {
+      "version": 1,
+      "mode": "sample",
+      "left": {
+        "table_id": "Maintenance/jobs",
+        "key": "IssueId"
+      },
+      "right": {
+        "table_id": "Maintenance/issues",
+        "key": "IssueId"
+      }
+    },
+    "worker": {
+      "tool": "talonic_reconcile_records",
+      "arguments": {
+        "left": {
+          "table_id": "Maintenance/jobs",
+          "key": "IssueId"
+        },
+        "right": {
+          "table_id": "Maintenance/issues",
+          "key": "IssueId"
+        }
+      },
+      "instructions": "Recheck access, read all evidence pages using the same digest, include counts once. Stop on any error or missing evidence. Review exceptions before acting."
+    },
+    "next": "Connect an external decision worker and review the draft before saving. No app was installed.",
+    "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+    "scope": "Offline synthetic demonstration only."
+  }
+}

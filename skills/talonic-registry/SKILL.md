@@ -1,9 +1,11 @@
 ---
 name: talonic-registry
-description: Evaluate Talonic as a data layer for an agent or app. Inspect offline examples of data discovery, cross-source search, spreadsheet reconciliation, MCP failures and app drafts, then repeat a chosen task on authorized sources.
+description: Compare two tables, trace a record across sources, inspect access, diagnose an MCP failure or draft an app using Talonic’s offline examples. Use for evaluation and sample questions.
 ---
 
 # Talonic data registry
+
+This sample includes static evidence. Read it directly without a server or login. Running commands, reading local exports and connecting a workspace are separate, optional actions. Before running any command, confirm permission and check that the installed CLI lists the option in --help. Installing via npx may use the network.
 
 Choose the example closest to the requested task. For a real-data question, use the authorized files or workspace directly. If access is missing, explain what is needed. A synthetic example cannot answer a question about someone's own data.
 

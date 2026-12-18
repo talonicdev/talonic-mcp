@@ -1,0 +1,262 @@
+{
+  "name": "talonic_search_across_sources",
+  "task": "Search across tables and documents with MCP",
+  "description": "Find matching table cells and document candidates. The offline note is derived from the table and supplies no independent evidence.",
+  "arguments": {
+    "query": "AHG-04401",
+    "table_ids": [
+      "Maintenance/jobs"
+    ]
+  },
+  "guide": "https://talonic.com/docs/data-registry#search",
+  "workspace_step": "Discover visible tables, then supply the person's query and up to three permitted table IDs. Verify each row and document separately. A missing candidate cannot establish absence.",
+  "result": {
+    "synthetic": true,
+    "digest": "42286956992bbd04c05bd484236ae184dc97c7b549cbacaa87cc87457250e6db",
+    "total": 32,
+    "next": null,
+    "evidence": [
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "1",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "2",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "3",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "4",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "6",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "7",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "8",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "9",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "10",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "14",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "15",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "16",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "17",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "18",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "20",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "21",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "24",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "27",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "34",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "35",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "36",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "37",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "38",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "40",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "41",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "42",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "47",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "53",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "62",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "65",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "115",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      },
+      {
+        "table_id": "Maintenance/jobs",
+        "row_id": "137",
+        "fields": {
+          "InvoiceNumber": "AHG-04401"
+        }
+      }
+    ],
+    "query": "AHG-04401",
+    "table_ids": [
+      "Maintenance/jobs"
+    ],
+    "documents": {
+      "documents": [
+        {
+          "id": "derived-note",
+          "text": "Sample reference AHG-04401 appears in Maintenance/jobs.",
+          "derived": true
+        }
+      ],
+      "coverage": "One derived note only. No independent document evidence."
+    },
+    "coverage": "Selected table cells and up to ten document search candidates per category. Verify each citation.",
+    "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+    "scope": "Offline synthetic demonstration only."
+  }
+}

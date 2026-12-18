@@ -9,6 +9,12 @@
       "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic.",
       "version": "0.4.3",
       "source": "./plugins/talonic-agent"
+    },
+    {
+      "name": "talonic-sample",
+      "source": "./plugins/talonic-sample",
+      "description": "Try the Talonic data registry on five worked examples with cited rows. Synthetic data only. No account, server or hooks.",
+      "version": "0.1.0"
     }
   ]
 }

@@ -10,6 +10,11 @@
       "name": "talonic-agent",
       "source": "./claude-code/talonic-agent",
       "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic. Handle permissions and decisions in your Talonic thread."
+    },
+    {
+      "name": "talonic-sample",
+      "source": "./plugins/talonic-sample",
+      "description": "Try the Talonic data registry on five worked examples with cited rows. Synthetic data only. No account, server or hooks."
     }
   ]
 }
