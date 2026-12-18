@@ -449,6 +449,47 @@ export const REVIEW_AND_DATA_PAGES: Record<string, ToolPage> = {
       { label: "talonic_catalog_rows", slug: "talonic-catalog-rows" },
     ],
   },
+  talonic_kept_lists: {
+    task: "data",
+    seoTitle: "talonic_kept_lists — Find Editable Lists for Your Apps",
+    description:
+      "Find the lists you can access, including those kept by an app. Inspect their keys, columns, audience and row counts before reading or editing individual rows.",
+    related: [
+      { label: "talonic_list_rows", slug: "talonic-list-rows" },
+      { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
+    ],
+  },
+  talonic_list_rows: {
+    task: "data",
+    seoTitle: "talonic_list_rows — Read List Rows and Their Versions",
+    description:
+      "Read a page of visible rows from a kept list in key order. Use the returned versions when changing cells and the next cursor to read the rest of the list.",
+    related: [
+      { label: "talonic_kept_lists", slug: "talonic-kept-lists" },
+      { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
+      { label: "talonic_list_row_history", slug: "talonic-list-row-history" },
+    ],
+  },
+  talonic_write_list_rows: {
+    task: "data",
+    seoTitle: "talonic_write_list_rows — Save Versioned List Edits",
+    description:
+      "Add rows with stable keys or update selected cells together. Send each row’s current version and resolve conflicts against a fresh read before retrying.",
+    related: [
+      { label: "talonic_list_rows", slug: "talonic-list-rows" },
+      { label: "talonic_list_row_history", slug: "talonic-list-row-history" },
+    ],
+  },
+  talonic_list_row_history: {
+    task: "data",
+    seoTitle: "talonic_list_row_history — Inspect One Row’s Changes",
+    description:
+      "Inspect up to 100 visible changes to a list row, newest first. Compare the before and after values and see who made each change and when it was recorded.",
+    related: [
+      { label: "talonic_list_rows", slug: "talonic-list-rows" },
+      { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
+    ],
+  },
   talonic_catalog_rows: {
     task: "data",
     seoTitle: "talonic_catalog_rows — Read Data Set Rows With Sources",
