@@ -31,14 +31,19 @@ export const sections: RawSection[] = [
         'For a local install, `command` must be `npx` and `args` exactly `["-y", "@talonic/mcp@latest"]`. Run `npx -y @talonic/mcp@latest --version` in a terminal: it should print a version. Node.js 18 or later is required.',
       ),
       ...issue(
+        "local-return",
+        "I see a plain local page after approving access",
+        "Your assistant controls that page. In Codex, close the “Authentication complete” tab and check the terminal. If the command failed, run `codex mcp login talonic` again. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat.",
+      ),
+      ...issue(
         "sign-in",
         "Connector sign-in does not return to the chat",
-        "Sign in at app.talonic.com with the account that owns the workspace, allow third-party cookies for app.talonic.com and your chat client, then start the connector again. With several Talonic accounts, sign out first so the right one is used. Last resort: remove the connector and add `https://mcp.talonic.com/mcp` again.",
+        "Check the connection in the app where you started. If you declined or timed out, start a new sign-in from Claude.ai Connectors or ChatGPT Apps. Choose the correct Talonic account and workspace. If access is blocked, ask your workspace admin to check membership.",
       ),
       ...issue(
         "auth-error",
         "Every call fails with an authentication error",
-        `The key is wrong, revoked or for another workspace. Keys start with \`tlnc_\`; create a new one under **Settings → API Keys** (${link("get-api-key", "Get an API key")}). For connectors, remove and re-add the connector.`,
+        `The key is wrong, revoked or for another workspace. Keys start with \`tlnc_\`; create a new one under **Settings → API Keys** (${link("get-api-key", "Get an API key")}). For OAuth connectors, sign in again from the assistant.`,
       ),
       { type: "heading", level: 2, id: "tools", text: "Tools" },
       ...issue(

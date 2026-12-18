@@ -16,3 +16,9 @@ export const VERSION: string = pkg.version
  * @public
  */
 export const SERVER_NAME = "talonic"
+
+/** The hosted icon is the bundled Talonic PNG, also used in the registry. */
+export const SERVER_BRAND = {
+  title: "Talonic",
+  icons: [{ src: "https://mcp.talonic.com/favicon.png", mimeType: "image/png", sizes: ["32x32"] }],
+}

@@ -5,7 +5,7 @@ import { z } from "zod"
 import approvalData from "./approval-sample.json" with { type: "json" }
 import original from "./sample.json" with { type: "json" }
 import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "../registry-docs.js"
-import { SERVER_NAME, VERSION } from "../version.js"
+import { SERVER_BRAND, SERVER_NAME, VERSION } from "../version.js"
 
 // Only the reviewed public projection from platform/packages/api/src/api/sandbox.
 // No credential, URL, workspace client or mutable session in this server.
@@ -209,7 +209,7 @@ export function createPreviewServer(approvals = false) {
     ? approval
     : standard
   const server = new McpServer(
-    { name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
+    { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
         GUIDE_HINT +

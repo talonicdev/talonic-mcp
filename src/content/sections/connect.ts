@@ -47,7 +47,7 @@ const connectorSteps = (where: string): DocBlock => ({
     `${where} and choose **Add custom connector**.`,
     `Enter the URL \`${HOSTED_URL}\`. No headers, no key.`,
     "Choose **Connect**, sign in to Talonic and approve access. If you belong to several workspaces, pick one.",
-    "Start a new conversation. The Talonic tools are available.",
+    "Return to Claude and check the connector status. If you cancelled or timed out, choose **Connect** again. Start a new conversation once connected.",
   ],
 })
 
@@ -81,7 +81,7 @@ export const MCP_CLIENTS: McpClient[] = [
         items: [
           "In ChatGPT, open **Settings → Apps**.",
           "Choose **Connect** for Talonic if available. If your workspace allows custom apps, you can add https://mcp.talonic.com/mcp with OAuth.",
-          "Sign in to Talonic and approve access.",
+          "Sign in to Talonic, check the workspace and permissions, then approve. Return to Apps to check the status. If you cancelled, choose **Connect** again.",
           'In a new chat, ask for Talonic by name the first time ("Use Talonic to find my latest invoice").',
         ],
       },
@@ -104,7 +104,11 @@ export const MCP_CLIENTS: McpClient[] = [
         language: "bash",
         code: "claude plugin install talonic-agent --marketplace talonicdev/talonic-mcp\n# then run /mcp inside Claude Code, choose plugin:talonic-agent:talonic and Authenticate",
       },
-      { type: "paragraph", text: "Hosted, signed in with your Talonic account:" },
+      {
+        type: "paragraph",
+        text: "Review access in the browser, then check Talonic in `/mcp`. If the request expired or you declined, choose Authenticate again. Review hooks separately.",
+      },
+      { type: "paragraph", text: "For a direct connection without the plugin:" },
       {
         type: "code",
         language: "bash",
@@ -129,7 +133,11 @@ export const MCP_CLIENTS: McpClient[] = [
       },
       {
         type: "paragraph",
-        text: "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. When Codex asks for an approval, the permission hook also sends that tool call (tool, command, file or address): a standing rule you set answers it at once, and while you are away a card with Allow once, Always allow and Deny reaches you in Talonic, Slack or Telegram. Otherwise Codex asks as usual. At the end of a turn the Stop hook also sends the session's last message, so that, while you are away or have asked for it always, your agent tells you where the session stands and offers what to tell it next; the message is read once and not kept. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.",
+        text: "Sign in to Talonic and review the workspace and permissions. Codex shows its own local “Authentication complete” page. Close that tab and check the terminal for the result. If you cancelled or sign-in expired, run only `codex mcp login talonic`. After success, start a new Codex session and ask “What changed in my Talonic projects?”",
+      },
+      {
+        type: "paragraph",
+        text: "Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. When Codex asks for an approval, the permission hook also sends that tool call (tool, command, file or address): a standing rule you set answers it at once, and while you are away a card with Allow once, Always allow and Deny reaches you in Talonic, Slack or Telegram. Otherwise Codex asks as usual. At the end of a turn the Stop hook also sends the session's last message, so that, while you are away or have asked for it always, your agent tells you where the session stands and offers what to tell it next; the message is read once and not kept. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls.",
       },
     ],
   },
@@ -140,11 +148,26 @@ export const MCP_CLIENTS: McpClient[] = [
       {
         type: "code",
         language: "bash",
-        code: "copilot plugin install talonicdev/talonic-mcp:plugins/talonic-agent",
+        code: "copilot plugin marketplace add talonicdev/talonic-mcp && copilot plugin install talonic-agent@talonic-mcp",
       },
       {
         type: "paragraph",
-        text: "Sign in through `/mcp`. Ask the Talonic skill to track a shared project. Only work sent through Talonic tools is recorded.",
+        text: "If the marketplace is already registered, run just the install command. Choose Talonic in `/mcp`, review access in your browser and check the result in Copilot. To retry, sign in again from `/mcp`.",
+      },
+    ],
+  },
+  {
+    id: "vscode",
+    label: "VS Code",
+    blocks: [
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "Open the Command Palette, run `MCP: Add Server` and choose HTTP.",
+          `Enter \`${HOSTED_URL}\` and name the server Talonic.`,
+          "Sign in and review access. Return to VS Code and check Talonic under `MCP: List Servers`. If you cancelled, start the server again to retry.",
+        ],
       },
     ],
   },
@@ -237,7 +260,7 @@ const verify: DocBlock[] = [
   { type: "heading", level: 2, id: "check", text: "Check it works" },
   {
     type: "paragraph",
-    text: `Ask your agent: "List my Talonic schemas." It calls ${tool("talonic_list_schemas")}, which is free and changes nothing. A list (or an empty list in a new workspace) means you are connected. An authentication error means the key or sign-in is wrong; see ${link("common-issues", "Troubleshooting")}.`,
+    text: `In a workspace session with schema access, ask “List my Talonic schemas.” It calls ${tool("talonic_list_schemas")}, which is free and changes nothing. A list (or an empty list in a new workspace) means you are connected. If authentication fails, sign in again or check the configured key and restart the client. A permissions error may reflect your workspace role. See ${link("common-issues", "Troubleshooting")}.`,
   },
 ]
 
@@ -247,12 +270,12 @@ const choosing: DocBlock[] = [
     type: "list",
     items: [
       `**Hosted** (\`${HOSTED_URL}\`): nothing to install, always the latest version, and you sign in with your Talonic account (OAuth). Files reach Talonic by URL, by document id or through an ${link("files-and-uploads", "upload link")}.`,
-      `**Local** (\`npx -y @talonic/mcp@latest\`, Node.js 18 or later): needs an ${link("get-api-key", "API key")}. The agent can pass files on your machine by path. Pin an exact version (for example \`@talonic/mcp@0.1.100\`) for repeatable setups.`,
+      `**Local** (\`npx -y @talonic/mcp@latest\`, Node.js 18 or later): uses a synthetic sample until you set an ${link("get-api-key", "API key")}. The agent can pass files on your machine by path. Pin an exact version (for example \`@talonic/mcp@0.1.100\`) for repeatable setups.`,
     ],
   },
   {
     type: "paragraph",
-    text: "Both list the same tools and work on the same workspace. Signing in grants `extract:write`, `documents:read`, `schemas:read` and `apps:decide`; you can revoke access by removing the connector or the key.",
+    text: "Before approving, check the destination, workspace and permissions. Access depends on your role and the grant. The assistant handles the final page. If you decline or time out, start a fresh connection there. Keep the browser address private.",
   },
 ]
 
@@ -331,7 +354,7 @@ export const sections: RawSection[] = [
       {
         question: "Do the hosted and local servers offer the same tools?",
         answer:
-          "Yes. The only difference is that a local install can read files on your machine by path; hosted sessions use a URL, a document id or an upload link.",
+          "Tools depend on your permissions and client. A local install can read files by path. Hosted sessions use a URL, a document id or an upload link.",
       },
       {
         question: "How do I disconnect?",

@@ -221,6 +221,10 @@ describe("HTTP server routing", () => {
     const res = await fetch(`${h.baseUrl}/.well-known/oauth-protected-resource/mcp`)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { resource: string; authorization_servers: string[] }
+    expect(body).toMatchObject({
+      resource_name: "Talonic",
+      resource_documentation: "https://talonic.com/docs/mcp/install",
+    })
     expect(body.resource).toMatch(/\/mcp$/)
     expect(body.authorization_servers).toHaveLength(1)
     const root = (await (

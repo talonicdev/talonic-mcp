@@ -129,10 +129,12 @@ When an agent needs structured data out of a PDF, scan, or messy document, the u
 
 Every client that can reach a remote MCP server should connect to the hosted one and sign in. There is no key to copy, store or rotate, and the connection acts as you, with your own Talonic permissions, including your personal agent (`talonic_thread_*`).
 
+Review the workspace, destination and requested permissions before approving. The assistant handles the return and confirms the connection. If you decline or the window expires, start a fresh sign-in from that assistant. Keep the browser address private.
+
 ### Native clients
 
 - [Claude Code](#claude-code-with-your-personal-agent) bundles project hooks and permission cards.
-- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.
+- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Sign in to Talonic and review the workspace and permissions. Codex shows its own local “Authentication complete” page. Close that tab and check the terminal for the result. If you cancelled or sign-in expired, run only `codex mcp login talonic`. After success, start a new Codex session and ask “What changed in my Talonic projects?”
 
   Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.
 
@@ -272,8 +274,8 @@ Claude.ai's "Add custom connector" flow uses a remote MCP URL instead of a local
 1. Open [claude.ai/settings/connectors](https://claude.ai/settings/connectors) → **Add custom connector**.
 2. URL: `https://mcp.talonic.com/mcp` (no query string, no headers).
 3. Click **Connect** → you're redirected to Talonic → sign in (Google, Microsoft, or SSO).
-4. Approve the consent screen (scopes: `extract:write`, `documents:read`, `schemas:read`, and `apps:decide` for the decision-task tools). Connectors added before `apps:decide` existed keep working; the seven decision tools show as not invocable until you remove and re-add the connector. Pick a workspace if you have multiple.
-5. You're returned to Claude.ai. All thirty-eight public tools appear.
+4. Check the destination, workspace and permissions. If you approve, return to Claude and check the connector status. Your role still limits access.
+5. Start a new conversation and check the available tools. If an older connection lacks `apps:decide`, reconnect and review the requested access. Your role must also allow decisions.
 
 The flow uses PKCE (RFC 7636) and dynamic client registration (RFC 7591). Claude.ai stores a 1-hour access token + 30-day refresh token and refreshes automatically. No API key ever touches the connector config or any URL. Revoke by removing the connector or revoking the OAuth client in your Talonic dashboard.
 
