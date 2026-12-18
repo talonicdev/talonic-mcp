@@ -43,8 +43,13 @@ function stubApi(routes: Record<string, unknown | [number, unknown]>) {
   return calls
 }
 
-async function connect() {
-  const server = createServer({ apiKey: "tlnc_test", includeAppsToolset: true })
+async function connect(includeThreadTools = false, includeAppsToolset = true) {
+  const server = createServer({
+    apiKey: "tlnc_test",
+    baseUrl: "https://mcp.test.invalid",
+    includeThreadTools,
+    includeAppsToolset,
+  })
   const client = new Client({ name: "t", version: "1" })
   const [a, b] = InMemoryTransport.createLinkedPair()
   await Promise.all([server.connect(a), client.connect(b)])
@@ -58,6 +63,152 @@ async function connect() {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe("Apps across personal agent screens and classic manifests", () => {
+  const sheets = "/v1/thread/sheets"
+  const classic = { id: APP, display_name: "Tracker", enabled: true }
+  const screen = { id: RUN, title: "Tracker", kind: "view", status: "open", table: "list.items" }
+  const view = {
+    sheet: {
+      ...screen,
+      table: "lists.items",
+      definition: {
+        tables: ["list.progress", "list.progress"],
+        options: [],
+        beside: [{ table: "lists.items" }, { table: "hubspot.deals" }],
+        page: "private-page",
+      },
+    },
+    rows: [{ value: "private-row" }],
+    app: { ticket: "private-ticket", digest: "opaque" },
+    unavailable: false,
+  }
+
+  it("keeps both kinds even for matching titles and includes inactive screens only on request", async () => {
+    const calls = stubApi({
+      "GET /v1/apps": { apps: [classic] },
+      [`GET ${sheets}`]: {
+        sheets: [screen, { id: REVIEW, status: "done", title: "Archived", kind: "decide" }],
+      },
+    })
+    const { call, client } = await connect(true)
+    const result = await call("talonic_list_apps", {})
+    expect(result.data).toMatchObject({
+      partial: false,
+      unavailable: [],
+      count: 2,
+      apps: [
+        { ...classic, app_kind: "classic" },
+        {
+          id: RUN,
+          app_kind: "screen",
+          display_name: "Tracker",
+          enabled: true,
+          list_keys: ["list.items"],
+        },
+      ],
+    })
+    expect((await call("talonic_list_apps", { enabled_only: false })).data.apps[2]).toMatchObject({
+      id: REVIEW,
+      enabled: false,
+      screen_kind: "decide",
+    })
+    expect(calls.filter((c) => c.path === "/v1/apps").map((c) => c.query)).toEqual([
+      { enabled: "true" },
+      {},
+    ])
+    expect(calls.every((c) => c.auth === "Bearer tlnc_test")).toBe(true)
+    await client.close()
+  })
+
+  it("keeps visible results, distinguishes a failed source and errors when neither source can be read", async () => {
+    const routes: Record<string, unknown> = {
+      "GET /v1/apps": { apps: [classic] },
+      [`GET ${sheets}`]: [500, {}],
+    }
+    stubApi(routes)
+    const { call, client } = await connect(true)
+    expect((await call("talonic_list_apps", {})).data).toMatchObject({
+      partial: true,
+      unavailable: ["screen"],
+      count: 1,
+    })
+    routes["GET /v1/apps"] = [403, {}]
+    routes[`GET ${sheets}`] = { sheets: [screen] }
+    expect((await call("talonic_list_apps", {})).data).toMatchObject({
+      partial: true,
+      unavailable: ["classic"],
+      count: 1,
+    })
+    routes[`GET ${sheets}`] = [403, {}]
+    expect((await call("talonic_list_apps", {})).isError).toBe(true)
+    await client.close()
+  })
+
+  it("resolves ids and projects the bound lists without records, code or a runtime ticket", async () => {
+    const calls = stubApi({
+      [`GET /v1/apps/${APP}`]: { ...classic, contract: { fields: [] } },
+      [`GET ${sheets}/${RUN}`]: view,
+    })
+    const { call, client } = await connect(true)
+    expect((await call("talonic_get_app", { app_id: APP })).data).toMatchObject({
+      app_kind: "classic",
+      contract: { fields: [] },
+    })
+    const result = await call("talonic_get_app", { app_id: RUN })
+    expect(result.data).toMatchObject({
+      id: RUN,
+      app_kind: "screen",
+      data_set: "lists.items",
+      app_list_keys: ["list.progress"],
+      list_keys: ["list.progress", "list.items"],
+      related_data_sets: ["lists.items", "hubspot.deals"],
+      records_unavailable: false,
+    })
+    expect(JSON.stringify(result)).not.toMatch(/private-|ticket|page|rows/)
+    expect(calls.map((c) => c.path)).toEqual([
+      `/v1/apps/${APP}`,
+      `/v1/apps/${RUN}`,
+      `${sheets}/${RUN}`,
+    ])
+    await client.close()
+  })
+
+  it("keeps the visible records and file digest on detailed reads without returning the runtime ticket", async () => {
+    stubApi({ [`GET ${sheets}/${RUN}`]: view })
+    const { call, client } = await connect(true)
+    const result = await call("talonic_thread_get_sheet", { sheet_id: RUN })
+    expect(result.data).toEqual({ ...view, app: { digest: "opaque" } })
+    await client.close()
+  })
+
+  it("makes the read available to screen users without exposing classic mutations", async () => {
+    const calls = stubApi({ [`GET ${sheets}/${RUN}`]: view })
+    const { call, client } = await connect(true, false)
+    const names = (await client.listTools()).tools.map((t) => t.name)
+    expect(names).toContain("talonic_get_app")
+    expect(names).not.toContain("talonic_create_app")
+    expect((await call("talonic_get_app", { app_id: RUN })).data.app_kind).toBe("screen")
+    expect((await call("talonic_get_app", { app_id: APP, app_kind: "classic" })).isError).toBe(true)
+    expect(calls.map((c) => c.path)).toEqual([`${sheets}/${RUN}`])
+    await client.close()
+  })
+
+  it("does not probe screens when disabled or retry authentication failures through a different route", async () => {
+    const calls = stubApi({
+      "GET /v1/apps": { apps: [classic] },
+      [`GET /v1/apps/${APP}`]: [401, {}],
+    })
+    const { call, client } = await connect()
+    expect((await call("talonic_list_apps", {})).data.unavailable).toEqual(["screen"])
+    expect((await call("talonic_get_app", { app_id: RUN, app_kind: "screen" })).isError).toBe(true)
+    await client.close()
+    const both = await connect(true)
+    expect((await both.call("talonic_get_app", { app_id: APP })).isError).toBe(true)
+    expect(calls.map((c) => c.path)).toEqual(["/v1/apps", `/v1/apps/${APP}`])
+    await both.client.close()
+  })
 })
 
 describe("Apps toolset gating", () => {

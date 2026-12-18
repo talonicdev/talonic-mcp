@@ -610,9 +610,17 @@ export function handleGetSheet(
   baseUrl: string | undefined,
   args: { sheet_id: string },
 ): Promise<ToolResult> {
-  return runTool(() =>
-    apiJson(getToken, baseUrl, "GET", `/v1/thread/sheets/${encodeURIComponent(args.sheet_id)}`),
-  )
+  return runTool(async () => {
+    const view = await apiJson<{ app?: { ticket?: string } }>(
+      getToken,
+      baseUrl,
+      "GET",
+      `/v1/thread/sheets/${encodeURIComponent(args.sheet_id)}`,
+    )
+    // Only the web frame needs the temporary capability used to load app files.
+    if (view?.app) delete view.app.ticket
+    return view
+  })
 }
 
 const DECIDE_SHEET_DESCRIPTION = [

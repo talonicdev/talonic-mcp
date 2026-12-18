@@ -134,6 +134,7 @@ describe("probes", () => {
     expect(body.count).toBe(1)
     expect(body.apps[0]).toEqual({
       id: "a1",
+      app_kind: "classic",
       slug: "s",
       display_name: "S",
       description: null,
