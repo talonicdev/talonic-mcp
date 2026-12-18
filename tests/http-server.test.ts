@@ -7,7 +7,7 @@
  * cover header / status / streaming behavior end-to-end.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { createServer as createHttpServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import { createRequestHandler, type CreateRequestHandlerOptions } from "../src/http-server"
@@ -72,6 +72,102 @@ const MCP_HEADERS = {
   "Content-Type": "application/json",
   Accept: "application/json, text/event-stream",
 }
+
+describe("activity hook transport", () => {
+  const localFetch = globalThis.fetch
+  let h: HarnessServer
+  afterEach(async () => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    await stopHarness(h)
+  })
+
+  function call(id: number, token = "shared-session-test") {
+    return localFetch(`${h.baseUrl}/mcp`, {
+      method: "POST",
+      headers: { ...MCP_HEADERS, Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id,
+        method: "tools/call",
+        params:
+          id === 0
+            ? { name: "talonic_thread_permission", arguments: { tool: "Bash", command: "ls" } }
+            : {
+                name: "talonic_thread_work_session",
+                arguments: { session: "s" + id, hook: "UserPromptSubmit" },
+              },
+      }),
+    })
+  }
+
+  it("serves seven concurrent hooks with only account, thread and each hook's own requests", async () => {
+    vi.stubEnv("TALONIC_BASE_URL", "https://api.example.test")
+    const paths: string[] = []
+    const sessions: string[] = []
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname
+      paths.push(path)
+      if (path === "/v1/thread/work/session") sessions.push(JSON.parse(String(init.body)).session)
+      if (path === "/v1/thread/decisions/permission")
+        return Response.json({ status: "ask_here", id: null })
+      return Response.json({})
+    })
+    h = await startHarness({ tokenAccepted: undefined })
+    const replies = await Promise.all(
+      Array.from({ length: 7 }, async (_, id) => {
+        const res = await call(id)
+        expect(res.status).toBe(200)
+        return res.text()
+      }),
+    )
+    for (const reply of replies) {
+      expect(reply).toContain('"result"')
+      expect(reply).not.toContain('"isError":true')
+    }
+    expect(paths.sort()).toEqual(
+      [
+        "/v1/account",
+        "/v1/thread/drafts",
+        "/v1/thread/decisions/permission",
+        ...Array(6).fill("/v1/thread/work/session"),
+      ].sort(),
+    )
+    expect(sessions.sort()).toEqual(["s1", "s2", "s3", "s4", "s5", "s6"])
+  })
+
+  it("still discovers the full authorized tool set after an activity call", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({}))
+    const adminAccess = vi.fn(async () => true)
+    h = await startHarness({ threadAccess: async () => true, adminAgentTaskAccess: adminAccess })
+    const hook = await call(1, "discovery-test")
+    expect(hook.status).toBe(200)
+    await hook.text()
+    expect(adminAccess).not.toHaveBeenCalled()
+    const list = await localFetch(`${h.baseUrl}/mcp`, {
+      method: "POST",
+      headers: { ...MCP_HEADERS, Authorization: "Bearer discovery-test" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+    })
+    const text = await list.text()
+    expect(adminAccess).toHaveBeenCalledWith("discovery-test")
+    expect(text).toContain("talonic_admin_list_agent_tasks")
+    expect(text).toContain("talonic_thread_permission")
+  })
+
+  it("keeps the authentication and thread scope challenges for hooks", async () => {
+    const threadAccess = vi.fn(async () => false)
+    h = await startHarness({ tokenAccepted: async (token) => token !== "expired", threadAccess })
+    const expired = await call(0, "expired")
+    expect(expired.status).toBe(401)
+    expect(threadAccess).not.toHaveBeenCalled()
+    const old = `h.${Buffer.from(JSON.stringify({ scopes: ["documents:read"] })).toString("base64url")}.s`
+    const missing = await call(1, old)
+    expect(missing.status).toBe(403)
+    expect(missing.headers.get("www-authenticate")).toContain("insufficient_scope")
+    expect(threadAccess).toHaveBeenCalledWith(old)
+  })
+})
 
 describe("HTTP server routing", () => {
   let h: HarnessServer

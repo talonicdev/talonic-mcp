@@ -329,6 +329,9 @@ async function probeOutcome(
 }
 
 const TOKEN_CHECK_TTL_MS = 60 * 1000
+// Concurrent windows frequently initialize with the same credential. Share only
+// the account check, never the transport, MCP server or a tool call.
+const pendingTokenChecks = new Map<string, Promise<boolean | undefined>>()
 const tokenCheckCache = new Map<string, { ok: boolean | undefined; expiresAt: number }>()
 
 /** @internal Exported for tests. Keyed by hash: this cache needs no raw credential. */
@@ -349,10 +352,17 @@ export async function cachedOutcome(
   const key = createHash("sha256").update(token).digest("hex")
   const hit = tokenCheckCache.get(key)
   if (hit && hit.expiresAt > now()) return hit.ok
-  const ok = await probe(token)
-  if (tokenCheckCache.size >= 1000) tokenCheckCache.clear()
-  tokenCheckCache.set(key, { ok, expiresAt: now() + TOKEN_CHECK_TTL_MS })
-  return ok
+  const pending = pendingTokenChecks.get(key)
+  if (pending) return pending
+  const check = probe(token)
+    .then((ok) => {
+      if (tokenCheckCache.size >= 1000) tokenCheckCache.clear()
+      tokenCheckCache.set(key, { ok, expiresAt: now() + TOKEN_CHECK_TTL_MS })
+      return ok
+    })
+    .finally(() => pendingTokenChecks.delete(key))
+  pendingTokenChecks.set(key, check)
+  return check
 }
 
 /** Read a request body, or null once it passes `limit` bytes. */
@@ -553,12 +563,14 @@ export function insufficientScopeChallenge(path: string): string {
   return `Bearer error="insufficient_scope", scope="${SCOPES_SUPPORTED.join(" ")}", resource_metadata="${RESOURCE_URL}/.well-known/oauth-protected-resource${suffix}", error_description="The personal agent needs the thread scopes; reconnect to grant them."`
 }
 
-/** The JSON-RPC id of a single `tools/call` for a `talonic_thread_*` tool, or undefined when the body is anything else. */
-function threadToolCallId(parsed: unknown): { id: unknown } | undefined {
+/** The JSON-RPC id and name of a single `tools/call` for a `talonic_thread_*` tool, or undefined when the body is anything else. */
+function threadToolCall(parsed: unknown): { id: unknown; name: string } | undefined {
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return undefined
   const msg = parsed as { method?: unknown; params?: { name?: unknown }; id?: unknown }
   if (msg.method !== "tools/call" || typeof msg.params?.name !== "string") return undefined
-  return msg.params.name.startsWith("talonic_thread_") ? { id: msg.id ?? null } : undefined
+  return msg.params.name.startsWith("talonic_thread_")
+    ? { id: msg.id ?? null, name: msg.params.name }
+    : undefined
 }
 
 function wwwAuthenticate(path: string): string {
@@ -681,6 +693,122 @@ export interface CreateRequestHandlerOptions {
 export function createRequestHandler(
   options: CreateRequestHandlerOptions = {},
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  // A single call to either hook needs only the thread access check.
+  // Keep the full set of checks for discovery, batches and other tools.
+  const toolAccess = async (token: string, name?: string) => {
+    if (name === "talonic_thread_work_session" || name === "talonic_thread_permission") {
+      return {
+        includeThreadTools: await (options.threadAccess ?? threadAccessCached)(token),
+        includeAgentTaskTools: false,
+        includeDecisionTaskTools: false,
+      }
+    }
+    const [
+      includeGrowthTools,
+      includeAdminAgentTaskTools,
+      includeContractsTools,
+      includeApTools,
+      includeDocGenTools,
+      includePartiesTools,
+      includeMasterRecordsTools,
+      includeSubmissionsTools,
+      includePriceBaselineTools,
+      includePortfolioTools,
+      includeProcessesTools,
+      includeSpecAuthoringTools,
+      includeIntegrationsTools,
+      includeAgentTaskTools,
+      externalAppsInUse,
+      includeDataProductTools,
+      includeDataPolicyTools,
+      includeWorkspaceDataTools,
+      includeSchemaReviewTools,
+      includeAppsToolset,
+      includeMiningDriverTools,
+      toolGroups,
+      includeReviewTools,
+      includeCasesTools,
+      operationsFamilies,
+      includeTeamAdminTools,
+      includeRecordsAdminTools,
+      includeWorkspaceTools,
+      includeThreadTools,
+      includeAgentTurnTools,
+      includeMyDataTools,
+      appWorkflowGroups,
+    ] = await Promise.all([
+      (options.growthAccess ?? growthAccessCached)(token),
+      (options.adminAgentTaskAccess ?? adminAgentTaskAccessCached)(token),
+      (options.contractsAccess ?? contractsAccessCached)(token),
+      (options.apAccess ?? apAccessCached)(token),
+      (options.docGenAccess ?? docGenAccessCached)(token),
+      (options.partiesAccess ?? partiesAccessCached)(token),
+      (options.masterRecordsAccess ?? masterRecordsAccessCached)(token),
+      (options.submissionsAccess ?? submissionsAccessCached)(token),
+      (options.priceBaselineAccess ?? priceBaselineAccessCached)(token),
+      (options.portfolioAccess ?? portfolioAccessCached)(token),
+      (options.processesAccess ?? processesAccessCached)(token),
+      (options.specAuthoringAccess ?? specAuthoringAccessCached)(token),
+      (options.integrationsAccess ?? integrationsAccessCached)(token),
+      (options.agentTasksAccess ?? agentTasksAccessCached)(token),
+      (options.decisionTasksAccess ?? decisionTasksAccessCached)(token),
+      (options.dataProductsAccess ?? dataProductsAccessCached)(token),
+      (options.dataPoliciesAccess ?? dataPoliciesAccessCached)(token),
+      (options.workspaceDataAccess ?? workspaceDataAccessCached)(token),
+      (options.schemaReviewAccess ?? schemaReviewAccessCached)(token),
+      (options.appsToolsetAccess ?? appsToolsetAccessCached)(token),
+      (options.miningAccess ?? miningAccessCached)(token),
+      (options.toolGroupsAccess ?? toolGroupsAccessCached)(token),
+      (options.reviewAccess ?? reviewAccessCached)(token),
+      (options.casesAccess ?? casesAccessCached)(token),
+      (options.operationsAccess ?? operationsAccessCached)(token),
+      (options.teamAdminAccess ?? teamAdminAccessCached)(token),
+      (options.recordsAdminAccess ?? recordsAdminAccessCached)(token),
+      (options.workspaceAccess ?? workspaceAccessCached)(token),
+      (options.threadAccess ?? threadAccessCached)(token),
+      (options.agentTurnsAccess ?? agentTurnsAccessCached)(token),
+      (options.myDataAccess ?? myDataAccessCached)(token),
+      (options.appWorkflowGroups ?? appWorkflowGroupsCached)(token),
+    ])
+    // An externally driven mining round is claimed, heartbeated and closed
+    // through the decision-task tools, so an autonomous app lists them too.
+    const includeDecisionTaskTools = externalAppsInUse || includeMiningDriverTools
+    return {
+      includeGrowthTools,
+      includeAdminAgentTaskTools,
+      includeContractsTools,
+      includeApTools,
+      includeDocGenTools,
+      includePartiesTools,
+      includeMasterRecordsTools,
+      includeSubmissionsTools,
+      includePriceBaselineTools,
+      includePortfolioTools,
+      includeProcessesTools,
+      includeSpecAuthoringTools,
+      includeIntegrationsTools,
+      includeAgentTaskTools,
+      includeDecisionTaskTools,
+      includeDataProductTools,
+      includeDataPolicyTools,
+      includeWorkspaceDataTools,
+      includeSchemaReviewTools,
+      includeAppsToolset,
+      includeMiningDriverTools,
+      toolGroups,
+      includeReviewTools,
+      includeCasesTools,
+      operationsFamilies,
+      includeTeamAdminTools,
+      includeRecordsAdminTools,
+      includeWorkspaceTools,
+      includeThreadTools,
+      includeAgentTurnTools,
+      includeMyDataTools,
+      appWorkflowGroups,
+    }
+  }
+
   const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     // URL.canParse first: `new URL("//", base)` throws, and an unhandled
     // rejection here would kill the process for every tenant.
@@ -966,73 +1094,9 @@ export function createRequestHandler(
     // Fresh, stateless transport + server for this single request. The token
     // is fixed for the request, so a plain provider returning it suffices.
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
-    const [
-      includeGrowthTools,
-      includeAdminAgentTaskTools,
-      includeContractsTools,
-      includeApTools,
-      includeDocGenTools,
-      includePartiesTools,
-      includeMasterRecordsTools,
-      includeSubmissionsTools,
-      includePriceBaselineTools,
-      includePortfolioTools,
-      includeProcessesTools,
-      includeSpecAuthoringTools,
-      includeIntegrationsTools,
-      includeAgentTaskTools,
-      externalAppsInUse,
-      includeDataProductTools,
-      includeDataPolicyTools,
-      includeWorkspaceDataTools,
-      includeSchemaReviewTools,
-      includeAppsToolset,
-      includeMiningDriverTools,
-      toolGroups,
-      includeReviewTools,
-      includeCasesTools,
-      operationsFamilies,
-      includeTeamAdminTools,
-      includeRecordsAdminTools,
-      includeWorkspaceTools,
-      includeThreadTools,
-      includeAgentTurnTools,
-      includeMyDataTools,
-      appWorkflowGroups,
-    ] = await Promise.all([
-      (options.growthAccess ?? growthAccessCached)(token),
-      (options.adminAgentTaskAccess ?? adminAgentTaskAccessCached)(token),
-      (options.contractsAccess ?? contractsAccessCached)(token),
-      (options.apAccess ?? apAccessCached)(token),
-      (options.docGenAccess ?? docGenAccessCached)(token),
-      (options.partiesAccess ?? partiesAccessCached)(token),
-      (options.masterRecordsAccess ?? masterRecordsAccessCached)(token),
-      (options.submissionsAccess ?? submissionsAccessCached)(token),
-      (options.priceBaselineAccess ?? priceBaselineAccessCached)(token),
-      (options.portfolioAccess ?? portfolioAccessCached)(token),
-      (options.processesAccess ?? processesAccessCached)(token),
-      (options.specAuthoringAccess ?? specAuthoringAccessCached)(token),
-      (options.integrationsAccess ?? integrationsAccessCached)(token),
-      (options.agentTasksAccess ?? agentTasksAccessCached)(token),
-      (options.decisionTasksAccess ?? decisionTasksAccessCached)(token),
-      (options.dataProductsAccess ?? dataProductsAccessCached)(token),
-      (options.dataPoliciesAccess ?? dataPoliciesAccessCached)(token),
-      (options.workspaceDataAccess ?? workspaceDataAccessCached)(token),
-      (options.schemaReviewAccess ?? schemaReviewAccessCached)(token),
-      (options.appsToolsetAccess ?? appsToolsetAccessCached)(token),
-      (options.miningAccess ?? miningAccessCached)(token),
-      (options.toolGroupsAccess ?? toolGroupsAccessCached)(token),
-      (options.reviewAccess ?? reviewAccessCached)(token),
-      (options.casesAccess ?? casesAccessCached)(token),
-      (options.operationsAccess ?? operationsAccessCached)(token),
-      (options.teamAdminAccess ?? teamAdminAccessCached)(token),
-      (options.recordsAdminAccess ?? recordsAdminAccessCached)(token),
-      (options.workspaceAccess ?? workspaceAccessCached)(token),
-      (options.threadAccess ?? threadAccessCached)(token),
-      (options.agentTurnsAccess ?? agentTurnsAccessCached)(token),
-      (options.myDataAccess ?? myDataAccessCached)(token),
-      (options.appWorkflowGroups ?? appWorkflowGroupsCached)(token),
-    ])
+    const threadCall = threadToolCall(parsed)
+    const access = await toolAccess(token, threadCall?.name)
+    const { includeThreadTools } = access
     // A grant made before the connector requested the thread scopes: list the
     // reconnect tool instead of nothing, and answer a thread tool call with a
     // step-up challenge so a client that supports it re-consents by itself.
@@ -1042,8 +1106,7 @@ export function createRequestHandler(
       !includeThreadTools &&
       token.startsWith("tlnc_") &&
       (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
-    const threadCall = threadNeedsConsent ? threadToolCallId(parsed) : undefined
-    if (threadCall) {
+    if (threadNeedsConsent && threadCall) {
       res.writeHead(403, {
         "Content-Type": "application/json",
         "WWW-Authenticate": insufficientScopeChallenge(path),
@@ -1057,47 +1120,13 @@ export function createRequestHandler(
       )
       return
     }
-    // An externally driven mining round is claimed, heartbeated and closed
-    // through the decision-task tools, so an autonomous app lists them too.
-    const includeDecisionTaskTools = externalAppsInUse || includeMiningDriverTools
     const mcpServer = createServer({
       ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
-      includeGrowthTools,
-      includeAdminAgentTaskTools,
-      includeContractsTools,
-      includeApTools,
-      includeDocGenTools,
-      includePartiesTools,
-      includeMasterRecordsTools,
-      includeSubmissionsTools,
-      includePriceBaselineTools,
-      includePortfolioTools,
-      includeProcessesTools,
-      includeSpecAuthoringTools,
-      includeIntegrationsTools,
-      includeAgentTaskTools,
-      includeDecisionTaskTools,
-      includeDataProductTools,
-      includeDataPolicyTools,
-      includeWorkspaceDataTools,
-      includeSchemaReviewTools,
-      includeAppsToolset,
-      includeMiningDriverTools,
-      toolGroups,
-      includeReviewTools,
-      includeCasesTools,
-      operationsFamilies,
-      includeTeamAdminTools,
-      includeRecordsAdminTools,
-      includeWorkspaceTools,
-      includeThreadTools,
+      ...access,
       recordToolActivity: true,
       includeThreadReconnect: threadNeedsConsent || threadKeyNeedsScope,
       ...(threadKeyNeedsScope ? { threadReconnectVia: "key" as const } : {}),
-      includeAgentTurnTools,
-      includeMyDataTools,
-      appWorkflowGroups,
       ...(process.env["TALONIC_BASE_URL"] ? { baseUrl: process.env["TALONIC_BASE_URL"] } : {}),
       // Listing UX only: an OAuth token that visibly lacks apps:decide gets
       // the decision-task tools marked non-invocable. The platform decides.

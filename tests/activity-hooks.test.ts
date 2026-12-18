@@ -153,7 +153,7 @@ for (const [name, host] of [
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(ok({ next: { id: "n" } }))
-      .mockResolvedValueOnce(ok({ status: "decided", choice: "Run tests" }))
+      .mockResolvedValueOnce(ok({ id: "n", status: "decided", choice: "Run tests" }))
     const [stop] = expand(host, "Stop", { last_assistant_message: "Done" })
     const text = "The user replied in Talonic — Run tests"
     expect(await invoke(stop!, fetch)).toEqual(

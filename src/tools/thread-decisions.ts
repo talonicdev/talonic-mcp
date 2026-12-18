@@ -1,5 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises"
 import { z } from "zod"
-import { jsonOk, toolError, zUuid, type ToolResult } from "./_shared.js"
+import { ApiHttpError, jsonOk, toolError, zUuid, type ToolResult } from "./_shared.js"
 import { apiJson, runTool } from "./_http.js"
 
 /**
@@ -18,6 +19,7 @@ const DEFAULT_PERMISSION_WAIT = 240
 const DEFAULT_QUESTION_WAIT = 120
 /** How often a waiting call writes a keep-alive, so no proxy on the way closes it. */
 const KEEP_ALIVE_MS = 25_000
+const POLL_RETRY_MS = 250
 
 export interface DecisionView {
   id: string | null
@@ -46,19 +48,36 @@ export async function waitFor(
   let view = first
   const until = Date.now() + seconds * 1000
   let lastBeat = Date.now()
+  let retried = false
   while (view.status === "pending" && view.id && Date.now() < until) {
     const left = Math.ceil((until - Date.now()) / 1000)
     const step = Math.min(PLATFORM_WAIT_MAX, Math.max(1, left), Math.ceil(KEEP_ALIVE_MS / 1000))
-    view = await apiJson<DecisionView>(
-      getToken,
-      baseUrl,
-      "GET",
-      `/v1/thread/decisions/${view.id}`,
-      {
-        params: { wait_seconds: step },
-        signal,
-      },
-    )
+    let next: DecisionView
+    try {
+      next = await apiJson<DecisionView>(
+        getToken,
+        baseUrl,
+        "GET",
+        `/v1/thread/decisions/${view.id}`,
+        {
+          params: { wait_seconds: step },
+          signal,
+        },
+      )
+    } catch (error) {
+      // Only retry a read, once per card, within the original reply window.
+      // Replaying the POST could create a second permission request.
+      const transient =
+        error instanceof TypeError ||
+        (error instanceof ApiHttpError && [502, 503, 504].includes(error.status))
+      if (!transient || retried || signal?.aborted || Date.now() + POLL_RETRY_MS >= until)
+        throw error
+      retried = true
+      await delay(POLL_RETRY_MS, undefined, { signal })
+      continue
+    }
+    if (next?.id !== view.id) throw new Error("Unexpected Talonic decision ID")
+    view = next
     if (keepAlive && Date.now() - lastBeat >= KEEP_ALIVE_MS) {
       lastBeat = Date.now()
       await keepAlive().catch(() => undefined)
@@ -97,10 +116,13 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
       systemMessage: "Talonic: you denied this in your thread.",
     }
   }
-  if (view.status === "pending" || view.status === "expired") {
+  if (view.status === "expired") {
+    return { systemMessage: "The Talonic request expired. Please decide here in the terminal." }
+  }
+  if (view.status === "pending") {
     return {
       systemMessage:
-        "Talonic: no answer in your thread yet, so asking here. A yes you give in the thread later still counts when this comes up again.",
+        "Please decide here in the terminal. A later approval in Talonic can still apply if this session asks again for the same action.",
     }
   }
   return {}
