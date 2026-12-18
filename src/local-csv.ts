@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFileSync, statSync } from "node:fs"
 import { parse } from "csv-parse/sync"
 import { z } from "zod"
+import { reviewCsv } from "./csv-review.js"
 import { amountReader } from "./csv-amounts.js"
 import { compare, type RecordRow } from "./tools/registry-jobs.js"
 
@@ -201,10 +202,22 @@ function run(argv: string[]) {
   }
 }
 
+export type CsvReport = ReturnType<typeof run>
+
 export function checkCsv(argv: string[], out: (s: string) => void, err: (s: string) => void) {
   try {
-    const report = run(argv)
-    out(JSON.stringify(report))
+    const flag = argv.at(-1)
+    const formatted =
+      (argv[0] === "--check-csv"
+        ? argv.length === 5
+        : argv.length === 6 || (argv.length >= 9 && argv.length % 2 === 1)) &&
+      (flag === "--review" || flag === "--recipe-only")
+    const report = run(formatted ? argv.slice(0, -1) : argv)
+    out(
+      formatted && flag === "--review"
+        ? reviewCsv(report)
+        : JSON.stringify(formatted ? report.recipe : report),
+    )
     return report.status === "matched" ? 0 : 2
   } catch (e) {
     err(

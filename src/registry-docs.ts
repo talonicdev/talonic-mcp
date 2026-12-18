@@ -26,7 +26,7 @@ export function registryGuideText(hasHistory: boolean): string {
       ),
     "## Compare local CSV files without an account",
     "With permission to read the files, run `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey`. Optionally append `--amount leftAmount rightAmount` for amounts in the same unit. Use exact headers and up to 2,000 data records per file.",
-    "Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 requires review, exit 1 means no result.",
+    "Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 requires review, exit 1 means no result.",
     "## Review differences hidden by equal totals",
     "For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).",
     "## Continue on authorized data",
