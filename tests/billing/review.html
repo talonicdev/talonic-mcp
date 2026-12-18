@@ -1,0 +1,245 @@
+<style>
+  main {
+    width: min(980px, 94%);
+    margin: 28px auto 80px;
+    color: #18242b;
+    font:
+      15px/1.5 Inter,
+      sans-serif;
+  }
+  main h1 {
+    font-size: clamp(23px, 4vw, 36px);
+    letter-spacing: -0.04em;
+    margin: 8px 0;
+  }
+  main h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  main section {
+    padding: clamp(15px, 3vw, 26px);
+    margin: 16px 0;
+  }
+  main small,
+  main summary {
+    color: #58656f;
+    font-size: 13px;
+  }
+  main button {
+    cursor: pointer;
+    min-height: 38px;
+    border: 1px solid #d5dadf;
+    border-radius: 8px;
+    padding: 8px 13px;
+    background: white;
+    font:
+      500 14px Inter,
+      sans-serif;
+    color: inherit;
+  }
+  main button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  main .cl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  main table {
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  main th,
+  main td {
+    padding: 12px 4px;
+    border-bottom: 1px solid #e6eaed;
+    text-align: right;
+  }
+  main th:first-child,
+  main td:first-child {
+    text-align: left;
+  }
+  main details {
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+  }
+  main .money {
+    font-weight: 600;
+    color: #953c12;
+  }
+  main p {
+    margin: 8px 0;
+  }
+  @media (max-width: 550px) {
+    main table {
+      font-size: 12px;
+    }
+    main td,
+    main th {
+      padding: 10px 1px;
+    }
+    main section {
+      padding: 12px;
+    }
+  }
+</style>
+<main>
+  <small>UNSAVED DRAFT &nbsp; / &nbsp; Synthetic data · Simulated permissions</small>
+  <h1>Invoice review</h1>
+  <p>Check each billed amount against its approval. A balanced total can hide mistakes.</p>
+  <div class="cl-actions">
+    <button id="owner" aria-pressed="true">Owner</button
+    ><button id="limited" aria-pressed="false">Restricted colleague</button>
+  </div>
+  <section class="cl-panel" id="report" aria-live="polite"></section>
+  <section class="cl-panel">
+    <h2>Ask about the original sample</h2>
+    <p>These answers use the published snapshot. Your local correction stays in this draft.</p>
+    <div id="questions" class="cl-actions">
+      <button>Which bills differ from approvals?</button><button>Which amount is billed?</button
+      ><button>Did we overpay?</button>
+    </div>
+    <div role="status" id="response"></div>
+    <small id="budget">3 replies available · No model calls</small>
+  </section>
+</main>
+<script>
+  const el = (id) => document.getElementById(id)
+  const report = el("report")
+  let seq = 0,
+    token
+  function add(box, tag, text) {
+    const n = document.createElement(tag)
+    n.textContent = text
+    box.append(n)
+    return n
+  }
+  function money(n) {
+    return Number(n).toLocaleString("en-GB", { style: "currency", currency: "GBP" })
+  }
+  async function load(path) {
+    const id = ++seq
+    const limited = path === "restricted"
+    for (const key of ["owner", "limited"]) {
+      const active = (key === "limited") === limited
+      el(key).className = active ? "cl-primary" : ""
+      el(key).setAttribute("aria-pressed", String(active))
+    }
+    report.replaceChildren()
+    add(report, "p", "Checking access…")
+    try {
+      const r = await fetch("/" + path, { method: "POST" })
+      if (id !== seq) return
+      if (!r.ok)
+        throw Error(
+          r.status === 403
+            ? "This reader cannot open the source tables."
+            : "The check is unavailable.",
+        )
+      const data = await r.json()
+      if (id !== seq) return
+      report.replaceChildren()
+      add(report, "h2", data.exceptions.length + " to review · " + data.counts.matched + " agreed")
+      add(
+        report,
+        "p",
+        "Billed " +
+          money(data.totals.left) +
+          " · Approved " +
+          money(data.totals.right) +
+          " · Difference " +
+          money(data.totals.left_minus_right),
+      )
+      const table = add(report, "table", "")
+      const header = table.insertRow()
+      for (const s of ["Issue", "Billed", "Approved", "Gap"]) add(header, "th", s)
+      for (const x of data.exceptions) {
+        const row = table.insertRow()
+        for (const v of [x.key, ...x.amounts.map(money), money(x.amounts[0] - x.amounts[1])])
+          add(row, "td", v)
+        row.lastChild.className = "money"
+      }
+      const details = add(report, "details", "")
+      add(details, "summary", "Source rows · GBP net")
+      for (const x of data.exceptions)
+        add(details, "p", x.key + " · Billed / " + x.left[0] + " · Approvals / " + x.right[0])
+      const controls = add(report, "div", "")
+      controls.className = "cl-actions"
+      if (data.exceptions.some((x) => x.key === "FX-101842")) {
+        const fix = add(controls, "button", "Correct FX-101842 to £70 and rerun")
+        fix.className = "cl-primary"
+        fix.onclick = () => load("correct")
+      }
+      add(controls, "button", "Reset sample").onclick = () => load("reset")
+      add(
+        report,
+        "small",
+        "Checked " +
+          new Date(data.at).toLocaleTimeString() +
+          " · Same saved column selection · No payment records",
+      )
+    } catch (e) {
+      if (id === seq) {
+        report.replaceChildren()
+        add(
+          report,
+          "h2",
+          e.message === "This reader cannot open the source tables."
+            ? "Access denied"
+            : "Check stopped",
+        )
+        add(report, "p", e.message)
+      }
+    }
+  }
+  el("owner").onclick = () => load("read")
+  el("limited").onclick = () => load("restricted")
+  load("read")
+  el("questions").onclick = async (e) => {
+    if (e.target.tagName !== "BUTTON") return
+    const buttons = el("questions").querySelectorAll("button")
+    buttons.forEach((b) => (b.disabled = true))
+    const box = el("response")
+    box.replaceChildren()
+    try {
+      const r = await fetch("/agents/questions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          request_id: Date.now() + ":" + crypto.randomUUID(),
+          question: e.target.textContent,
+          continuation: token,
+          follow_up: !!token,
+        }),
+      })
+      const a = await r.json()
+      if (!r.ok) {
+        add(box, "p", "No reply available. " + a.status)
+        return
+      }
+      token = a.continuation
+      add(box, "p", a.answer)
+      for (const c of a.citations || []) {
+        const link = add(
+          box,
+          "a",
+          c.table + " · " + c.column + " · records " + c.records.join(", "),
+        )
+        link.href = c.url
+        link.target = "_blank"
+        link.rel = "noopener noreferrer"
+        link.style.display = "block"
+        link.style.overflowWrap = "anywhere"
+      }
+      el("budget").textContent = a.remaining + " replies left · Original sample only"
+      if (!a.remaining) return
+    } catch {
+      add(box, "p", "Could not check the published sample.")
+    }
+    buttons.forEach((b) => (b.disabled = false))
+  }
+</script>
