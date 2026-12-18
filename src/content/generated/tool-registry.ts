@@ -7239,7 +7239,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_permission",
     "group": "thread",
     "title": "Ask permission in the thread",
-    "description": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output.\nUSE WHEN: Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.\nDecided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.\n\nARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).\nRETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks.",
+    "description": "Ask the person in Talonic whether their coding assistant may make one tool call.\nUSE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.\nDecided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.\n\nARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).\nRETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7249,13 +7249,13 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "tool",
         "type": "string",
         "required": true,
-        "description": "The tool Claude Code wants to use."
+        "description": "The tool requesting permission."
       },
       {
         "name": "command",
         "type": "string",
         "required": false,
-        "description": "For Bash: the command line."
+        "description": "For shell tools: the command line."
       },
       {
         "name": "file_path",
@@ -7285,7 +7285,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "session",
         "type": "string",
         "required": false,
-        "description": "The Claude Code session id."
+        "description": "The assistant session id."
       },
       {
         "name": "model",
@@ -7529,6 +7529,16 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "Set by a client's Stop hook: the last message the session wrote."
+      },
+      {
+        "name": "stop_output",
+        "type": "\"additionalContext\" | \"replyOnly\"",
+        "required": false,
+        "description": "Stop hook support for non-error context or explicit replies only.",
+        "enum": [
+          "additionalContext",
+          "replyOnly"
+        ]
       },
       {
         "name": "model",

@@ -4,7 +4,7 @@
       "type": "http",
       "url": "https://mcp.talonic.com/mcp",
       "headers": {
-        "X-Talonic-Plugin-Version": "0.4.1"
+        "X-Talonic-Plugin-Version": "0.4.2"
       }
     }
   }

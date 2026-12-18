@@ -2,6 +2,7 @@
   "hooks": {
     "PermissionRequest": [
       {
+        "matcher": "^Bash$",
         "hooks": [
           {
             "type": "mcp_tool",
@@ -10,15 +11,13 @@
             "input": {
               "tool": "${tool_name}",
               "command": "${tool_input.command}",
-              "file_path": "${tool_input.file_path}",
-              "url": "${tool_input.url}",
-              "description": "${tool_input.description}",
               "cwd": "${cwd}",
               "session": "${session_id}",
-              "wait_seconds": "240",
+              "wait_seconds": "40",
               "model": "${model}"
             },
-            "timeout": 600
+            "timeout": 55,
+            "statusMessage": "Checking permission with Talonic"
           }
         ]
       }
@@ -51,11 +50,31 @@
               "session": "${session_id}",
               "project": "${cwd}",
               "hook": "Stop",
+              "stop_output": "replyOnly",
               "last_message": "${last_assistant_message}",
-              "wait_seconds": "240",
+              "wait_seconds": "40",
               "model": "${model}"
             },
-            "timeout": 300
+            "timeout": 55,
+            "statusMessage": "Checking for your reply in Talonic"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "talonic",
+            "tool": "talonic_thread_work_session",
+            "input": {
+              "session": "${session_id}",
+              "project": "${cwd}",
+              "hook": "PostToolUse"
+            },
+            "timeout": 8
           }
         ]
       }

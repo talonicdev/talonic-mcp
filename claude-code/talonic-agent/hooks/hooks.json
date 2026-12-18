@@ -2,7 +2,7 @@
   "hooks": {
     "PermissionRequest": [
       {
-        "matcher": "*",
+        "matcher": "^(Bash|PowerShell)$",
         "hooks": [
           {
             "type": "mcp_tool",
@@ -11,16 +11,72 @@
             "input": {
               "tool": "${tool_name}",
               "command": "${tool_input.command}",
-              "file_path": "${tool_input.file_path}",
-              "url": "${tool_input.url}",
-              "description": "${tool_input.description}",
               "cwd": "${cwd}",
               "session": "${session_id}",
-              "wait_seconds": "240",
-              "model": "${model}"
+              "wait_seconds": "240"
             },
             "timeout": 600,
-            "statusMessage": "Asking you in Talonic",
+            "statusMessage": "Checking permission with Talonic",
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "^(Edit|Write|MultiEdit|Read)$",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_permission",
+            "input": {
+              "tool": "${tool_name}",
+              "file_path": "${tool_input.file_path}",
+              "cwd": "${cwd}",
+              "session": "${session_id}",
+              "wait_seconds": "240"
+            },
+            "timeout": 600,
+            "statusMessage": "Checking permission with Talonic",
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "^NotebookEdit$",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_permission",
+            "input": {
+              "tool": "${tool_name}",
+              "file_path": "${tool_input.notebook_path}",
+              "cwd": "${cwd}",
+              "session": "${session_id}",
+              "wait_seconds": "240"
+            },
+            "timeout": 600,
+            "statusMessage": "Checking permission with Talonic",
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "^WebFetch$",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:talonic-agent:talonic",
+            "tool": "talonic_thread_permission",
+            "input": {
+              "tool": "${tool_name}",
+              "url": "${tool_input.url}",
+              "cwd": "${cwd}",
+              "session": "${session_id}",
+              "wait_seconds": "240"
+            },
+            "timeout": 600,
+            "statusMessage": "Checking permission with Talonic",
             "onFailure": "continue"
           }
         ]
@@ -76,11 +132,11 @@
               "hook": "Stop",
               "last_message": "${last_assistant_message}",
               "wait_seconds": "240",
-              "model": "${model}"
+              "stop_output": "additionalContext"
             },
             "timeout": 300,
             "onFailure": "continue",
-            "statusMessage": "Asking you in Talonic what is next"
+            "statusMessage": "Checking for your reply in Talonic"
           }
         ]
       }

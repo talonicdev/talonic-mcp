@@ -1,0 +1,46 @@
+# A quiet terminal and a reachable session
+
+Proposed product direction. The hook changes in this branch are the first step. The persistent connections, controls and delivery receipts below still need implementation.
+
+## What the person sees
+
+After sign-in, show the connected client, workspace, project and a test delivery. Show exactly which features work for this session. Keep session activity personal by default. Give the user separate controls for project sharing, sending final replies and receiving remote requests. A pause must stop collection at the client.
+
+Keep one live card per session. A second terminal in the same folder gets its own card. Group them under the project and distinguish them by client, task and last activity. Show an observed turn end as “Last reply 2 min ago”. Only mark work complete on an explicit result.
+
+> **Parser · Codex**
+>
+> Needs permission to run tests in the parser project
+>
+> `npm test`
+>
+> **Allow once** · **Deny** · **View details**
+
+> **Parser · Claude Code**
+>
+> The import fix is ready. Two tests still fail.
+>
+> **Fix the tests** · **Leave idle** · **Reply**
+
+Show the actual requested action, folder, requested access and any applicable standing rule before approval. Keep the exact action available for review. A generated summary can accompany it. Keep commands and final messages out of lock-screen notifications. Show **Received** when the service accepts a response, **Delivered** when the client acknowledges it and **Running** only after the client reports work. Update the same card on every surface.
+
+## Delivery by client
+
+| Client | Current branch | Next implementation |
+| --- | --- | --- |
+| Codex Activity | Prompt, patch and turn observations. Shell permission cards. A reply inside the 40-second window can continue a turn, with Codex’s own block label. | Pilot sessions launched through a Talonic integration with the [Codex app server](https://developers.openai.com/codex/app-server/). Use its approval requests for decisions, turn/start for idle threads and turn/steer for an active turn after confirming the turn ID. Do not assume control of arbitrary terminals. |
+| Claude Code | Matched tool permissions, edit and prompt observations, and Stop feedback via [additional context](https://code.claude.com/docs/en/hooks). | Evaluate [Channels and permission relay](https://code.claude.com/docs/en/channels) for opted-in sessions where distribution and workspace policy permit it. Retain hooks for other sessions. |
+| Other MCP clients | Explicit tool calls can report status. | Advertise remote actions only after verifying a host capability that can deliver them. Otherwise offer **Copy reply** or **Open session** where available. |
+
+Use one delivery path per action. Once a client has live delivery, its Stop hook should only record the turn end. A disconnected session should show when it last checked in. An unavailable client must never look like it accepted a reply.
+
+## Implementation order
+
+1. **Ship a compatible pair.** Deploy the MCP handler before the manifests. Test clean installation, upgrade and hook trust review with real client versions. Keep one connection per client. Test a revoked login and a missing activity tool. Show one reconnect action in Talonic and suppress repeated delivery attempts where the client permits it.
+2. **Separate observation from interaction.** Queue minimal events locally with a stable event ID, workspace, client installation, native session, project, turn and sequence. Exclude prompt text, patches, commands and terminal output from that queue. Use a short retention window and bounded retries. Deduplicate events on receipt. Apply newer observations without overwriting an explicit task result. Keep session identity separate from the display folder name.
+3. **Make decisions single-use.** Bind each request to the signed-in person, workspace, client, session, turn, request ID and exact action. First valid answer wins across terminal, web, Slack and Telegram. Close every copy when answered, cancelled, disconnected or expired. Ignore stale actions. Verify the scope of existing standing rules before rollout. The platform currently groups coding clients under one decision source. Make any cross-client rule explicit.
+4. **Prove delivery.** Start with one Codex app-server session and one Claude Code session. Test two sessions in the same project, simultaneous local and remote answers, an idle reply after five minutes, a new local prompt during delivery, sleep and reconnect, and changed permissions. An expired permission must require a fresh request. Queue a normal message only with visible delivery state and an option to cancel.
+
+## Release checks
+
+Proposed targets for the pilot are zero hook errors during the supported client matrix, zero duplicate actions, zero silent approvals on failure, under 100 ms p95 added time for passive events with a local queue, and under two seconds p95 from a click to client acknowledgement while connected. Measure those stages separately using timing and outcome codes. Keep raw conversation and command content out of diagnostics.

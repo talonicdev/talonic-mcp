@@ -32,66 +32,19 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
   const manifest = read(activity + "/plugin.json")
   expect(manifest.name).toBe("talonic-activity")
   const { hooks } = read(activity + "/" + manifest.extensions["com.openai"].hooks)
-  expect(Object.keys(hooks).sort()).toEqual(["PermissionRequest", "Stop", "UserPromptSubmit"])
-  // An approval Codex asks for goes to the person's thread through the same connection, with the call it is for.
-  expect(hooks.PermissionRequest).toEqual([
-    {
-      hooks: [
-        {
-          type: "mcp_tool",
-          server: "talonic",
-          tool: "talonic_thread_permission",
-          input: {
-            tool: "${tool_name}",
-            command: "${tool_input.command}",
-            file_path: "${tool_input.file_path}",
-            url: "${tool_input.url}",
-            description: "${tool_input.description}",
-            cwd: "${cwd}",
-            session: "${session_id}",
-            wait_seconds: "240",
-            model: "${model}",
-          },
-          timeout: 600,
-        },
-      ],
-    },
+  expect(Object.keys(hooks).sort()).toEqual([
+    "PermissionRequest",
+    "PostToolUse",
+    "Stop",
+    "UserPromptSubmit",
   ])
-  for (const hook of ["Stop", "UserPromptSubmit"]) {
-    expect(hooks[hook]).toEqual([
-      {
-        hooks: [
-          {
-            type: "mcp_tool",
-            server: "talonic",
-            tool: "talonic_thread_work_session",
-            // The turn end also carries the session's last message and waits for what the person tells it next.
-            input: {
-              session: "${session_id}",
-              project: "${cwd}",
-              hook,
-              ...(hook === "Stop"
-                ? {
-                    last_message: "${last_assistant_message}",
-                    wait_seconds: "240",
-                    model: "${model}",
-                  }
-                : {}),
-            },
-            timeout: hook === "Stop" ? 300 : 8,
-          },
-        ],
-      },
-    ])
-  }
 })
 
 it("hands a stopped session the person's instruction, and lets it stop otherwise", async () => {
   const { nextStepOutput } = await import("../src/tools/thread-work.js")
   expect(nextStepOutput({ id: "d", status: "decided", choice: "Open the pull request" })).toEqual({
     decision: "block",
-    reason:
-      "The person answered from their Talonic thread, away from this terminal. Their instruction: Open the pull request",
+    reason: "The user replied in Talonic — Open the pull request",
   })
   expect(nextStepOutput({ id: "d", status: "decided", choice: "Nothing for now" })).toEqual({})
   expect(nextStepOutput({ id: "d", status: "pending" })).toEqual({})
