@@ -63,6 +63,7 @@ describe("thread work: saying where a project stands", () => {
     vi.stubGlobal("fetch", fetch)
     const res = await handleWork(() => "t", "https://api.example", {
       text: "Parser merged.",
+      model: "Opus",
       state: "Done",
       project: "/home/someone/importer",
       session: "${session_id}",
@@ -73,6 +74,7 @@ describe("thread work: saying where a project stands", () => {
     expect(String(url)).toContain("/v1/thread/work")
     expect(JSON.parse(init.body)).toEqual({
       text: "Parser merged.",
+      model: "Opus",
       state: "done",
       project: "/home/someone/importer",
       standards: [{ id: ID, held: false, note: "no review" }],
@@ -115,29 +117,34 @@ describe("thread work: a working session", () => {
   it.each([
     ["PostToolUse", "edit"],
     ["Stop", "turn_end"],
-  ])("passes only project, session and observation on %s", async (hook, observation) => {
-    const fetch = vi.fn().mockImplementation(async () => ok({ new_session: true }))
-    vi.stubGlobal("fetch", fetch)
-    expect(
-      out(
-        await handleWorkSession(() => "t", "https://api.example", {
-          hook,
-          session: "s1",
-          project: "parser",
-          file_path: "/private/x",
-          prompt: "ignored",
-        }),
-      ),
-    ).toEqual({})
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-      session: "s1",
-      project: "parser",
-      observation,
-      news: true,
-    })
-    await handleWorkSession(() => "t", "https://api.example", { hook, project: "parser" })
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
+  ])(
+    "keeps observations minimal and forwards a supplied model on Stop only (%s)",
+    async (hook, observation) => {
+      const fetch = vi.fn().mockImplementation(async () => ok({ new_session: true }))
+      vi.stubGlobal("fetch", fetch)
+      expect(
+        out(
+          await handleWorkSession(() => "t", "https://api.example", {
+            hook,
+            session: "s1",
+            project: "parser",
+            model: "Fable",
+            file_path: "/private/x",
+            prompt: "ignored",
+          }),
+        ),
+      ).toEqual({})
+      expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+        session: "s1",
+        project: "parser",
+        observation,
+        ...(hook === "Stop" ? { model: "Fable" } : {}),
+        news: true,
+      })
+      await handleWorkSession(() => "t", "https://api.example", { hook, project: "parser" })
+      expect(fetch).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it("hands a waiting note to the session after an edit and at the end of a turn", async () => {
     const note = "News for this session from the person's Talonic agent:\n- The review is done."

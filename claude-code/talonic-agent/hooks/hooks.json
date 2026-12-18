@@ -72,7 +72,8 @@
             "input": {
               "session": "${session_id}",
               "project": "${cwd}",
-              "hook": "Stop"
+              "hook": "Stop",
+              "model": "${model}"
             },
             "timeout": 8,
             "onFailure": "continue"
