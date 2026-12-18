@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify the synthetic task index
+        run: node scripts/task-index.mjs --check
+
       - name: Format check
         run: npm run format:check
 

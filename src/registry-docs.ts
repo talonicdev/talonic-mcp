@@ -8,6 +8,7 @@ export const GUIDE_HINT = `Task guides: ${REGISTRY_DOCS} (Accept: text/markdown)
 export function registryGuideText(hasHistory: boolean): string {
   return [
     "# Talonic data registry for coding agents",
+    "[Read the task index](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json) for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
     "Run `npx -y @talonic/mcp@latest --try` to get JSON evidence for these tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.",
     "For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Launch npx -y @talonic/mcp@latest without TALONIC_API_KEY and without flags. Do not send private data.",
     ...tasks

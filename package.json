@@ -2,7 +2,7 @@
   "name": "@talonic/mcp",
   "version": "0.1.142",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "Compare CSV files offline in one command. No uploads, account or MCP setup. Get row evidence and a reusable check. Sign in to search connected tables and documents, trace MCP requests and draft apps.",
+  "description": "MCP data registry for coding agents. Search tables and documents, reconcile records, track MCP tool calls and draft internal apps. Inspect synthetic examples without signing in.",
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
   "homepage": "https://talonic.com/docs/data-registry",
@@ -55,6 +55,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./tasks.json": "./tasks.json",
     "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
@@ -75,6 +76,7 @@
     "dist",
     "README.md",
     "llms.txt",
+    "tasks.json",
     "skills/talonic-registry",
     "scripts/offline",
     "LICENSE",

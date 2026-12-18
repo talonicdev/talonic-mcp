@@ -2,9 +2,26 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+[Machine-readable task index](./tasks.json) · [Agent guide](./llms.txt) · [MCP setup](https://talonic.com/docs/data-registry)
+
+## Inspect a result before installing
+
+Each link opens synthetic JSON. Start with the question you need to answer. Use the index for the exact tool inputs and SHA-256 checksums.
+
+| Question | Example | What to check |
+| --- | --- | --- |
+| Which tables can my agent use? | [Data registry](./skills/talonic-registry/references/talonic_discover_data.json) | Visible columns and access limits |
+| Where does a reference appear across tables and documents? | [Cross-source search](./skills/talonic-registry/references/talonic_search_across_sources.json) | Table, record and field. The sample note repeats table data. |
+| Do these two lists agree? | [Key reconciliation](./skills/talonic-registry/references/talonic_reconcile_records.json) | Matching IDs alone cannot prove matching amounts |
+| How can equal totals hide two discrepancies? | [Approval review](./skills/talonic-registry/references/approvals.json) | Recheck both differences against the [separate source snapshot](./skills/talonic-registry/references/approval_source.json) |
+| Which MCP requests failed? | [Tool call history](./skills/talonic-registry/references/talonic_monitor_mcp.json) | Client and visibility scope. Simulated failures cannot diagnose a live outage. |
+| Can a colleague reuse the check in an internal app? | [App draft](./skills/talonic-registry/references/talonic_build_app_draft.json) | Input bindings and required worker. Nothing is installed. |
+
+Cite the snapshot, table and record ID together. Different tables can reuse the same record ID.
+
 **Already have two CSV exports?** [Compare them locally](#compare-two-local-csv-files) without an account or upload. Get a check you can run again with the next exports.
 
-**Evaluate before installing.** Read the [portable agent skill](./skills/talonic-registry/SKILL.md) and its [synthetic evidence](./skills/talonic-registry/references/). Try the [approval check](./skills/talonic-registry/references/approvals.json) to see how two discrepancies disappear in a balanced total.
+For instructions an agent can load directly, read the [portable agent skill](./skills/talonic-registry/SKILL.md).
 
 **Verify offline behavior.** Install once with `npm install --ignore-scripts @talonic/mcp` in a new project, disconnect and run `node node_modules/@talonic/mcp/scripts/offline/verify.mjs`. The [check](./scripts/offline/verify.mjs) exercises the installed CLI on synthetic inputs with Node fetch, socket connects, DNS lookup and datagram sends blocked. This checks those paths only. Package installation via npm or npx may use the network.
 
