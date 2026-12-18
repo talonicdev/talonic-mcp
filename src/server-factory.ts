@@ -44,11 +44,12 @@ import { registerSubmissionsTools } from "./tools/submissions.js"
 import { registerPriceBaselineTools } from "./tools/price-baseline.js"
 import { registerDataProductTools } from "./tools/data-products.js"
 import { registerDataPolicyTools } from "./tools/data-policies.js"
+import { registerKeptListTools } from "./tools/kept-lists.js"
 import { registerWorkspaceDataTools } from "./tools/workspace-data.js"
 import { registerSchemaReviewTools } from "./tools/schema-review.js"
 import { registerAdminAgentTaskTools, registerAgentTaskTools } from "./tools/agent-tasks.js"
 import { registerAppsTools } from "./tools/apps.js"
-import { registerAppsToolset } from "./tools/apps-toolset.js"
+import { registerAppsToolset, registerGetApp } from "./tools/apps-toolset.js"
 import { registerMiningDriverTools } from "./tools/mining-driver.js"
 import { registerDecisionTaskTools } from "./tools/decision-tasks.js"
 import { registerToMarkdown } from "./tools/to-markdown.js"
@@ -552,7 +553,9 @@ export function buildServerInstructions(opts: {
       : []),
     ...(opts.includeAppsToolset
       ? [
-          "To build an app: talonic_create_app -> talonic_save_app_draft ->",
+          "Find apps and screens with talonic_list_apps. Pass app_kind to talonic_get_app.",
+          "For screen lists, use talonic_kept_lists and talonic_list_rows before talonic_write_list_rows.",
+          "To build a classic app: talonic_create_app -> talonic_save_app_draft ->",
           "talonic_interpret_app_rules -> talonic_publish_app -> talonic_run_app (dry_run first) ->",
           "talonic_get_app_run or talonic_get_run_verdicts -> talonic_check_app_acceptance.",
           "Human Reviews: talonic_list_app_reviews -> talonic_resolve_app_review.",
@@ -734,14 +737,16 @@ export function createServer(options: CreateServerOptions): McpServer {
   registerSpecTools(server, rawToken, baseUrl)
   registerRunTools(server, rawToken, baseUrl)
   registerAskTools(server, rawToken, baseUrl)
-  registerAppsTools(server, rawToken, baseUrl)
+  registerAppsTools(server, rawToken, baseUrl, options.includeThreadTools === true)
   if (includeDecisionTaskTools) {
     registerDecisionTaskTools(server, rawToken, baseUrl, {
       invocable: options.decisionTasksInvocable !== false,
     })
   }
   if (options.includeAppsToolset) {
-    registerAppsToolset(server, rawToken, baseUrl)
+    registerAppsToolset(server, rawToken, baseUrl, options.includeThreadTools === true)
+  } else if (options.includeThreadTools) {
+    registerGetApp(server, rawToken, baseUrl, "screen")
   }
   if (options.includeMiningDriverTools) {
     registerMiningDriverTools(server, rawToken, baseUrl, {
@@ -811,6 +816,7 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeWorkspaceDataTools) {
     registerWorkspaceDataTools(server, rawToken, baseUrl)
+    registerKeptListTools(server, rawToken, baseUrl)
   }
   if (options.includeSchemaReviewTools) {
     registerSchemaReviewTools(server, rawToken, baseUrl)

@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiJson, probeAccessState, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
-import { zUuid, type ToolResult } from "./_shared.js"
+import { screenManifest } from "./apps.js"
+import { ApiHttpError, zUuid, type ToolResult } from "./_shared.js"
 
 /**
  * Apps toolset: build an app to a tested state, run it, read its results and
@@ -78,8 +79,30 @@ function defined<T extends Record<string, unknown>>(o: T): Partial<T> {
 /* Handlers (exported for unit tests)                                  */
 /* ------------------------------------------------------------------ */
 
-/** @internal */
-export const handleGetApp = (t: Get, b: Base, a: { app_id: string }) => get(t, b, appPath(a.app_id))
+type AppKind = "classic" | "screen"
+
+/** An explicit kind disambiguates ids. Without one, prefer the existing manifest lookup. @internal */
+export function handleGetApp(
+  t: Get,
+  b: Base,
+  a: { app_id: string; app_kind?: AppKind },
+  only?: AppKind,
+) {
+  return runTool(async () => {
+    if (only && a.app_kind && only !== a.app_kind)
+      throw new Error("This app type is unavailable on this connection.")
+    const kind = only ?? a.app_kind
+    if (kind === "screen") return screenManifest(t, b, a.app_id)
+    try {
+      const manifest = await apiJson<Record<string, unknown>>(t, b, "GET", appPath(a.app_id))
+      return { ...manifest, app_kind: "classic" }
+    } catch (error) {
+      if (kind || !(error instanceof ApiHttpError) || ![403, 404].includes(error.status))
+        throw error
+      return screenManifest(t, b, a.app_id)
+    }
+  })
+}
 
 export interface CreateAppArgs {
   slug: string
@@ -319,8 +342,8 @@ const BUILD_FLOW =
 
 const D = {
   get: [
-    "Read one app's manifest: mode, active version, enabled state, contract (what it reads and acts on), output contract, thresholds, triggers, fallback.",
-    "USE WHEN: inspecting an app before changing or running it. NOT FOR: the editable draft (talonic_get_app_logic) or listing apps (talonic_list_apps).",
+    "Read a classic app manifest or a personal agent screen by app_id. Pass app_kind from talonic_list_apps when known.",
+    "USE WHEN: inspecting an app. For screens, app_list_keys are the lists the app keeps. list_keys also includes any lists it reads. Use talonic_list_rows under your own access or talonic_thread_get_sheet to read visible records. Only classic apps support the manifest, draft and run tools.",
   ].join("\n"),
   create: [
     "Create a new app. It starts disabled with no versions; the slug can no longer change once a version is published.",
@@ -449,8 +472,27 @@ const acceptanceCase = z
     "One expected result: subject_key + expected_outcome (and/or expected_auto) for batch apps, or expected_decision for single-decision apps.",
   )
 
+/** Also available to people with access to screens only. @internal */
+export function registerGetApp(server: McpServer, getToken: Get, baseUrl?: string, only?: AppKind) {
+  server.registerTool(
+    "talonic_get_app",
+    {
+      title: "Get App",
+      description: D.get,
+      inputSchema: { app_id: appId, app_kind: z.enum(["classic", "screen"]).optional() },
+      annotations: { title: "Get App", ...READ_ONLY },
+    },
+    (a) => handleGetApp(getToken, baseUrl, a, only),
+  )
+}
+
 /** Register the Apps toolset (25 tools). */
-export function registerAppsToolset(server: McpServer, getToken: Get, baseUrl?: string): void {
+export function registerAppsToolset(
+  server: McpServer,
+  getToken: Get,
+  baseUrl?: string,
+  includeScreens = true,
+): void {
   const t = getToken
   const b = baseUrl
   const reg = (
@@ -489,9 +531,7 @@ export function registerAppsToolset(server: McpServer, getToken: Get, baseUrl?: 
     MUTATING,
     (a: CreateAppArgs) => handleCreateApp(t, b, a),
   )
-  reg("talonic_get_app", "Get App", D.get, { app_id: appId }, READ_ONLY, (a) =>
-    handleGetApp(t, b, a),
-  )
+  registerGetApp(server, t, b, includeScreens ? undefined : "classic")
   reg("talonic_get_app_logic", "Get App Logic", D.getLogic, { app_id: appId }, READ_ONLY, (a) =>
     handleGetAppLogic(t, b, a),
   )
