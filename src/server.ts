@@ -56,7 +56,7 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
   talonic-mcp                          Start the server on stdio (default)
-  talonic-mcp --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount]
+  talonic-mcp --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount [--locale de-DE] [--currency EUR]]
   talonic-mcp --check-csv recipe.json left.csv right.csv
                                        Compare local files offline (0 matched, 2 review or empty, 1 error)
   talonic-mcp --guide                  Print the offline agent guide and exit

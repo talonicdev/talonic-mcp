@@ -13,6 +13,7 @@
     }
   },
   "guide": "https://talonic.com/docs/data-registry#reconcile",
+  "local_csv": "npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey",
   "workspace_step": "Choose two ready tables and a unique key on each, up to 2,000 rows per side. Confirm units before adding both amount fields. Save only the new workspace recipe. Follow next with the same digest and count totals once.",
   "result": {
     "synthetic": true,

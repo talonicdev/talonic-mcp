@@ -100,3 +100,49 @@ it("refuses ambiguous commands and does not fall back to workspace access", asyn
   await run([...args(), "--amount", "price"], 1)
   await run(["--check-csv"], 1)
 })
+it("distinguishes reordered records from changed cells across reruns", async () => {
+  writeFileSync(left, "id,note\n01,x\n02,y\n")
+  writeFileSync(right, "Réf\n01\n02\n")
+  const a = await run(args(), 0)
+  expect(a.changed_since_baseline).toBeNull()
+  writeFileSync(recipe, JSON.stringify(a.recipe))
+  writeFileSync(left, "id,note\n02,y\n01,z\n")
+  const b = await run(["--check-csv", recipe, left, right], 0)
+  expect(b.changed_since_baseline).toEqual({ left: true, right: false })
+  expect(b.sources.left.record_sha256[0]).toBe(a.sources.left.record_sha256[1])
+  expect(b.sources.left.record_sha256[1]).not.toBe(a.sources.left.record_sha256[0])
+  writeFileSync(recipe, JSON.stringify({ ...a.recipe, baseline: undefined }))
+  expect((await run(["--check-csv", recipe, left, right], 0)).changed_since_baseline).toBeNull()
+})
+it("replays explicit amount conventions and withholds totals on malformed amounts", async () => {
+  const flags = [...args(), "--amount", "net", "paid"]
+  writeFileSync(left, 'id,net\nA,"1.234,56 €"\nB,"-0,05 €"\n')
+  writeFileSync(right, 'Réf,paid\nB,"-0,05 €"\nA,"1.234,56 €"\n')
+  expect((await run(flags, 2)).comparison.amounts.totals).toBeNull()
+  const a = await run([...flags, "--locale", "de-DE", "--currency", "€"], 0)
+  expect(a.comparison.amounts.totals).toEqual({
+    left: "1234.51",
+    right: "1234.51",
+    left_minus_right: "0",
+  })
+  writeFileSync(recipe, JSON.stringify(a.recipe))
+  for (const bad of ["12.34,56 €", "1.234,56 USD", "1.234,56", "1,234.56 €"]) {
+    writeFileSync(right, 'Réf,paid\nB,"-0,05 €"\nA,"' + bad + '"\n')
+    const b = await run(["--check-csv", recipe, left, right], 2)
+    expect(b.counts.invalid_amount).toBe(1)
+    expect(b.comparison.amounts.totals).toBeNull()
+  }
+  for (const bad of [
+    ["--locale", "bad!"],
+    ["--currency", "euros"],
+    ["--locale", "de", "--locale", "de"],
+  ])
+    await run([...flags, ...bad], 1)
+})
+it("validates Indian grouping without rounding", async () => {
+  writeFileSync(left, 'id,net\nA,"12,34,567.89"\n')
+  writeFileSync(right, "Réf,paid\nA,1234567.89\n")
+  const flags = [...args(), "--amount", "net", "paid", "--locale"]
+  expect((await run([...flags, "en-IN"], 0)).comparison.amounts.totals.left).toBe("1234567.89")
+  expect((await run([...flags, "en-US"], 2)).counts.invalid_amount).toBe(1)
+})
