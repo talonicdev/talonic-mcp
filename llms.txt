@@ -49,6 +49,12 @@ Tool: `talonic_build_app_draft`
 Prepare an app manifest and external worker instructions. No installation or publishing. Replace sample paths with permitted IDs before use.
 After authorization: Reconcile permitted workspace tables first. Reuse the verified left and right bindings and choose an app name. Inspect validation and the required worker. Draft only.
 
+## Compare local CSV files without an account
+
+With permission to read the files, run `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey`. Optionally append `--amount leftAmount rightAmount` for amounts in the same unit. Use exact headers and up to 2,000 data records per file.
+
+Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. Exit 2 requires review, exit 1 means no result.
+
 ## Review differences hidden by equal totals
 
 For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).

@@ -18,6 +18,10 @@ export const sections: RawSection[] = [
     content: [
       {
         type: "paragraph",
+        text: "Compare local CSV exports with npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey. Supply the actual file paths and key headers. The CLI works offline after installation and returns record citations without uploading either file. Use up to 2,000 records per file. Exit 2 means review or empty input. Save the recipe object to repeat the check with --check-csv check.json left.csv right.csv.",
+      },
+      {
+        type: "paragraph",
         text: "Run npx -y @talonic/mcp@latest --try for JSON evidence from five synthetic examples. Append one tool name to run a single example. Use --guide for the offline instructions. To find the right tool for a task, list MCP resources and read talonic://docs/registry. It includes sample arguments and links to the guides at https://talonic.com/docs/data-registry. Reading this bundled guide makes no workspace request. The hosted service can count initialization requests by claimed client family, credential type and sign-in status. These counts include retries. A connection attempt does not establish that a tool succeeded. Workspaces with work status enabled can also report successful calls. Talonic counts these by workspace, UTC day, client family and connection method, without including a person or tool name in this aggregate. Missing reports cannot establish inactivity. The offline sample sends no such events.",
       },
       {
@@ -150,7 +154,7 @@ export const sections: RawSection[] = [
     content: [
       {
         type: "paragraph",
-        text: "A local install (`npx @talonic/mcp`) and clients that send their own headers need an API key. Hosted connectors in Claude.ai, ChatGPT and Claude Code sign you in with your Talonic account instead, so you can skip this page for those.",
+        text: "Offline samples and local CSV checks require no account or API key. To access a workspace from the local stdio server, set a Talonic API key in the client environment. Hosted connectors in Claude.ai, ChatGPT and Claude Code sign you in with your Talonic account instead, so you can skip this page for those.",
       },
       {
         type: "list",

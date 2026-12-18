@@ -1,0 +1,102 @@
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterEach, beforeEach, it, expect, vi } from "vitest"
+import { main } from "../src/server"
+
+let dir: string, left: string, right: string, recipe: string
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "talonic-csv-"))
+  left = join(dir, "one.csv")
+  right = join(dir, "two.csv")
+  recipe = join(dir, "check.json")
+  vi.stubGlobal("fetch", vi.fn())
+})
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true })
+  expect(fetch).not.toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
+const run = async (args: string[], code: number) => {
+  const out = vi.fn(),
+    err = vi.fn()
+  expect(await main(args, { TALONIC_API_KEY: "never-send-this" }, out, err)).toBe(code)
+  if (code === 1) {
+    expect(out).not.toHaveBeenCalled()
+    expect(err).toHaveBeenCalledTimes(1)
+    expect(err.mock.calls[0]![0]).not.toMatch(/hidden|never-send-this|one\.csv/)
+    return
+  }
+  expect(err).not.toHaveBeenCalled()
+  expect(out).toHaveBeenCalledTimes(1)
+  const raw = out.mock.calls[0]![0]
+  expect(raw).not.toMatch(/hidden|never-send-this|one\.csv/)
+  return JSON.parse(raw)
+}
+const args = () => ["--compare-csv", left, "id", right, "Réf"]
+it("preserves identifiers and citations across BOM, quotes, multiline cells, duplicates and blanks", async () => {
+  writeFileSync(
+    left,
+    '\uFEFFid,note\r\n001,"hidden,\r\nprivate"\r\n\r\n X ,x\r\n,blank\r\nD,d\r\nD,d\r\n"a""b",ok\r\n',
+  )
+  writeFileSync(right, 'Réf,extra\nx,m\n1,m\n001,m\n,missing\nD,m\n"a""b",yes\n')
+  const result = await run(args(), 2)
+  expect(result.counts).toEqual({
+    matched: 2,
+    left_only: 1,
+    right_only: 2,
+    missing_key: 2,
+    duplicate: 1,
+  })
+  expect(result.evidence).toContainEqual({
+    key: "001",
+    left: ["1"],
+    right: ["3"],
+    state: "matched",
+  })
+  expect(result.evidence).toContainEqual({
+    key: "D",
+    left: ["4", "5"],
+    right: ["5"],
+    state: "duplicate",
+  })
+  expect(result.key_review.possible_matches).toEqual([{ left: [" X "], right: ["x"] }])
+  expect(result.sources.left.records).toBe(6)
+})
+it("replays the same bindings on changed data and retains decimal precision", async () => {
+  writeFileSync(left, "id,price\nA,123456789012345678.030\n")
+  writeFileSync(right, "Réf,net\nA,123456789012345678.03\n")
+  const a = await run([...args(), "--amount", "price", "net"], 0)
+  expect(a.status).toBe("matched")
+  writeFileSync(recipe, JSON.stringify(a.recipe))
+  writeFileSync(right, "Réf,net\nA,123456789012345678.04\n")
+  const b = await run(["--check-csv", recipe, left, right], 2)
+  expect(b.counts.different_amount).toBe(1)
+  expect(b.sources.left.sha256).toBe(a.sources.left.sha256)
+  expect(b.sources.right.sha256).not.toBe(a.sources.right.sha256)
+  expect(b.recipe).toEqual(a.recipe)
+  writeFileSync(recipe, JSON.stringify({ ...a.recipe, path: "hidden" }))
+  await run(["--check-csv", recipe, left, right], 1)
+})
+it("does not mistake empty or partial data for agreement", async () => {
+  writeFileSync(left, "id\n")
+  writeFileSync(right, "Réf\n")
+  expect((await run(args(), 2)).status).toBe("empty")
+  for (const invalid of [
+    "id,id\n1,2",
+    "id\nhidden,2",
+    'id\n"hidden',
+    "id\n" + "x\n".repeat(2001),
+    "bad\nvalue",
+    Buffer.from([255]),
+  ]) {
+    writeFileSync(left, invalid)
+    await run(args(), 1)
+  }
+})
+it("refuses ambiguous commands and does not fall back to workspace access", async () => {
+  writeFileSync(left, "id\na")
+  await run(["--compare-csv", left, "id", left, "id"], 1)
+  await run([...args(), "--amount", "price"], 1)
+  await run(["--check-csv"], 1)
+})
