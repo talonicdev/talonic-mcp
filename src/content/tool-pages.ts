@@ -1161,9 +1161,9 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
   },
   talonic_get_app: {
     task: "apps",
-    seoTitle: "talonic_get_app — Inspect a Classic App or Screen",
+    seoTitle: "talonic_get_app — Inspect a Classic App or Agent Screen",
     description:
-      "Read a classic app manifest or inspect a personal agent screen and its linked lists. Supply the app id and optional app kind from talonic_list_apps.",
+      "Read a classic app manifest or inspect a personal agent screen’s metadata and its linked lists. Supply the app id and optional app kind from talonic_list_apps.",
     related: [
       { label: "talonic_list_apps", slug: "talonic-list-apps" },
       { label: "talonic_kept_lists", slug: "talonic-kept-lists" },
@@ -1173,7 +1173,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     task: "apps",
     seoTitle: "talonic_list_apps — List the Apps in Your Workspace",
     description:
-      "Find classic apps and personal agent screens you can open. Pass the id and app_kind to talonic_get_app for details and linked list keys.",
+      "Find classic apps and personal agent screens you can open in your workspace. Pass the id and app_kind to talonic_get_app for details and linked list keys.",
     related: [
       {
         label: "talonic_list_decision_tasks",

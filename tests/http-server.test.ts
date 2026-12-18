@@ -454,11 +454,22 @@ describe("HTTP server routing", () => {
       const on = await names()
       expect(on.filter((n) => n.startsWith(prefix))).toHaveLength(count)
       expect(on).toContain(member)
+      if (option === "workspaceDataAccess") {
+        for (const name of [
+          "talonic_kept_lists",
+          "talonic_list_rows",
+          "talonic_write_list_rows",
+          "talonic_list_row_history",
+        ]) {
+          expect(off).not.toContain(name)
+          expect(on).toContain(name)
+        }
+      }
       expect(on.length - off.length).toBe(
         {
           dataProductsAccess: 14,
           dataPoliciesAccess: 4,
-          workspaceDataAccess: 9,
+          workspaceDataAccess: 13,
           schemaReviewAccess: 4,
         }[option],
       )

@@ -10773,7 +10773,7 @@
     "parentSlug": "mcp-tools",
     "title": "talonic_list_apps",
     "seoTitle": "talonic_list_apps — List the Apps in Your Workspace",
-    "description": "Find classic apps and personal agent screens you can open. Pass the id and app_kind to talonic_get_app for details and linked list keys.",
+    "description": "Find classic apps and personal agent screens you can open in your workspace. Pass the id and app_kind to talonic_get_app for details and linked list keys.",
     "content": [
       {
         "type": "paragraph",
@@ -30422,8 +30422,8 @@
     "slug": "mcp-talonic-kept-lists",
     "parentSlug": "mcp-tools",
     "title": "talonic_kept_lists",
-    "seoTitle": "talonic_kept_lists — Find Editable Lists",
-    "description": "Find the lists you can access, including those kept by an app. Inspect their keys, columns, audience and row counts before reading or editing.",
+    "seoTitle": "talonic_kept_lists — Find Editable Lists for Your Apps",
+    "description": "Find the lists you can access, including those kept by an app. Inspect their keys, columns, audience and row counts before reading or editing individual rows.",
     "content": [
       {
         "type": "paragraph",
@@ -30502,8 +30502,8 @@
     "slug": "mcp-talonic-list-rows",
     "parentSlug": "mcp-tools",
     "title": "talonic_list_rows",
-    "seoTitle": "talonic_list_rows — Read List Rows and Versions",
-    "description": "Read a page of visible rows in key order. Use the returned versions when changing cells and the next cursor to read the rest of the list.",
+    "seoTitle": "talonic_list_rows — Read List Rows and Their Versions",
+    "description": "Read a page of visible rows from a kept list in key order. Use the returned versions when changing cells and the next cursor to read the rest of the list.",
     "content": [
       {
         "type": "paragraph",
@@ -30606,7 +30606,7 @@
     "parentSlug": "mcp-tools",
     "title": "talonic_write_list_rows",
     "seoTitle": "talonic_write_list_rows — Save Versioned List Edits",
-    "description": "Add rows with stable keys or update selected cells together. Send each row’s version and resolve conflicts against a fresh read before retrying.",
+    "description": "Add rows with stable keys or update selected cells together. Send each row’s current version and resolve conflicts against a fresh read before retrying.",
     "content": [
       {
         "type": "paragraph",
@@ -30698,7 +30698,7 @@
     "parentSlug": "mcp-tools",
     "title": "talonic_list_row_history",
     "seoTitle": "talonic_list_row_history — Inspect One Row’s Changes",
-    "description": "Inspect up to 100 visible changes to a list row, newest first. Compare the before and after values and see who made each change.",
+    "description": "Inspect up to 100 visible changes to a list row, newest first. Compare the before and after values and see who made each change and when it was recorded.",
     "content": [
       {
         "type": "paragraph",
@@ -34099,8 +34099,8 @@
     "slug": "mcp-talonic-get-app",
     "parentSlug": "mcp-tools",
     "title": "talonic_get_app",
-    "seoTitle": "talonic_get_app — Inspect a Classic App or Screen",
-    "description": "Read a classic app manifest or inspect a personal agent screen and its linked lists. Supply the app id and optional app kind from talonic_list_apps.",
+    "seoTitle": "talonic_get_app — Inspect a Classic App or Agent Screen",
+    "description": "Read a classic app manifest or inspect a personal agent screen’s metadata and its linked lists. Supply the app id and optional app kind from talonic_list_apps.",
     "content": [
       {
         "type": "paragraph",
