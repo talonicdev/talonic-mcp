@@ -1,0 +1,10 @@
+{
+  "name": "talonic-sample",
+  "version": "0.1.0",
+  "description": "Try the Talonic data registry on five worked examples with cited rows. Synthetic data only. No account, server or hooks.",
+  "author": {
+    "name": "Talonic GmbH",
+    "url": "https://talonic.com"
+  },
+  "homepage": "https://talonic.com/docs/data-registry"
+}

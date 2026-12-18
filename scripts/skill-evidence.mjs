@@ -1,7 +1,7 @@
 // Rebuild the portable examples from the bundled CLI. Only offline scenarios
 // are accepted. The wall clock and package version are not evidence.
 import { spawnSync } from "node:child_process"
-import { readFileSync, writeFileSync } from "node:fs"
+import { cpSync, readFileSync, writeFileSync } from "node:fs"
 function run(flag, expected) {
   const result = spawnSync(process.execPath, ["dist/server.js", flag], {
     encoding: "utf8",
@@ -38,3 +38,8 @@ save("approvals", {
   result: report,
 })
 save("approval_source", source)
+
+// Both plugin clients copy only the plugin directory during installation.
+cpSync("skills/talonic-registry", "plugins/talonic-sample/skills/talonic-registry", {
+  recursive: true,
+})

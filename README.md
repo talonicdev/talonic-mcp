@@ -8,6 +8,22 @@
 
 **Verify offline behavior.** Install once with `npm install --ignore-scripts @talonic/mcp` in a new project, disconnect and run `node node_modules/@talonic/mcp/scripts/offline/verify.mjs`. The [check](./scripts/offline/verify.mjs) exercises the installed CLI on synthetic inputs with Node fetch, socket connects, DNS lookup and datagram sends blocked. This checks those paths only. Package installation via npm or npx may use the network.
 
+## Try a sample plugin without signing in
+
+Choose **Talonic Sample** to read synthetic evidence. Ask “Which billed amounts differ from approvals even though the totals balance? Cite both rows.” The plugin includes a skill and its examples. It has no MCP connection, hooks or CLI. Comparing your own exports requires the separate CLI below. Choose **Talonic Agent** when you need a signed-in workspace.
+
+If you already added the marketplace, skip the first command for your client.
+
+```sh
+# Codex
+codex plugin marketplace add talonicdev/talonic-mcp
+codex plugin add talonic-sample@talonic-mcp
+
+# Claude Code
+claude plugin marketplace add talonicdev/talonic-mcp
+claude plugin install talonic-sample@talonic-mcp
+```
+
 ## Get a result in one command
 
 ```sh

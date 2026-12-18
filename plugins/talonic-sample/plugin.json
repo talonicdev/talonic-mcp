@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "talonic-sample",
+  "version": "0.1.0",
+  "description": "Try the Talonic data registry on five worked examples with cited rows. Synthetic data only. No account, server or hooks.",
+  "author": {
+    "name": "Talonic GmbH",
+    "url": "https://talonic.com"
+  },
+  "homepage": "https://talonic.com/docs/data-registry",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Talonic Sample",
+        "shortDescription": "Inspect worked examples offline, without a Talonic account.",
+        "developerName": "Talonic GmbH",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://talonic.com",
+        "privacyPolicyURL": "https://talonic.com/privacy",
+        "brandColor": "#512DA8",
+        "composerIcon": "./assets/tee.svg",
+        "logo": "./assets/talonic.svg",
+        "logoDark": "./assets/talonic-dark.svg"
+      }
+    }
+  }
+}
