@@ -2,6 +2,16 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+## Get a result in one command
+
+```sh
+npx -y @talonic/mcp@latest --try
+```
+
+This runs five tools against the bundled synthetic registry and exits with JSON. No account, client configuration or credits required. After installation it works offline, even if a workspace key is present. For one task, append its tool name. For example, `npx -y @talonic/mcp@latest --try talonic_reconcile_records` returns all 32 matching keys and their row evidence.
+
+**Reading from a coding agent?** Open the [bundled guide](./llms.txt) or [machine-readable examples](./src/preview/registry-guide.json). Run `npx -y @talonic/mcp@latest --guide` to print the same instructions without visiting the website. Each example includes a `workspace_step` for repeating the task on authorized data.
+
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 ## Find the right tool

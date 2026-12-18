@@ -14,6 +14,8 @@ import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { runRecipe, workspaceRegistry } from "./tools/registry-jobs.js"
 import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/server.js"
+import { registryGuideText } from "./registry-docs.js"
+import { tryRegistry } from "./preview/try.js"
 import { createServer } from "./server-factory.js"
 import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
@@ -53,6 +55,8 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
   talonic-mcp                          Start the server on stdio (default)
+  talonic-mcp --guide                  Print the offline agent guide and exit
+  talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
   talonic-mcp --sample-approvals       Start the offline MCP approval example
   talonic-mcp --check-approvals        Compare billed and approved amounts offline (exit 2)
@@ -107,6 +111,25 @@ export async function main(
     return 0
   }
 
+  if (argv[0] === "--guide" && argv.length === 1) {
+    out(registryGuideText(true))
+    return 0
+  }
+  if (argv.includes("--try")) {
+    if (argv[0] !== "--try" || argv.length > 2) {
+      err("Use --try alone or --try followed by one registry tool name.")
+      return 1
+    }
+    try {
+      out(JSON.stringify(await tryRegistry(argv[1])))
+      return 0
+    } catch {
+      err(
+        "Offline example unavailable. Run --try alone for all registry tasks. No workspace was queried.",
+      )
+      return 1
+    }
+  }
   const apiKey = env["TALONIC_API_KEY"]
   if (argv[0] === "--sample-approvals") {
     if (argv.length !== 1 || apiKey !== undefined) {
