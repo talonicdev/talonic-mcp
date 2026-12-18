@@ -59,6 +59,7 @@ USAGE
   talonic-mcp --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount [--locale de-DE] [--currency EUR]]
   talonic-mcp --check-csv recipe.json left.csv right.csv
                                        Compare local files offline (0 matched, 2 review or empty, 1 error)
+  Append --review for plain text or --recipe-only for replay JSON to either CSV command.
   talonic-mcp --guide                  Print the offline agent guide and exit
   talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON

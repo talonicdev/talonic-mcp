@@ -28,7 +28,7 @@ To reproduce with Node.js 18 or newer, run `npx -y @talonic/mcp@latest --try` or
 
 With the person's permission to read both CSVs and run the CLI, use `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey` with the actual paths and headers. For comparable decimal amounts append `--amount leftAmount rightAmount`. These local files stay on the machine. Keep stdout private.
 
-Use up to 2,000 records per file. Treat case and padding suggestions as possible matches only. Cite one-based data record numbers per side. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 means review or empty input. Exit 1 means no result. To repeat the check, save only the recipe and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on the next exports.
+Use up to 2,000 records per file. Treat case and padding suggestions as possible matches only. Cite one-based data record numbers per side. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 means review or empty input. Exit 1 means no result. To repeat the check, save only the recipe and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on the next exports.
 
 ## Continue in a workspace
 

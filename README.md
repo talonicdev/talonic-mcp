@@ -6,6 +6,8 @@
 
 **Evaluate before installing.** Read the [portable agent skill](./skills/talonic-registry/SKILL.md) and its [synthetic evidence](./skills/talonic-registry/references/). Try the [approval check](./skills/talonic-registry/references/approvals.json) to see how two discrepancies disappear in a balanced total.
 
+**Verify offline behavior.** Install once with `npm install --ignore-scripts @talonic/mcp` in a new project, disconnect and run `node node_modules/@talonic/mcp/scripts/offline/verify.mjs`. The [check](./scripts/offline/verify.mjs) exercises the installed CLI on synthetic inputs with Node fetch, socket connects, DNS lookup and datagram sends blocked. This checks those paths only. Package installation via npm or npx may use the network.
+
 ## Get a result in one command
 
 ```sh
@@ -28,6 +30,7 @@ Supply each file followed by its exact key header. To compare amounts in the sam
 
 - Check `counts`, `evidence` and `key_review`. Missing keys match nothing. Duplicates stay grouped. Differences in case or surrounding spaces remain separate, with possible matches marked for review.
 - Cite the side and one-based data record number. The header and empty lines are excluded. Quoted newlines stay inside a record. Each source has a SHA-256 digest.
+- Append `--review` to print a private text report with row numbers and signed differences. Append `--recipe-only` instead to print just the settings and baseline. Both preserve the comparison exit code.
 - Save only the returned `recipe` object as `check.json`. It contains column selections, format options and SHA-256 file fingerprints. Keep it private. On replay, `changed_since_baseline` compares each file with its original bytes. A null value means no prior baseline. Use `record_sha256` to trace unchanged rows after reordering. Identical records share a fingerprint. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
 - Exit 0 means every key matched one to one and any requested amounts agreed. Exit 2 means review or empty input. Exit 1 means no result. Two empty files never count as a match.
 

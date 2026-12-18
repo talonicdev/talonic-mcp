@@ -146,3 +146,31 @@ it("validates Indian grouping without rounding", async () => {
   expect((await run([...flags, "en-IN"], 0)).comparison.amounts.totals.left).toBe("1234567.89")
   expect((await run([...flags, "en-US"], 2)).counts.invalid_amount).toBe(1)
 })
+it("prints portable evidence and distinguishes a header named like a flag", async () => {
+  writeFileSync(left, "id,net\nX,15\nY,25\n")
+  writeFileSync(right, "Réf,--review\nY,20\nX,20\n")
+  const flags = [...args(), "--amount", "net", "--review"]
+  const first = await run(flags, 2)
+  const only = await run([...flags, "--recipe-only"], 2)
+  expect(only).toEqual(first.recipe)
+  writeFileSync(recipe, JSON.stringify(only))
+  const output = vi.fn()
+  expect(await main(["--check-csv", recipe, left, right, "--review"], {}, output, vi.fn())).toBe(2)
+  const text = output.mock.calls[0]![0]
+  expect(text).toContain('"X"   left 1   right 2   amounts 15 vs 20   difference -5')
+  expect(text).toContain("difference +5")
+  expect(text).toContain("Left minus right 0")
+  expect(text).toContain("file unchanged")
+  expect(text).not.toContain(dir)
+})
+it("quotes multiline keys and terminal controls, flags possible matches and blank records separately", async () => {
+  writeFileSync(left, 'id,note\n"one\n\x1b[2J",hidden\n X ,hidden\n,hidden\n')
+  writeFileSync(right, "Réf\nx\n")
+  const output = vi.fn()
+  expect(await main([...args(), "--review"], {}, output, vi.fn())).toBe(2)
+  const text = output.mock.calls[0]![0]
+  expect(text).toContain("one\\n\\u001b[2J")
+  expect(text).toContain("missing key   left 3")
+  expect(text).toContain('left " X "   right "x"')
+  expect(text).not.toMatch(/hidden|\x1b/)
+})
