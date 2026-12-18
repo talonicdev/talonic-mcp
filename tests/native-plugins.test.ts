@@ -33,9 +33,10 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
   expect(manifest.name).toBe("talonic-activity")
   const { hooks } = read(activity + "/" + manifest.extensions["com.openai"].hooks)
   expect(Object.keys(hooks).sort()).toEqual(["PermissionRequest", "Stop", "UserPromptSubmit"])
-  // An approval Codex asks for goes to the person's thread through the same connection, with the call it is for.
+  // Codex fails the entire request before delivery if even one placeholder is absent.
   expect(hooks.PermissionRequest).toEqual([
     {
+      matcher: "^Bash$",
       hooks: [
         {
           type: "mcp_tool",
@@ -44,9 +45,6 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
           input: {
             tool: "${tool_name}",
             command: "${tool_input.command}",
-            file_path: "${tool_input.file_path}",
-            url: "${tool_input.url}",
-            description: "${tool_input.description}",
             cwd: "${cwd}",
             session: "${session_id}",
             wait_seconds: "240",
