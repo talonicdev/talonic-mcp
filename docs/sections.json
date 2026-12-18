@@ -345,7 +345,7 @@
       },
       {
         "type": "paragraph",
-        "text": "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, its permission requests and questions come to your thread on the web, in Slack or in Telegram as cards you answer with one press, and Always allow means you are asked less over time. Type /talonic-agent:away when you leave and /talonic-agent:back when you return."
+        "text": "With your personal agent: one plugin brings Talonic and your thread into Claude Code. While you are away from the terminal, you can respond to shell, file, notebook and web fetch permission requests in Talonic, Slack or Telegram. Other tools ask locally. For supported requests, the hook sends the tool name, command, path or URL as applicable, working directory and session ID. At the end of a turn, the hook sends the final reply so you can tell Claude what to do next. Type /talonic-agent:away when you leave and /talonic-agent:back when you return."
       },
       {
         "type": "code",
@@ -383,7 +383,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Approved hooks send the working directory, session ID and event at prompt submission and turn end. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
+        "text": "Sign in through your browser. In a new Codex session, ask “What changed in my Talonic projects?” To reconnect, run only `codex mcp login talonic`.\n\nUpgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.\n\nFor automatic activity, connect first, then run `codex plugin add talonic-activity@talonic-mcp` and review `/hooks` in a new session. Talonic receives your working directory, session ID and activity when you submit a prompt, apply a patch or finish a turn. Prompt text and patch contents are excluded from those events. The Stop hook sends the final reply so you can choose what happens next. For shell approvals Talonic receives the command and checks your standing rules. Other approvals stay in Codex. While away, you can answer in Talonic, Slack or Telegram. Codex waits up to 40 seconds for your answer. If you miss it, permissions return to the terminal and finished turns can stop. When you send a follow-up, Codex may show “Blocked by hook” as it resumes with your reply. If sign-in expires, reconnect or run `codex plugin remove talonic-activity@talonic-mcp` to stop these calls."
       },
       {
         "type": "heading",
@@ -6251,7 +6251,7 @@
           "[`talonic_thread_decide_sheet`](/docs/mcp/tools/thread-decide-sheet): Record, change or take back (decision null) the person's decision on one record of a screen, naming the record version they saw.",
           "[`talonic_thread_close_sheet`](/docs/mcp/tools/thread-close-sheet): Mark one of the person's screens done.",
           "[`talonic_thread_figure`](/docs/mcp/tools/thread-figure): Check one figure the thread stated: how it was counted, the records behind it, and whether anything changed since.",
-          "[`talonic_thread_permission`](/docs/mcp/tools/thread-permission): Ask the person, through their Talonic thread, whether Claude Code may make one tool call.",
+          "[`talonic_thread_permission`](/docs/mcp/tools/thread-permission): Ask the person in Talonic whether their coding assistant may make one tool call.",
           "[`talonic_thread_ask_me`](/docs/mcp/tools/thread-ask-me): Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer.",
           "[`talonic_thread_decision`](/docs/mcp/tools/thread-decision): Read one decision put to the person (talonic_thread_ask_me), waiting up to `wait_seconds` while it is open.",
           "[`talonic_thread_away`](/docs/mcp/tools/thread-away): Say whether the person is away from their terminal.",
@@ -35701,7 +35701,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output."
+        "text": "Ask the person in Talonic whether their coding assistant may make one tool call."
       },
       {
         "type": "heading",
@@ -35712,7 +35712,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.",
+          "**Use it when:** the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
           "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
           "**Arguments:** `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
           "**Returns:** the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks."
@@ -35753,13 +35753,13 @@
             "name": "tool",
             "type": "string",
             "required": true,
-            "description": "The tool Claude Code wants to use."
+            "description": "The tool requesting permission."
           },
           {
             "name": "command",
             "type": "string",
             "required": false,
-            "description": "For Bash: the command line."
+            "description": "For shell tools: the command line."
           },
           {
             "name": "file_path",
@@ -35789,7 +35789,13 @@
             "name": "session",
             "type": "string",
             "required": false,
-            "description": "The Claude Code session id."
+            "description": "The assistant session id."
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "required": false,
+            "description": "The model the session runs on, when the client says."
           },
           {
             "name": "wait_seconds",
@@ -36084,8 +36090,8 @@
         "type": "list",
         "items": [
           "**Use it when:** the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
-          "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
-          "**Returns:** { away, until }."
+          "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).",
+          "**Returns:** { away, until, everywhere }."
         ]
       },
       {
@@ -36130,6 +36136,12 @@
             "type": "number",
             "required": false,
             "description": "How long they are away (default 12). Range: 0.25 to 72."
+          },
+          {
+            "name": "everywhere",
+            "type": "boolean",
+            "required": false,
+            "description": "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away."
           }
         ]
       },
@@ -36378,7 +36390,7 @@
           "**Use it when:** shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
           "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
           "**Not for:** asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
-          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
+          "**Arguments:** `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
           "**Returns:** { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }."
         ]
       },
@@ -36576,16 +36588,34 @@
             "description": "The folder or repository worked in."
           },
           {
+            "name": "hook",
+            "type": "string",
+            "required": false,
+            "description": "Set by a client hook: the result is then that hook's output."
+          },
+          {
+            "name": "last_message",
+            "type": "string",
+            "required": false,
+            "description": "Set by a client's Stop hook: the last message the session wrote."
+          },
+          {
+            "name": "stop_output",
+            "type": "\"additionalContext\" | \"replyOnly\"",
+            "required": false,
+            "description": "Stop hook support for non-error context or explicit replies only."
+          },
+          {
             "name": "model",
             "type": "string",
             "required": false,
             "description": "Set by a client hook: the model the session runs on."
           },
           {
-            "name": "hook",
-            "type": "string",
+            "name": "wait_seconds",
+            "type": "number | string",
             "required": false,
-            "description": "Set by a client hook: the result is then that hook's output."
+            "description": "Set by a client's Stop hook: how long to wait for the person (0-570)."
           }
         ]
       },

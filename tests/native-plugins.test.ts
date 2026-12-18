@@ -32,20 +32,21 @@ it("keeps lifecycle calls in a separate opt-in plugin using the existing connect
   const manifest = read(activity + "/plugin.json")
   expect(manifest.name).toBe("talonic-activity")
   const { hooks } = read(activity + "/" + manifest.extensions["com.openai"].hooks)
-  expect(Object.keys(hooks).sort()).toEqual(["Stop", "UserPromptSubmit"])
-  for (const hook of Object.keys(hooks)) {
-    expect(hooks[hook]).toEqual([
-      {
-        hooks: [
-          {
-            type: "mcp_tool",
-            server: "talonic",
-            tool: "talonic_thread_work_session",
-            input: { session: "${session_id}", project: "${cwd}", hook },
-            timeout: 8,
-          },
-        ],
-      },
-    ])
-  }
+  expect(Object.keys(hooks).sort()).toEqual([
+    "PermissionRequest",
+    "PostToolUse",
+    "Stop",
+    "UserPromptSubmit",
+  ])
+})
+
+it("hands a stopped session the person's instruction, and lets it stop otherwise", async () => {
+  const { nextStepOutput } = await import("../src/tools/thread-work.js")
+  expect(nextStepOutput({ id: "d", status: "decided", choice: "Open the pull request" })).toEqual({
+    decision: "block",
+    reason: "The user replied in Talonic — Open the pull request",
+  })
+  expect(nextStepOutput({ id: "d", status: "decided", choice: "Nothing for now" })).toEqual({})
+  expect(nextStepOutput({ id: "d", status: "pending" })).toEqual({})
+  expect(nextStepOutput({ id: "d", status: "expired" })).toEqual({})
 })

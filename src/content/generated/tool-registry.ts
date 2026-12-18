@@ -7239,7 +7239,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_permission",
     "group": "thread",
     "title": "Ask permission in the thread",
-    "description": "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output.\nUSE WHEN: Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.\nDecided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.\n\nARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).\nRETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks.",
+    "description": "Ask the person in Talonic whether their coding assistant may make one tool call.\nUSE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.\nDecided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.\n\nARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).\nRETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7249,13 +7249,13 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "tool",
         "type": "string",
         "required": true,
-        "description": "The tool Claude Code wants to use."
+        "description": "The tool requesting permission."
       },
       {
         "name": "command",
         "type": "string",
         "required": false,
-        "description": "For Bash: the command line."
+        "description": "For shell tools: the command line."
       },
       {
         "name": "file_path",
@@ -7285,7 +7285,13 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "session",
         "type": "string",
         "required": false,
-        "description": "The Claude Code session id."
+        "description": "The assistant session id."
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "required": false,
+        "description": "The model the session runs on, when the client says."
       },
       {
         "name": "wait_seconds",
@@ -7367,7 +7373,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_away",
     "group": "thread",
     "title": "Away from the terminal",
-    "description": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).\nRETURNS: { away, until }.",
+    "description": "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).\nRETURNS: { away, until, everywhere }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7386,6 +7392,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "How long they are away (default 12).",
         "minimum": 0.25,
         "maximum": 72
+      },
+      {
+        "name": "everywhere",
+        "type": "boolean",
+        "required": false,
+        "description": "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away."
       }
     ]
   },
@@ -7422,7 +7434,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work",
     "group": "thread",
     "title": "Say where a project stands",
-    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nPass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).\nRETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
+    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nPass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).\nRETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7507,16 +7519,38 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "The folder or repository worked in."
       },
       {
+        "name": "hook",
+        "type": "string",
+        "required": false,
+        "description": "Set by a client hook: the result is then that hook's output."
+      },
+      {
+        "name": "last_message",
+        "type": "string",
+        "required": false,
+        "description": "Set by a client's Stop hook: the last message the session wrote."
+      },
+      {
+        "name": "stop_output",
+        "type": "\"additionalContext\" | \"replyOnly\"",
+        "required": false,
+        "description": "Stop hook support for non-error context or explicit replies only.",
+        "enum": [
+          "additionalContext",
+          "replyOnly"
+        ]
+      },
+      {
         "name": "model",
         "type": "string",
         "required": false,
         "description": "Set by a client hook: the model the session runs on."
       },
       {
-        "name": "hook",
-        "type": "string",
+        "name": "wait_seconds",
+        "type": "number | string",
         "required": false,
-        "description": "Set by a client hook: the result is then that hook's output."
+        "description": "Set by a client's Stop hook: how long to wait for the person (0-570)."
       }
     ]
   },

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { apiJson, runTool } from "./_http.js"
+import { waitFor, type DecisionView, type KeepAlive } from "./thread-decisions.js"
 
 /**
  * Where the person's projects outside Talonic stand, kept current by the
@@ -25,7 +26,7 @@ const TEXT_MAX = 2_000
 const unfilled = (v: string) => /^\$\{[^}]*\}$/.test(v.trim())
 
 /** A string argument a hook or a model passed, without an unfilled template. PURE. */
-export function given(v: unknown, max: number): string | undefined {
+export function given(v: unknown, max?: number): string | undefined {
   if (typeof v !== "string") return undefined
   const text = v.trim()
   if (!text || unfilled(text)) return undefined
@@ -34,6 +35,8 @@ export function given(v: unknown, max: number): string | undefined {
 
 /** What one step of a working session answered. */
 export interface WorkSessionAnswer {
+  /** The card that asks the person what a session that stopped does next. */
+  next?: { id: string }
   context?: string
   new_session?: boolean
   notice?: string
@@ -72,6 +75,8 @@ export function sessionHookOutput(
   }
 }
 
+type StopOutput = "additionalContext" | "replyOnly"
+
 /**
  * The hook output for a step between the person's messages (an edit, the end of a turn): what the platform has for
  * the session, in the form that event takes, or `{}` when there is nothing, so the session sees nothing at all.
@@ -81,9 +86,12 @@ export function sessionHookOutput(
 export function betweenPromptsOutput(
   hook: string | undefined,
   context?: string,
+  stopOutput?: StopOutput,
 ): Record<string, unknown> {
   const text = (context ?? "").trim()
   if (!text) return {}
+  if (hook === "Stop" && stopOutput === "additionalContext")
+    return { hookSpecificOutput: { hookEventName: "Stop", additionalContext: text } }
   if (hook === "Stop") return { decision: "block", reason: text }
   if (hook === "PostToolUse")
     return { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: text } }
@@ -96,7 +104,7 @@ export const WORK_DESCRIPTION = [
   "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
   "NOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
   "",
-  "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
+  "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
   "RETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
 ].join("\n")
 
@@ -177,16 +185,46 @@ export const workSessionInputSchema = {
     .describe("Keep this project private from the first session onward."),
   session: z.string().max(400).optional().describe("The working session's id."),
   project: z.string().max(4000).optional().describe("The folder or repository worked in."),
-  model: z
-    .string()
-    .max(80)
-    .optional()
-    .describe("Set by a client hook: the model the session runs on."),
   hook: z
     .string()
     .max(40)
     .optional()
     .describe("Set by a client hook: the result is then that hook's output."),
+  last_message: z
+    .string()
+    .nullish()
+    .describe("Set by a client's Stop hook: the last message the session wrote."),
+  stop_output: z
+    .enum(["additionalContext", "replyOnly"])
+    .optional()
+    .describe("Stop hook support for non-error context or explicit replies only."),
+  model: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("Set by a client hook: the model the session runs on."),
+  wait_seconds: z
+    .union([z.number(), z.string()])
+    .optional()
+    .describe("Set by a client's Stop hook: how long to wait for the person (0-570)."),
+}
+
+/** The answer that tells a stopped session nothing. */
+const LEAVE_IT = "Nothing for now"
+/** How much of a session's last message is sent: its end, where it says where it stands. */
+const LAST_MESSAGE_MAX = 20_000
+
+/**
+ * The Stop hook output for what the person answered about a session that stopped: their instruction keeps the
+ * session going with it; no answer, or the one that leaves it, lets it stop. PURE.
+ */
+export function nextStepOutput(
+  view: DecisionView,
+  stopOutput?: StopOutput,
+): Record<string, unknown> {
+  const choice = view.status === "decided" ? (view.choice ?? "").trim() : ""
+  if (!choice || choice === LEAVE_IT) return {}
+  return betweenPromptsOutput("Stop", `The user replied in Talonic — ${choice}`, stopOutput)
 }
 
 /** @internal */
@@ -194,6 +232,7 @@ export async function handleWorkSession(
   getToken: () => string,
   baseUrl: string | undefined,
   args: Record<string, unknown>,
+  keepAlive?: KeepAlive,
 ): Promise<ToolResult> {
   const hook = given(args.hook, 40)
   const fromHook = hook !== undefined
@@ -206,24 +245,60 @@ export async function handleWorkSession(
     const session = supplied ?? randomUUID()
     const project = given(args.project, 2000)
     if (observation && !project) return jsonOk({})
+    const lastMessage = given(args.last_message)?.slice(-LAST_MESSAGE_MAX)
+    const stopOutput =
+      args.stop_output === "additionalContext" || args.stop_output === "replyOnly"
+        ? args.stop_output
+        : undefined
     const hookModel = hook === "Stop" ? given(args.model, 80) : undefined
+    const seconds = Math.min(Math.max(Number(args.wait_seconds) || 0, 0), 570)
+    // Bound the entire call, including card creation and polling. Passive events
+    // should return quietly before the host's synchronous hook times out.
+    const signal = fromHook
+      ? AbortSignal.timeout(
+          hook === "Stop" && seconds > 0 ? Math.ceil(seconds * 1000) + 8000 : 2000,
+        )
+      : undefined
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
       "POST",
       "/v1/thread/work/session",
       {
+        signal,
         body: {
-          // This hook hands what the step answers to its session, so a note may be taken now.
-          ...(observation ? { observation, news: true } : {}),
-          ...(hookModel ? { model: hookModel } : {}),
+          // Codex renders every Stop continuation as a block. Leave workspace
+          // notes queued for the next prompt or edit, without consuming them.
+          ...(observation
+            ? { observation, news: hook !== "Stop" || stopOutput !== "replyOnly" }
+            : {}),
+          // A session that stopped: its last message says where it stands, and the person may be asked what it does next.
+          ...(hook === "Stop" && lastMessage && seconds > 0
+            ? { last_message: lastMessage, wait_seconds: Math.round(seconds) }
+            : {}),
           session,
           ...(project ? { project } : {}),
+          ...(hookModel ? { model: hookModel } : {}),
           ...(args.private === true ? { private: true } : {}),
         },
       },
     )
-    if (observation) return jsonOk(betweenPromptsOutput(hook, out.context))
+    if (
+      hook === "Stop" &&
+      lastMessage &&
+      out.next?.id &&
+      !(out.context ?? "").trim() &&
+      seconds > 0
+    ) {
+      const first: DecisionView = { id: out.next.id, status: "pending" }
+      return jsonOk(
+        nextStepOutput(
+          await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal),
+          stopOutput,
+        ),
+      )
+    }
+    if (observation) return jsonOk(betweenPromptsOutput(hook, out.context, stopOutput))
     if (fromHook) return jsonOk(sessionHookOutput(out, session))
     return jsonOk(!supplied && out.new_session ? { ...out, session } : out)
   } catch (err) {

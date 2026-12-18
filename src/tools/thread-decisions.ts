@@ -32,15 +32,16 @@ export interface DecisionView {
 }
 
 /** Keeps a long call's stream alive; a client that ignores it loses nothing. */
-type KeepAlive = () => Promise<void>
+export type KeepAlive = () => Promise<void>
 
 /** Waits on one request in platform-sized steps until it is decided or `seconds` are up. */
-async function waitFor(
+export async function waitFor(
   getToken: () => string,
   baseUrl: string | undefined,
   first: DecisionView,
   seconds: number,
   keepAlive?: KeepAlive,
+  signal?: AbortSignal,
 ): Promise<DecisionView> {
   let view = first
   const until = Date.now() + seconds * 1000
@@ -55,6 +56,7 @@ async function waitFor(
       `/v1/thread/decisions/${view.id}`,
       {
         params: { wait_seconds: step },
+        signal,
       },
     )
     if (keepAlive && Date.now() - lastBeat >= KEEP_ALIVE_MS) {
@@ -105,8 +107,8 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
 }
 
 export const PERMISSION_DESCRIPTION = [
-  "Ask the person, through their Talonic thread, whether Claude Code may make one tool call. Built for Claude Code's PermissionRequest hook (the talonic plugin wires it); the result is that hook's output.",
-  "USE WHEN: Claude Code's permission hook runs this. Not for a model to call on its own: to put a question to the person, use talonic_thread_ask_me.",
+  "Ask the person in Talonic whether their coding assistant may make one tool call.",
+  "USE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
   "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
   "",
   "ARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
@@ -115,13 +117,18 @@ export const PERMISSION_DESCRIPTION = [
 
 const hookText = z.string().max(8000).optional()
 export const permissionInputSchema = {
-  tool: z.string().min(1).max(200).describe("The tool Claude Code wants to use."),
-  command: hookText.describe("For Bash: the command line."),
+  tool: z.string().min(1).max(200).describe("The tool requesting permission."),
+  command: z.string().optional().describe("For shell tools: the command line."),
   file_path: hookText.describe("For file edits: the file."),
   url: hookText.describe("For fetches: the address."),
   description: hookText.describe("What the call is for, as Claude Code describes it."),
   cwd: hookText.describe("The working directory."),
-  session: z.string().max(200).optional().describe("The Claude Code session id."),
+  session: z.string().max(200).optional().describe("The assistant session id."),
+  model: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("The model the session runs on, when the client says."),
   wait_seconds: z
     .union([z.number(), z.string()])
     .optional()
@@ -136,26 +143,50 @@ export async function handlePermission(
   keepAlive?: KeepAlive,
 ): Promise<ToolResult> {
   try {
+    // Never ask the person or match a standing rule on a truncated target.
+    if (typeof args.command === "string" && args.command.length > 8000) return jsonOk({})
+    for (const key of ["file_path", "url", "cwd"]) {
+      if (typeof args[key] === "string" && args[key].length > 2000) return jsonOk({})
+    }
     const call: Record<string, unknown> = {}
-    for (const k of ["tool", "command", "file_path", "url", "description", "cwd", "session"]) {
+    for (const k of [
+      "tool",
+      "command",
+      "file_path",
+      "url",
+      "description",
+      "cwd",
+      "session",
+      "model",
+    ]) {
       const v =
         typeof args[k] === "string"
-          ? (args[k] as string).slice(0, k === "command" ? 8000 : 2000)
+          ? (args[k] as string).slice(0, k === "command" ? 8000 : k === "model" ? 80 : 2000)
           : ""
-      if (v && !/^\$\{[^}]*\}$/.test(v.trim())) call[k] = v
+      if (v.trim() && !/^\$\{[^}]*\}$/.test(v.trim())) call[k] = v
     }
     if (!call.tool) return jsonOk({})
+    if ((call.tool === "Bash" || call.tool === "PowerShell") && !call.command) return jsonOk({})
+    if (
+      ["Edit", "Write", "MultiEdit", "NotebookEdit", "Read"].includes(String(call.tool)) &&
+      !call.file_path
+    )
+      return jsonOk({})
+    if (call.tool === "WebFetch" && !call.url) return jsonOk({})
     const seconds = waitSeconds(args.wait_seconds, DEFAULT_PERMISSION_WAIT)
+    const signal = AbortSignal.timeout(Math.ceil(seconds * 1000) + 8000)
     const first = await apiJson<DecisionView>(
       getToken,
       baseUrl,
       "POST",
       "/v1/thread/decisions/permission",
       {
-        body: { ...call, wait_seconds: Math.min(seconds, PLATFORM_WAIT_MAX, 20) },
+        // Start the card immediately. Only the polling loop spends the reply budget.
+        body: { ...call, wait_seconds: 0 },
+        signal: AbortSignal.timeout(5000),
       },
     )
-    return jsonOk(hookOutput(await waitFor(getToken, baseUrl, first, seconds, keepAlive)))
+    return jsonOk(hookOutput(await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal)))
   } catch {
     // The thread cannot be reached (no grant, not available, offline): the terminal asks as it always did.
     return jsonOk({})
@@ -248,26 +279,36 @@ export const AWAY_DESCRIPTION = [
   "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.",
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
-  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12).",
-  "RETURNS: { away, until }.",
+  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).",
+  "RETURNS: { away, until, everywhere }.",
 ].join("\n")
 
 export const awayInputSchema = {
   away: z.boolean().optional().describe("true: away; false: back at the terminal; omit to read."),
   hours: z.number().min(0.25).max(72).optional().describe("How long they are away (default 12)."),
+  everywhere: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away.",
+    ),
 }
 
 /** @internal */
 export function handleAway(
   getToken: () => string,
   baseUrl: string | undefined,
-  args: { away?: boolean; hours?: number } = {},
+  args: { away?: boolean; hours?: number; everywhere?: boolean } = {},
 ): Promise<ToolResult> {
   return runTool(() =>
-    args.away === undefined
+    args.away === undefined && args.everywhere === undefined
       ? apiJson(getToken, baseUrl, "GET", "/v1/thread/away")
       : apiJson(getToken, baseUrl, "POST", "/v1/thread/away", {
-          body: { away: args.away, ...(args.hours !== undefined ? { hours: args.hours } : {}) },
+          body: {
+            ...(args.away !== undefined ? { away: args.away } : {}),
+            ...(args.hours !== undefined ? { hours: args.hours } : {}),
+            ...(args.everywhere !== undefined ? { everywhere: args.everywhere } : {}),
+          },
         }),
   )
 }

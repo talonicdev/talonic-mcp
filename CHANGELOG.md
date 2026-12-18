@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Match permission fields to the tool in Codex Activity 0.2.2 and Claude Code 0.4.2. Unsupported approvals stay local.
+- Track Codex patch events without patch text, bound the wait for replies and reserve Codex Stop continuations for explicit replies. Claude Code receives follow-ups as additional context.
+
 - Discover classic apps and personal agent screens together. Inspect screen metadata and linked list keys without returning runtime tickets.
 - Find editable lists, page through visible rows, save versioned changes and inspect row history using the caller’s permissions.
 
