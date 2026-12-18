@@ -63,3 +63,20 @@ it("keeps the repository guide identical to the CLI and the bundled MCP resource
   expect(out).toHaveBeenCalledWith(text.trimEnd())
   for (const task of tasks) expect(text).toContain("--try " + task.name)
 })
+
+it("ships the exact synthetic results an agent gets from each command", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs")
+  const dir = "skills/talonic-registry/references/"
+  const read = (name: string) => JSON.parse(readFileSync(dir + name + ".json", "utf8"))
+  const out = vi.fn()
+  expect(await main(["--try"], {}, out)).toBe(0)
+  const { examples } = JSON.parse(out.mock.calls[0]![0])
+  for (const example of examples) expect(read(example.name)).toEqual(example)
+  expect(await main(["--check-approvals"], {}, out)).toBe(2)
+  const approval = JSON.parse(out.mock.calls[1]![0])
+  delete approval.checked_at
+  expect(read("approvals")).toEqual(approval)
+  expect(readdirSync(dir).sort()).toEqual(
+    [...tasks.map((t) => t.name), "approvals"].map((name) => name + ".json").sort(),
+  )
+})
