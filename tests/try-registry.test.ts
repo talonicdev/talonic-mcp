@@ -1,0 +1,65 @@
+import { afterEach, expect, it, vi } from "vitest"
+import { main } from "../src/server"
+import tasks from "../src/preview/registry-guide.json"
+afterEach(() => vi.unstubAllGlobals())
+it("runs the shipped task list without using workspace credentials or network access", async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal("fetch", fetch)
+  const out = vi.fn()
+  expect(
+    await main(
+      ["--try"],
+      { TALONIC_API_KEY: "private-key", TALONIC_BASE_URL: "https://private.invalid" },
+      out,
+    ),
+  ).toBe(0)
+  expect(fetch).not.toHaveBeenCalled()
+  expect(out).toHaveBeenCalledTimes(1)
+  const raw = out.mock.calls[0]![0]
+  expect(raw).not.toContain("private-key")
+  const { examples, own_data } = JSON.parse(raw)
+  expect(examples.map((e: any) => e.name)).toEqual(tasks.map((t) => t.name))
+  for (const example of examples) {
+    expect(example.result.synthetic).toBe(true)
+    expect(example.workspace_step).toBeTruthy()
+  }
+  const results = Object.fromEntries(examples.map((e: any) => [e.name, e.result]))
+  expect(results.talonic_discover_data.tables).toHaveLength(3)
+  expect(results.talonic_reconcile_records.counts.matched).toBe(32)
+  for (const result of [results.talonic_reconcile_records, results.talonic_search_across_sources]) {
+    expect(result.next).toBeNull()
+    expect(result.evidence).toHaveLength(32)
+    expect(new Set(result.evidence.map(JSON.stringify)).size).toBe(32)
+  }
+  expect(results.talonic_monitor_mcp.returned).toBe(1)
+  expect(results.talonic_build_app_draft).toMatchObject({
+    next: expect.any(String),
+    validated: false,
+    saved: false,
+  })
+  expect(own_data.has_account.codex).toContain("talonic-workspace")
+})
+it("selects just one task and rejects arbitrary tools and extra inputs", async () => {
+  const out = vi.fn(),
+    err = vi.fn()
+  expect(await main(["--try", "talonic_monitor_mcp"], {}, out, err)).toBe(0)
+  expect(JSON.parse(out.mock.calls[0]![0]).examples).toHaveLength(1)
+  for (const args of [
+    ["--try", "talonic_ask"],
+    ["--try", "talonic_monitor_mcp", "file"],
+    ["--check", "--try"],
+  ]) {
+    expect(await main(args, {}, out, err)).toBe(1)
+  }
+  expect(out).toHaveBeenCalledTimes(1)
+})
+it("keeps the repository guide identical to the CLI and the bundled MCP resource", async () => {
+  const { readFileSync } = await import("node:fs")
+  const { registryGuideText } = await import("../src/registry-docs")
+  const text = readFileSync("llms.txt", "utf8")
+  const out = vi.fn()
+  expect(await main(["--guide"], { TALONIC_API_KEY: "unused" }, out)).toBe(0)
+  expect(text).toBe(registryGuideText(true) + "\n")
+  expect(out).toHaveBeenCalledWith(text.trimEnd())
+  for (const task of tasks) expect(text).toContain("--try " + task.name)
+})

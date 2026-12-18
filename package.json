@@ -5,7 +5,7 @@
   "description": "MCP server for a shared data registry. Discover connected tables, search documents, reconcile records, track MCP requests and draft internal apps.",
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
-  "homepage": "https://talonic.com",
+  "homepage": "https://talonic.com/docs/data-registry",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/talonicdev/talonic-mcp.git"
@@ -68,6 +68,7 @@
     "src/preview/approval-sample.json",
     "dist",
     "README.md",
+    "llms.txt",
     "LICENSE",
     "CHANGELOG.md"
   ],
@@ -84,7 +85,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
     "check:routes": "node scripts/check-routes.mjs",
     "inventory": "npm run build && node scripts/tool-inventory.mjs --write",
-    "docs:gen": "npm run build && node scripts/gen-docs.mjs --registry && npm run build && node scripts/gen-docs.mjs --mirror",
+    "docs:gen": "npm run build && node scripts/gen-docs.mjs --registry && npm run build && node scripts/gen-docs.mjs --mirror && node dist/server.js --guide > llms.txt",
     "clean": "rm -rf dist coverage",
     "start": "node dist/server.js",
     "start:http": "node dist/http-server.js",

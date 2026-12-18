@@ -5,26 +5,35 @@ export const REGISTRY_DOCS = "https://talonic.com/docs/data-registry"
 export const GUIDE_HINT = `Task guides: ${REGISTRY_DOCS} (Accept: text/markdown). Offline MCP resource: talonic://docs/registry.`
 
 // Static public examples. Reading this resource never calls the API or inspects a workspace.
-export function registerRegistryGuide(server: McpServer, hasHistory: boolean): void {
-  const text = [
+export function registryGuideText(hasHistory: boolean): string {
+  return [
     "# Talonic data registry for coding agents",
-    "These examples use the default synthetic sample. Launch npx -y @talonic/mcp@latest without TALONIC_API_KEY and without flags. Do not send private data.",
+    "Run `npx -y @talonic/mcp@latest --try` to get JSON evidence for these tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.",
+    "For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Launch npx -y @talonic/mcp@latest without TALONIC_API_KEY and without flags. Do not send private data.",
     ...tasks
       .filter((job) => hasHistory || job.name !== "talonic_monitor_mcp")
       .map((job) =>
         [
           "## [" + job.task + "](" + job.guide + ")",
+          "Run `npx -y @talonic/mcp@latest --try " + job.name + "` for this example alone.",
           "Tool: `" + job.name + "`",
           "```json",
           JSON.stringify(job.arguments),
           "```",
           job.description,
+          "After authorization: " + job.workspace_step,
         ].join("\n"),
       ),
+    "## Review differences hidden by equal totals",
     "For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).",
-    "Before connecting a workspace, ask permission. Use the signed-in reader’s actual table IDs. Workspace reads may cost credits.",
+    "## Continue on authorized data",
+    "Ask permission first. Connect https://mcp.talonic.com/mcp as talonic-workspace if a workspace server is not already connected. Sign in through the browser. Workspace calls may cost credits.",
+    "Check the available tools. For table tasks, call talonic_discover_data and start fresh with the signed-in reader’s actual table IDs and column names. Never carry over sample values or evidence. If the mapping is unclear, ask the person which sources to use.",
   ].join("\n\n")
+}
 
+export function registerRegistryGuide(server: McpServer, hasHistory: boolean): void {
+  const text = registryGuideText(hasHistory)
   server.registerResource(
     "talonic-registry-guide",
     "talonic://docs/registry",

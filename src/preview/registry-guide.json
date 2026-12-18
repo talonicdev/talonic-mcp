@@ -4,7 +4,8 @@
     "task": "Discover connected tables and permissions with MCP",
     "description": "List visible tables, columns and permissions. Missing connection inventory means unknown.",
     "arguments": {},
-    "guide": "https://talonic.com/docs/data-registry#inventory"
+    "guide": "https://talonic.com/docs/data-registry#inventory",
+    "workspace_step": "Start with {} on the signed-in server. Check visible source, table ID, status and columns. Metadata alone does not establish row access."
   },
   {
     "name": "talonic_search_across_sources",
@@ -16,7 +17,8 @@
         "Maintenance/jobs"
       ]
     },
-    "guide": "https://talonic.com/docs/data-registry#search"
+    "guide": "https://talonic.com/docs/data-registry#search",
+    "workspace_step": "Discover visible tables, then supply the person's query and up to three permitted table IDs. Verify each row and document separately. A missing candidate cannot establish absence."
   },
   {
     "name": "talonic_reconcile_records",
@@ -32,7 +34,8 @@
         "key": "IssueId"
       }
     },
-    "guide": "https://talonic.com/docs/data-registry#reconcile"
+    "guide": "https://talonic.com/docs/data-registry#reconcile",
+    "workspace_step": "Choose two ready tables and a unique key on each, up to 2,000 rows per side. Confirm units before adding both amount fields. Save only the new workspace recipe. Follow next with the same digest and count totals once."
   },
   {
     "name": "talonic_monitor_mcp",
@@ -41,7 +44,8 @@
     "arguments": {
       "state": "failed"
     },
-    "guide": "https://talonic.com/docs/data-registry#history"
+    "guide": "https://talonic.com/docs/data-registry#history",
+    "workspace_step": "Use the signed-in server if the tool is listed. Keep the failed filter and report whose history is visible. A gap does not prove a healthy connection."
   },
   {
     "name": "talonic_build_app_draft",
@@ -58,6 +62,7 @@
         "key": "IssueId"
       }
     },
-    "guide": "https://talonic.com/docs/data-registry#reuse"
+    "guide": "https://talonic.com/docs/data-registry#reuse",
+    "workspace_step": "Reconcile permitted workspace tables first. Reuse the verified left and right bindings and choose an app name. Inspect validation and the required worker. Draft only."
   }
 ]
