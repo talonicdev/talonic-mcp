@@ -5,19 +5,25 @@
   "description": "Find tables, search documents, reconcile records and trace MCP requests. Try a keyless sample.",
   "websiteUrl": "https://talonic.com/docs/data-registry",
   "icons": [
-    { "src": "https://mcp.talonic.com/favicon.png", "mimeType": "image/png", "sizes": ["32x32"] }
+    {
+      "src": "https://mcp.talonic.com/favicon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "32x32"
+      ]
+    }
   ],
   "repository": {
     "url": "https://github.com/talonicdev/talonic-mcp",
     "source": "github"
   },
-  "version": "0.1.144",
+  "version": "0.1.145",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@talonic/mcp",
-      "version": "0.1.144",
+      "version": "0.1.145",
       "transport": {
         "type": "stdio"
       },
