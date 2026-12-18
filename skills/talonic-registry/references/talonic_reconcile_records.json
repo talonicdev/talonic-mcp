@@ -1,0 +1,372 @@
+{
+  "name": "talonic_reconcile_records",
+  "task": "Compare two tables by key with MCP",
+  "description": "Compare exact keys. Expect 32 matched jobs and issues. Continue with next as offset and the same digest. Count the summary once.",
+  "arguments": {
+    "left": {
+      "table_id": "Maintenance/jobs",
+      "key": "IssueId"
+    },
+    "right": {
+      "table_id": "Maintenance/issues",
+      "key": "IssueId"
+    }
+  },
+  "guide": "https://talonic.com/docs/data-registry#reconcile",
+  "workspace_step": "Choose two ready tables and a unique key on each, up to 2,000 rows per side. Confirm units before adding both amount fields. Save only the new workspace recipe. Follow next with the same digest and count totals once.",
+  "result": {
+    "synthetic": true,
+    "digest": "648bd799565e32dd032a0a4b5947249d6614371a98695d110fba9a4128b741c1",
+    "total": 32,
+    "next": null,
+    "evidence": [
+      {
+        "key": "FX-101839",
+        "state": "matched",
+        "left": [
+          "1"
+        ],
+        "right": [
+          "1"
+        ]
+      },
+      {
+        "key": "FX-101815",
+        "state": "matched",
+        "left": [
+          "2"
+        ],
+        "right": [
+          "2"
+        ]
+      },
+      {
+        "key": "FX-101842",
+        "state": "matched",
+        "left": [
+          "3"
+        ],
+        "right": [
+          "3"
+        ]
+      },
+      {
+        "key": "FX-101830",
+        "state": "matched",
+        "left": [
+          "4"
+        ],
+        "right": [
+          "4"
+        ]
+      },
+      {
+        "key": "FX-101833",
+        "state": "matched",
+        "left": [
+          "6"
+        ],
+        "right": [
+          "6"
+        ]
+      },
+      {
+        "key": "FX-101836",
+        "state": "matched",
+        "left": [
+          "7"
+        ],
+        "right": [
+          "7"
+        ]
+      },
+      {
+        "key": "FX-102013",
+        "state": "matched",
+        "left": [
+          "8"
+        ],
+        "right": [
+          "8"
+        ]
+      },
+      {
+        "key": "FX-101872",
+        "state": "matched",
+        "left": [
+          "9"
+        ],
+        "right": [
+          "9"
+        ]
+      },
+      {
+        "key": "FX-102028",
+        "state": "matched",
+        "left": [
+          "10"
+        ],
+        "right": [
+          "10"
+        ]
+      },
+      {
+        "key": "FX-101803",
+        "state": "matched",
+        "left": [
+          "14"
+        ],
+        "right": [
+          "14"
+        ]
+      },
+      {
+        "key": "FX-101926",
+        "state": "matched",
+        "left": [
+          "15"
+        ],
+        "right": [
+          "15"
+        ]
+      },
+      {
+        "key": "FX-102280",
+        "state": "matched",
+        "left": [
+          "16"
+        ],
+        "right": [
+          "16"
+        ]
+      },
+      {
+        "key": "FX-102286",
+        "state": "matched",
+        "left": [
+          "17"
+        ],
+        "right": [
+          "17"
+        ]
+      },
+      {
+        "key": "FX-101812",
+        "state": "matched",
+        "left": [
+          "18"
+        ],
+        "right": [
+          "18"
+        ]
+      },
+      {
+        "key": "FX-101806",
+        "state": "matched",
+        "left": [
+          "20"
+        ],
+        "right": [
+          "20"
+        ]
+      },
+      {
+        "key": "FX-101971",
+        "state": "matched",
+        "left": [
+          "21"
+        ],
+        "right": [
+          "21"
+        ]
+      },
+      {
+        "key": "FX-101800",
+        "state": "matched",
+        "left": [
+          "24"
+        ],
+        "right": [
+          "24"
+        ]
+      },
+      {
+        "key": "FX-102022",
+        "state": "matched",
+        "left": [
+          "27"
+        ],
+        "right": [
+          "27"
+        ]
+      },
+      {
+        "key": "FX-102238",
+        "state": "matched",
+        "left": [
+          "34"
+        ],
+        "right": [
+          "34"
+        ]
+      },
+      {
+        "key": "FX-102256",
+        "state": "matched",
+        "left": [
+          "35"
+        ],
+        "right": [
+          "35"
+        ]
+      },
+      {
+        "key": "FX-101848",
+        "state": "matched",
+        "left": [
+          "36"
+        ],
+        "right": [
+          "36"
+        ]
+      },
+      {
+        "key": "FX-102058",
+        "state": "matched",
+        "left": [
+          "37"
+        ],
+        "right": [
+          "37"
+        ]
+      },
+      {
+        "key": "FX-102289",
+        "state": "matched",
+        "left": [
+          "38"
+        ],
+        "right": [
+          "38"
+        ]
+      },
+      {
+        "key": "FX-102319",
+        "state": "matched",
+        "left": [
+          "40"
+        ],
+        "right": [
+          "40"
+        ]
+      },
+      {
+        "key": "FX-101851",
+        "state": "matched",
+        "left": [
+          "41"
+        ],
+        "right": [
+          "41"
+        ]
+      },
+      {
+        "key": "FX-102136",
+        "state": "matched",
+        "left": [
+          "42"
+        ],
+        "right": [
+          "42"
+        ]
+      },
+      {
+        "key": "FX-101818",
+        "state": "matched",
+        "left": [
+          "47"
+        ],
+        "right": [
+          "52"
+        ]
+      },
+      {
+        "key": "FX-101809",
+        "state": "matched",
+        "left": [
+          "53"
+        ],
+        "right": [
+          "58"
+        ]
+      },
+      {
+        "key": "FX-100924",
+        "state": "matched",
+        "left": [
+          "62"
+        ],
+        "right": [
+          "65"
+        ]
+      },
+      {
+        "key": "FX-102352",
+        "state": "matched",
+        "left": [
+          "65"
+        ],
+        "right": [
+          "70"
+        ]
+      },
+      {
+        "key": "FX-101365",
+        "state": "matched",
+        "left": [
+          "115"
+        ],
+        "right": [
+          "125"
+        ]
+      },
+      {
+        "key": "FX-100822",
+        "state": "matched",
+        "left": [
+          "137"
+        ],
+        "right": [
+          "150"
+        ]
+      }
+    ],
+    "left": {
+      "table_id": "Maintenance/jobs",
+      "key": "IssueId"
+    },
+    "right": {
+      "table_id": "Maintenance/issues",
+      "key": "IssueId"
+    },
+    "counts": {
+      "missing_key": 0,
+      "matched": 32
+    },
+    "status": "matched",
+    "recipe": {
+      "version": 1,
+      "mode": "sample",
+      "left": {
+        "table_id": "Maintenance/jobs",
+        "key": "IssueId"
+      },
+      "right": {
+        "table_id": "Maintenance/issues",
+        "key": "IssueId"
+      }
+    },
+    "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+    "scope": "Offline synthetic demonstration only."
+  }
+}

@@ -2,6 +2,8 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+**Evaluate before installing.** Read the [portable agent skill](./skills/talonic-registry/SKILL.md) and its [synthetic evidence](./skills/talonic-registry/references/). Try the [approval check](./skills/talonic-registry/references/approvals.json) to see how two discrepancies disappear in a balanced total.
+
 ## Get a result in one command
 
 ```sh
