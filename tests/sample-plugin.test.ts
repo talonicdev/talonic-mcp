@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { expect, it } from "vitest"
 
@@ -33,4 +34,47 @@ it("offers the same static sample without a connection, authentication requireme
     }
   }
   verify("skills/talonic-registry")
+})
+
+it("resolves every task and its evidence from an installed skill directory alone", () => {
+  const plugin = "plugins/talonic-sample"
+  const root = plugin + "/skills/talonic-registry/"
+  const manifest = read(plugin + "/plugin.json")
+  for (const path of [".github/plugin/marketplace.json", ".claude-plugin/marketplace.json"]) {
+    const entry = read(path).plugins.find((p: { name: string }) => p.name === manifest.name)
+    expect(entry.description).toBe(manifest.description)
+    if (path.startsWith(".github")) expect(entry.version).toBe(manifest.version)
+  }
+  expect(read(plugin + "/.claude-plugin/plugin.json").description).toBe(manifest.description)
+  expect(readFileSync(root + "SKILL.md", "utf8")).toContain("](tasks.json)")
+  const local = read(root + "tasks.json")
+  const published = read("tasks.json")
+  expect(local.tasks).toHaveLength(published.tasks.length)
+  expect(JSON.stringify(local)).not.toMatch(/https?:\/\//)
+  for (const [i, entry] of local.tasks.entries()) {
+    const item = published.tasks[i]
+    expect(entry).toMatchObject({
+      id: item.id,
+      task: item.task,
+      tool: item.tool,
+      synthetic: true,
+      snapshot: item.snapshot,
+    })
+    for (const key of ["example", "source"]) {
+      if (!item[key]) {
+        expect(entry[key]).toBeUndefined()
+        continue
+      }
+      const file = entry[key]
+      expect(file.path).toMatch(/^references\/[a-z_]+\.json$/)
+      expect(file.sha256).toBe(item[key].sha256)
+      const bytes = readFileSync(root + file.path)
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(file.sha256)
+      if (key === "example")
+        expect(JSON.parse(bytes.toString()).result).toMatchObject({
+          synthetic: true,
+          snapshot: item.snapshot,
+        })
+    }
+  }
 })

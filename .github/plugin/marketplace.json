@@ -13,8 +13,8 @@
     {
       "name": "talonic-sample",
       "source": "./plugins/talonic-sample",
-      "description": "Try the Talonic data registry on five worked examples with cited rows. Synthetic data only. No account, server or hooks.",
-      "version": "0.1.0"
+      "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required.",
+      "version": "0.1.1"
     }
   ]
 }
