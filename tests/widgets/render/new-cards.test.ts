@@ -25,9 +25,29 @@ describe("app-list widget", () => {
     expect(r.text).toContain("external")
     expect(r.text).toContain("2")
   })
+  it("shows screen status and flags missing classic apps", () => {
+    const r = renderWidget(getAppListWidgetHtml(), {
+      apps: [{ display_name: "Tracker", app_kind: "screen", status: "done", enabled: false }],
+      partial: true,
+      unavailable: ["classic"],
+    })
+    expect(r.text).toContain("Classic apps could not be listed.")
+    expect(r.text).toContain("Tracker")
+    expect(r.text).toContain("Screen")
+    expect(r.text).toContain("done")
+  })
+  it("reports incomplete coverage even if the visible list is empty", () => {
+    const r = renderWidget(getAppListWidgetHtml(), {
+      apps: [],
+      partial: true,
+      unavailable: ["screen"],
+    })
+    expect(r.text).toContain("Screens could not be listed.")
+    expect(r.text).not.toContain("No apps in this workspace.")
+  })
   it("shows an empty state", () => {
     expect(renderWidget(getAppListWidgetHtml(), { apps: [] }).text).toContain(
-      "No apps in this workspace.",
+      "No matching apps to show.",
     )
   })
 })

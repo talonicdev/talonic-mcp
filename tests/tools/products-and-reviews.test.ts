@@ -7,7 +7,7 @@ import { probeSchemaReviewAccess } from "../../src/tools/schema-review"
 
 /**
  * The four probe-gated sets over data products, data policies, workspace
- * data (catalog + suggestions) and schema review: gating, description rules,
+ * data (catalog, kept lists and suggestions) and schema review: gating, description rules,
  * and the exact request every tool builds (method, path, query, body).
  */
 
@@ -45,6 +45,10 @@ const SETS = {
     "talonic_catalog_list",
     "talonic_catalog_get",
     "talonic_catalog_rows",
+    "talonic_kept_lists",
+    "talonic_list_rows",
+    "talonic_write_list_rows",
+    "talonic_list_row_history",
     "talonic_suggestion_questions",
     "talonic_suggestion_answer",
     "talonic_suggestion_mappings",
@@ -165,6 +169,7 @@ describe("descriptions", () => {
     "talonic_data_product_regenerate_ids",
     "talonic_data_product_set_sequence_counter",
     "talonic_schema_review_reject",
+    "talonic_write_list_rows",
   ])("%s is annotated destructive", (name) => {
     expect(ALL._registeredTools[name].annotations).toMatchObject({
       readOnlyHint: false,
@@ -178,6 +183,11 @@ describe("descriptions", () => {
     ).toMatchObject({ readOnlyHint: false, destructiveHint: false })
   })
 })
+
+const edits = [
+  { key: "one", version: 3, values: { Name: "Correction", Note: null } },
+  { key: "two", version: 0, values: { Units: 0, Ready: false } },
+]
 
 const CASES: Array<[string, Record<string, unknown>, string, string, unknown]> = [
   // Data products
@@ -358,6 +368,28 @@ const CASES: Array<[string, Record<string, unknown>, string, string, unknown]> =
     { source_run_id: R, user_schema_id: X },
   ],
   // Workspace data
+  ["talonic_kept_lists", {}, "GET", "/v1/lists", undefined],
+  [
+    "talonic_list_rows",
+    { key: "list.orders", after: "a/2 &", limit: 77 },
+    "GET",
+    "/v1/lists/list.orders/rows?after=a%2F2+%26&limit=77",
+    undefined,
+  ],
+  [
+    "talonic_write_list_rows",
+    { key: "list.orders", rows: edits },
+    "PUT",
+    "/v1/lists/list.orders/rows",
+    { rows: edits },
+  ],
+  [
+    "talonic_list_row_history",
+    { key: "list.orders", row: "a/2 ?#" },
+    "GET",
+    "/v1/lists/list.orders/rows/a%2F2%20%3F%23/history",
+    undefined,
+  ],
   ["talonic_catalog_list", {}, "GET", "/v1/catalog", undefined],
   [
     "talonic_catalog_get",
@@ -501,5 +533,55 @@ describe("request building", () => {
     const tool = ALL._registeredTools["talonic_suggestion_answer"]
     await expect(tool.inputSchema.parseAsync({ question_id: P, option: 21 })).rejects.toThrow()
     await expect(tool.inputSchema.parseAsync({ question_id: "x", option: 1 })).rejects.toThrow()
+  })
+})
+
+describe("kept lists", () => {
+  const key = "list.orders"
+
+  it("passes row versions and the next cursor through to the caller", async () => {
+    const page = { rows: edits.slice(0, 1), next: "one" }
+    const calls = stubFetch(() => Response.json(page))
+    const result = await invoke("talonic_list_rows", { key })
+    expect(JSON.parse(result.content[0].text)).toEqual(page)
+    expect(calls[0]?.url).toBe(API + "/v1/lists/list.orders/rows")
+  })
+
+  it.each([
+    { key: "two", values: { Note: "missing version" } },
+    { version: 0, values: { Note: "missing key" } },
+    { ...edits[1], version: -1 },
+    { ...edits[1], version: "0" },
+    { ...edits[1], version: 1.5 },
+    { ...edits[1], key: " " },
+    { ...edits[1], key: " one" },
+    { ...edits[1], key: "one" },
+    { ...edits[1], values: { Name: 1, name: 2 } },
+    { ...edits[1], values: {} },
+    { ...edits[1], customer_id: "another" },
+  ])("rejects the entire batch before sending any rows for invalid edit %#", async (bad) => {
+    const calls = stubFetch()
+    await expect(
+      invoke("talonic_write_list_rows", { key, rows: [edits[0], bad] }),
+    ).rejects.toThrow()
+    expect(calls).toHaveLength(0)
+  })
+
+  it("checks paths, page size and batch size before sending requests", async () => {
+    const calls = stubFetch()
+    await expect(invoke("talonic_list_row_history", { key, row: ".." })).rejects.toThrow()
+    await expect(invoke("talonic_list_rows", { key: "catalog.orders" })).rejects.toThrow()
+    await expect(invoke("talonic_list_rows", { key, limit: 501 })).rejects.toThrow()
+    const rows = Array.from({ length: 501 }, (_, i) => ({ ...edits[1], key: String(i) }))
+    await expect(invoke("talonic_write_list_rows", { key, rows })).rejects.toThrow()
+    expect(calls).toHaveLength(0)
+  })
+
+  it.each([403, 409])("surfaces %s without retrying or dropping versions", async (status) => {
+    const calls = stubFetch(() => Response.json({ error: "refused" }, { status }))
+    const result = await invoke("talonic_write_list_rows", { key, rows: edits })
+    expect(result.isError).toBe(true)
+    expect(calls).toHaveLength(1)
+    expect(bodyOf(calls[0])).toEqual({ rows: edits })
   })
 })

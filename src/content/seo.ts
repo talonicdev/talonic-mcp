@@ -42,7 +42,6 @@ export const MCP_NAV_SECTIONS: NavSection[] = [
       ...TOOL_NAV,
       // App tools: listed only when the credential can read the workspace's apps.
       { id: "talonic-create-app", label: "talonic_create_app" },
-      { id: "talonic-get-app", label: "talonic_get_app" },
       { id: "talonic-get-app-logic", label: "talonic_get_app_logic" },
       { id: "talonic-get-app-fields", label: "talonic_get_app_fields" },
       { id: "talonic-save-app-draft", label: "talonic_save_app_draft" },

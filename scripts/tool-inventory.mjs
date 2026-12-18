@@ -99,7 +99,7 @@ export const GROUPS = [
   },
   {
     key: "workspace_data",
-    label: "Workspace data (`talonic_catalog_*`, `talonic_suggestion_*`)",
+    label: "Workspace data (`talonic_catalog_*`, `talonic_suggestion_*`, kept lists)",
     audience: "optional",
     gate: "`GET /v1/catalog` probe",
     flags: { includeWorkspaceDataTools: true },

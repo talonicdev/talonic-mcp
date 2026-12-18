@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Discover classic apps and personal agent screens together. Inspect screen metadata and linked list keys without returning runtime tickets.
+- Find editable lists, page through visible rows, save versioned changes and inspect row history using the caller’s permissions.
+
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
 ## [0.1.145] - 2026-12-18

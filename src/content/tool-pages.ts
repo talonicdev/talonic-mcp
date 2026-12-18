@@ -1159,11 +1159,21 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["get answer", "poll ask", "answer status"],
   },
+  talonic_get_app: {
+    task: "apps",
+    seoTitle: "talonic_get_app — Inspect a Classic App or Screen",
+    description:
+      "Read a classic app manifest or inspect a personal agent screen and its linked lists. Supply the app id and optional app kind from talonic_list_apps.",
+    related: [
+      { label: "talonic_list_apps", slug: "talonic-list-apps" },
+      { label: "talonic_kept_lists", slug: "talonic-kept-lists" },
+    ],
+  },
   talonic_list_apps: {
     task: "apps",
     seoTitle: "talonic_list_apps — List the Apps in Your Workspace",
     description:
-      "MCP tool that lists the Talonic Apps in a workspace with their id, name, one-line description, mode and enabled state, and supplies the app ids tools need.",
+      "Find classic apps and personal agent screens you can open. Pass the id and app_kind to talonic_get_app for details and linked list keys.",
     related: [
       {
         label: "talonic_list_decision_tasks",

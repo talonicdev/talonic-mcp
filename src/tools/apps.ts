@@ -4,12 +4,6 @@ import { apiJson, probeAccessState, runTool, type ProbeAnswer } from "./_http.js
 import type { ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
-/**
- * `talonic_list_apps`: the workspace's Talonic Apps. It is the only way a
- * model learns an app's id, which the decision-task tools require; before
- * it existed those tools were listed to every user but unusable.
- */
-
 /** One app as returned by `GET /v1/apps` (only the fields this tool keeps). */
 interface AppManifest {
   id?: string
@@ -21,35 +15,138 @@ interface AppManifest {
   standard?: boolean
 }
 
+interface Screen {
+  id: string
+  title: string
+  status: "open" | "done"
+  kind?: "view" | "decide"
+  why?: string
+  sharedBy?: string
+  table?: string
+}
+
+/** A list's own key and its published table name address the same records. */
+function listKeys(names: unknown[]): string[] {
+  return [
+    ...new Set(
+      names.flatMap((name) =>
+        typeof name === "string" && /^lists?\.[a-z0-9][a-z0-9_]{0,59}$/.test(name)
+          ? [name.replace(/^lists\./, "list.")]
+          : [],
+      ),
+    ),
+  ]
+}
+
+function screenEntry(s: Screen, tables: string[] = []) {
+  return {
+    id: s.id,
+    app_kind: "screen",
+    display_name: s.title,
+    slug: null,
+    description: s.why ?? null,
+    standard: false,
+    mode: null,
+    enabled: s.status === "open",
+    status: s.status,
+    screen_kind: s.kind ?? null,
+    shared_by: s.sharedBy ?? null,
+    list_keys: listKeys([...tables, s.table]),
+  }
+}
+
+/** Project only app metadata. The view also contains user records, executable files and a runtime ticket. */
+export async function screenManifest(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  id: string,
+) {
+  const view = await apiJson<{
+    sheet: Screen & {
+      definition: { tables?: string[]; options?: unknown[]; beside?: { table: string }[] }
+    }
+    unavailable: boolean
+  }>(getToken, baseUrl, "GET", `/v1/thread/sheets/${encodeURIComponent(id)}`)
+  const sheet = view?.sheet
+  if (sheet?.id?.toLowerCase() !== id.toLowerCase() || !sheet.definition) {
+    throw new Error("The requested screen could not be read.")
+  }
+  const appLists = listKeys(sheet.definition.tables ?? [])
+  const related = sheet.definition.beside?.map((set) => set.table) ?? []
+  return {
+    ...screenEntry({ ...sheet, kind: sheet.definition.options?.length ? "decide" : "view" }, [
+      ...appLists,
+      ...related,
+    ]),
+    app_list_keys: appLists,
+    data_set: sheet.table ?? null,
+    related_data_sets: related,
+    records_unavailable: view.unavailable,
+  }
+}
+
 const LIST_APPS_DESCRIPTION = [
-  "List the Talonic Apps in the user's workspace: id, slug, name, one-line description, mode and whether each is enabled.",
-  "",
-  "USE WHEN: the user asks which apps or automations the workspace has, or another tool needs an app_id (talonic_list_decision_tasks needs the id of an app whose mode is 'external').",
-  "NOT FOR: documents (talonic_search) or pipelines/Specs (talonic_list_specs).",
-  "ARGS: enabled_only (default true).",
-  "RETURNS: { apps: [{ id, slug, display_name, description, mode, enabled, standard }] }. mode 'external' means the app hands its decisions to an outside agent through the decision-task tools; other modes decide inside Talonic.",
+  "List the accessible classic Talonic apps and screens, including apps made by the personal agent.",
+  "USE WHEN: finding apps, automations or an id for talonic_get_app. NOT FOR: documents or pipelines.",
+  "ARGS: enabled_only (default true). Pass false to include disabled apps and completed screens.",
+  "RETURNS: apps with id, app_kind (classic or screen), slug, display_name, description, mode, enabled and standard. Only classic apps in external mode use the decision-task tools. Use talonic_get_app to see a screen's bound list_keys. If partial is true, unavailable names the sources that could not be listed.",
 ].join("\n")
+
+async function classicApps(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  enabledOnly: boolean,
+) {
+  const res = await apiJson<{ apps: AppManifest[] }>(getToken, baseUrl, "GET", "/v1/apps", {
+    params: { enabled: enabledOnly ? "true" : undefined },
+  })
+  if (!Array.isArray(res?.apps)) throw new Error("The workspace apps could not be listed.")
+  return res.apps.map((a) => ({
+    id: a.id ?? null,
+    app_kind: "classic",
+    slug: a.slug ?? null,
+    display_name: a.display_name ?? null,
+    description: a.description ?? null,
+    mode: a.mode ?? null,
+    enabled: a.enabled ?? null,
+    standard: a.standard ?? null,
+  }))
+}
+
+async function screens(getToken: () => string, baseUrl: string | undefined, enabledOnly: boolean) {
+  const res = await apiJson<{ sheets: Screen[] }>(getToken, baseUrl, "GET", "/v1/thread/sheets")
+  if (!Array.isArray(res?.sheets)) throw new Error("The screens could not be listed.")
+  return res.sheets.filter((s) => !enabledOnly || s.status === "open").map((s) => screenEntry(s))
+}
 
 /** @internal Exported for tests. */
 export async function handleListApps(
   getToken: () => string,
   baseUrl: string | undefined,
   args: { enabled_only?: boolean },
+  includeScreens = true,
 ): Promise<ToolResult> {
   return runTool(async () => {
-    const res = await apiJson<{ apps?: AppManifest[] }>(getToken, baseUrl, "GET", "/v1/apps", {
-      params: { enabled: args.enabled_only === false ? undefined : "true" },
-    })
-    const apps = (res?.apps ?? []).map((a) => ({
-      id: a.id ?? null,
-      slug: a.slug ?? null,
-      display_name: a.display_name ?? null,
-      description: a.description ?? null,
-      mode: a.mode ?? null,
-      enabled: a.enabled ?? null,
-      standard: a.standard ?? null,
-    }))
-    return { apps, count: apps.length }
+    const enabledOnly = args.enabled_only !== false
+    const [classic, personal] = await Promise.allSettled([
+      classicApps(getToken, baseUrl, enabledOnly),
+      includeScreens ? screens(getToken, baseUrl, enabledOnly) : null,
+    ])
+    if (
+      classic.status === "rejected" &&
+      (personal.status === "rejected" || personal.value === null)
+    ) {
+      throw classic.reason
+    }
+    const apps = [
+      ...(classic.status === "fulfilled" ? classic.value : []),
+      ...(personal.status === "fulfilled" ? (personal.value ?? []) : []),
+    ]
+    const unavailable = [
+      ...(classic.status === "rejected" ? ["classic"] : []),
+      ...(personal.status === "rejected" || !includeScreens ? ["screen"] : []),
+    ]
+    return { apps, count: apps.length, partial: unavailable.length > 0, unavailable }
   })
 }
 
@@ -58,7 +155,12 @@ export async function handleListApps(
  *
  * @public
  */
-export function registerAppsTools(server: McpServer, getToken: () => string, baseUrl?: string) {
+export function registerAppsTools(
+  server: McpServer,
+  getToken: () => string,
+  baseUrl?: string,
+  includeScreens = true,
+) {
   server.registerTool(
     "talonic_list_apps",
     {
@@ -68,7 +170,7 @@ export function registerAppsTools(server: McpServer, getToken: () => string, bas
         enabled_only: z
           .boolean()
           .optional()
-          .describe("Only enabled apps (default true). Pass false to include disabled ones."),
+          .describe("Only enabled apps and open screens (default true)."),
       },
       annotations: {
         title: "List apps",
@@ -79,7 +181,8 @@ export function registerAppsTools(server: McpServer, getToken: () => string, bas
       },
       _meta: widgetToolMeta("listApps"),
     },
-    async (args: { enabled_only?: boolean }) => handleListApps(getToken, baseUrl, args),
+    async (args: { enabled_only?: boolean }) =>
+      handleListApps(getToken, baseUrl, args, includeScreens),
   )
 }
 

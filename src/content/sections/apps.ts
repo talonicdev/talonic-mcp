@@ -75,58 +75,6 @@ export const sections: RawSection[] = [
     ],
   },
   {
-    slug: "talonic-get-app",
-    parentSlug: "tools",
-    title: "talonic_get_app",
-    seoTitle: "talonic_get_app — Get app | Talonic MCP Server Tool",
-    description:
-      "Read one app's manifest: mode, active version, enabled state, contract (what it reads and acts on), output contract, thresholds, triggers, fallback. Part of…",
-    content: [
-      {
-        type: "paragraph",
-        text: "Read one app's manifest: mode, active version, enabled state, contract (what it reads and acts on), output contract, thresholds, triggers, fallback. Listed only when the credential can read the workspace's apps. The platform checks the caller's role, per-app access and key scopes on every call.",
-      },
-      {
-        type: "list",
-        ordered: false,
-        items: [
-          "USE WHEN: inspecting an app before changing or running it. NOT FOR: the editable draft (talonic_get_app_logic) or listing apps (talonic_list_apps).",
-        ],
-      },
-      {
-        type: "param-table",
-        title: "Parameters",
-        params: [
-          {
-            name: "app_id",
-            type: "string",
-            required: true,
-            description:
-              "App id: the UUID `id` from talonic_list_apps or talonic_create_app (not the app_… public id).",
-          },
-        ],
-      },
-    ],
-    related: [
-      {
-        label: "talonic_create_app",
-        slug: "talonic-create-app",
-      },
-      {
-        label: "talonic_get_app_logic",
-        slug: "talonic-get-app-logic",
-      },
-    ],
-    mentions: ["app", "Human Review", "app run"],
-    faq: [
-      {
-        question: "When is this tool listed?",
-        answer:
-          "When the credential can read the workspace's apps. The platform checks the caller's role, per-app access and key scopes on every call.",
-      },
-    ],
-  },
-  {
     slug: "talonic-get-app-logic",
     parentSlug: "tools",
     title: "talonic_get_app_logic",
