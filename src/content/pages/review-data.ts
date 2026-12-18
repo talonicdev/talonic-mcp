@@ -451,9 +451,9 @@ export const REVIEW_AND_DATA_PAGES: Record<string, ToolPage> = {
   },
   talonic_kept_lists: {
     task: "data",
-    seoTitle: "talonic_kept_lists — Find Editable Lists",
+    seoTitle: "talonic_kept_lists — Find Editable Lists for Your Apps",
     description:
-      "Find the lists you can access, including those kept by an app. Inspect their keys, columns, audience and row counts before reading or editing.",
+      "Find the lists you can access, including those kept by an app. Inspect their keys, columns, audience and row counts before reading or editing individual rows.",
     related: [
       { label: "talonic_list_rows", slug: "talonic-list-rows" },
       { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
@@ -461,9 +461,9 @@ export const REVIEW_AND_DATA_PAGES: Record<string, ToolPage> = {
   },
   talonic_list_rows: {
     task: "data",
-    seoTitle: "talonic_list_rows — Read List Rows and Versions",
+    seoTitle: "talonic_list_rows — Read List Rows and Their Versions",
     description:
-      "Read a page of visible rows in key order. Use the returned versions when changing cells and the next cursor to read the rest of the list.",
+      "Read a page of visible rows from a kept list in key order. Use the returned versions when changing cells and the next cursor to read the rest of the list.",
     related: [
       { label: "talonic_kept_lists", slug: "talonic-kept-lists" },
       { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
@@ -474,7 +474,7 @@ export const REVIEW_AND_DATA_PAGES: Record<string, ToolPage> = {
     task: "data",
     seoTitle: "talonic_write_list_rows — Save Versioned List Edits",
     description:
-      "Add rows with stable keys or update selected cells together. Send each row’s version and resolve conflicts against a fresh read before retrying.",
+      "Add rows with stable keys or update selected cells together. Send each row’s current version and resolve conflicts against a fresh read before retrying.",
     related: [
       { label: "talonic_list_rows", slug: "talonic-list-rows" },
       { label: "talonic_list_row_history", slug: "talonic-list-row-history" },
@@ -484,7 +484,7 @@ export const REVIEW_AND_DATA_PAGES: Record<string, ToolPage> = {
     task: "data",
     seoTitle: "talonic_list_row_history — Inspect One Row’s Changes",
     description:
-      "Inspect up to 100 visible changes to a list row, newest first. Compare the before and after values and see who made each change.",
+      "Inspect up to 100 visible changes to a list row, newest first. Compare the before and after values and see who made each change and when it was recorded.",
     related: [
       { label: "talonic_list_rows", slug: "talonic-list-rows" },
       { label: "talonic_write_list_rows", slug: "talonic-write-list-rows" },
