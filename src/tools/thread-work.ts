@@ -41,7 +41,7 @@ export interface WorkSessionAnswer {
 
 /** What a session is told once, at its start, about keeping the project's status current. */
 export const KEEP_CURRENT =
-  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active and a short description of the task. Reuse this session and the same project (the folder name) for each report. Never include a session ID in the text. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
+  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active and a short description of the task. Reuse this session and the same project (the folder name) for each report. Pass model with the short name of the model you run on, so the person can tell their sessions apart. Never include a session ID in the text. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
 
 /**
  * The hook output for one step of a session: what the session should know,
@@ -125,6 +125,7 @@ export const workInputSchema = {
     .uuid()
     .optional()
     .describe("The id of the colleague's request this work is for, from talonic_thread_open_asks."),
+  model: z.string().max(80).optional().describe("The model you run on, by its short name."),
 }
 
 const STATES = new Set(["active", "started", "progress", "blocked", "done"])
@@ -142,6 +143,7 @@ export function handleWork(
     const session = given(args.session, 200)
     const standards = Array.isArray(args.standards) ? args.standards : undefined
     const askId = given(args.ask_id, 40)
+    const model = given(args.model, 80)
     return apiJson<Record<string, unknown>>(getToken, baseUrl, "POST", "/v1/thread/work", {
       body: {
         ...(text ? { text } : {}),
@@ -152,6 +154,7 @@ export function handleWork(
         // Only ever narrows: a false is not sent.
         ...(args.private === true ? { private: true } : {}),
         ...(askId ? { ask_id: askId } : {}),
+        ...(model ? { model } : {}),
       },
     })
   })
@@ -174,6 +177,11 @@ export const workSessionInputSchema = {
     .describe("Keep this project private from the first session onward."),
   session: z.string().max(400).optional().describe("The working session's id."),
   project: z.string().max(4000).optional().describe("The folder or repository worked in."),
+  model: z
+    .string()
+    .max(80)
+    .optional()
+    .describe("Set by a client hook: the model the session runs on."),
   hook: z
     .string()
     .max(40)
@@ -198,6 +206,7 @@ export async function handleWorkSession(
     const session = supplied ?? randomUUID()
     const project = given(args.project, 2000)
     if (observation && !project) return jsonOk({})
+    const hookModel = hook === "Stop" ? given(args.model, 80) : undefined
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
@@ -207,6 +216,7 @@ export async function handleWorkSession(
         body: {
           // This hook hands what the step answers to its session, so a note may be taken now.
           ...(observation ? { observation, news: true } : {}),
+          ...(hookModel ? { model: hookModel } : {}),
           session,
           ...(project ? { project } : {}),
           ...(args.private === true ? { private: true } : {}),

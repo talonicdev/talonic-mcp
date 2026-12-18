@@ -7469,6 +7469,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "The id of the colleague's request this work is for, from talonic_thread_open_asks."
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "required": false,
+        "description": "The model you run on, by its short name."
       }
     ]
   },
@@ -7499,6 +7505,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "The folder or repository worked in."
+      },
+      {
+        "name": "model",
+        "type": "string",
+        "required": false,
+        "description": "Set by a client hook: the model the session runs on."
       },
       {
         "name": "hook",
