@@ -146,15 +146,34 @@ describe("NodeTerm Slack pickup", () => {
     await expect(f.run()).rejects.toThrow("direct reply support")
     expect(f.start).not.toHaveBeenCalled()
   })
-  it("leaves a session alone when local work starts during pickup", async () => {
-    const f = fixture()
-    f.pickup.mockImplementation(() => {
-      f.thread.status.type = "active"
-      return { structuredContent: { reply_id: f.reply.id, text: "Continue" } }
-    })
-    expect((await f.run()).started).toBe(0)
-    expect(f.start).not.toHaveBeenCalled()
-  })
+  it.each([{ status: { type: "active" } }, { updatedAt: 0 }, { cwd: "/different/notes" }])(
+    "leaves a changed session alone during pickup %o",
+    async (change) => {
+      const f = fixture()
+      f.pickup.mockImplementation(() => {
+        Object.assign(f.thread, change)
+        return { structuredContent: { reply_id: f.reply.id, text: "Continue" } }
+      })
+      const skipped = vi.fn()
+      expect(
+        (
+          await pollReplies(
+            f.rpc,
+            Date.now() - 30000,
+            f.windows,
+            f.claim,
+            false,
+            undefined,
+            undefined,
+            skipped,
+          )
+        ).started,
+      ).toBe(0)
+      expect(skipped).toHaveBeenCalledWith(expect.stringContaining("session changed"))
+      expect(JSON.stringify(skipped.mock.calls)).not.toContain("Continue")
+      expect(f.start).not.toHaveBeenCalled()
+    },
+  )
   it("never claims or starts a turn when checking", async () => {
     const f = fixture()
     expect(await f.run(null)).toEqual({ open: 2, ready: 2, started: 0 })
