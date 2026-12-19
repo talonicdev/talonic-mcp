@@ -1,4 +1,4 @@
 interface:
   display_name: "Talonic Data Registry"
-  short_description: "Try a data task and inspect its row evidence"
-  default_prompt: "Use $talonic-registry to show me a reconciliation where the totals agree but individual rows differ."
+  short_description: "Reconcile sample invoices and trace source rows offline"
+  default_prompt: "Use $talonic-registry to show which sample invoices differ from approvals despite equal totals and cite both source rows."

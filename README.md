@@ -36,7 +36,11 @@ Cite the snapshot, table and record ID together. Different tables can reuse the 
 
 **Already have two CSV exports?** [Compare them locally](#compare-two-local-csv-files) without an account or upload. Get a check you can run again with the next exports.
 
-For instructions an agent can load directly, read the [portable agent skill](./skills/talonic-registry/SKILL.md).
+### Reconcile sample invoices with an agent skill
+
+The [portable skill](./skills/talonic-registry/SKILL.md) includes six synthetic examples and the source rows for the invoice check. To add just this skill to a project, run `npx skills add talonicdev/talonic-mcp --skill talonic-registry` and select your agent. Installation needs network access. The examples work offline without a Talonic account or an MCP connection.
+
+Ask “Reconcile the sample invoices against approvals. Which rows differ even though the totals agree? Cite both source rows for each difference.”
 
 **Verify offline behavior.** Install once with `npm install --ignore-scripts @talonic/mcp` in a new project, disconnect and run `node node_modules/@talonic/mcp/scripts/offline/verify.mjs`. The [check](./scripts/offline/verify.mjs) exercises the installed CLI on synthetic inputs with Node fetch, socket connects, DNS lookup and datagram sends blocked. This checks those paths only. Package installation via npm or npx may use the network.
 

@@ -1,6 +1,6 @@
 ---
 name: talonic-registry
-description: Compare two tables, trace a record across sources, inspect access, diagnose an MCP failure or draft an app using Talonic’s offline examples. Use for evaluation and sample questions.
+description: Evaluate Talonic offline with synthetic data. Reconcile invoices against approvals, compare tables by ID, trace records across sources, inspect failed MCP requests or preview an app draft without signing in.
 ---
 
 # Talonic data registry
