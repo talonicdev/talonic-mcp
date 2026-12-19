@@ -71,6 +71,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
     "## Continue on authorized data",
     "Ask permission first. Connect https://mcp.talonic.com/mcp as talonic-workspace if a workspace server is not already connected. Sign in through the browser. Workspace calls may cost credits.",
     "Check the available tools. For table tasks, call talonic_discover_data and start fresh with the signed-in reader’s actual table IDs and column names. Never carry over sample values or evidence. If the mapping is unclear, ask the person which sources to use.",
+    "For an invoice PDF, request available page evidence with talonic_extract and include_provenance. For a total, check talonic_catalog_list and talonic_catalog_rows as the intended reader. Check withheld rows and coverage before using the answer in an internal app. These workspace tools require access and may be unavailable.",
   ].join("\n\n")
 }
 

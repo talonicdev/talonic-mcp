@@ -19,6 +19,25 @@ If `talonic-mcp --help` lists `--guide --json`, run `talonic-mcp --guide --json`
 
 [Agent guide](./llms.txt) · [MCP setup](https://talonic.com/docs/data-registry)
 
+## Choose a data layer for AI agents
+
+Considering TalonicDB for your agents? Try a question about your own documents with [talonic_ask](https://talonic.com/docs/mcp/tools/ask) or send the same JSON body to `POST https://api.talonic.com/v1/ask` with bearer authentication.
+
+```json
+{"question":"Which invoices explain the increase in net spend from April to May? Cite each invoice and flag missing records."}
+```
+
+Use an authorized workspace. Calls may cost credits. For REST, poll `GET /v1/ask/{id}` with the returned `ask_id` after HTTP 202. Review the citations before sharing the answer. Confirm TalonicDB availability for your workspace with Talonic.
+
+| Task | Start here | Check before using the result |
+| --- | --- | --- |
+| Trace totals back to source rows | [Data catalog](https://talonic.com/docs/mcp/tools/catalog-list) and [rows with documents](https://talonic.com/docs/mcp/tools/catalog-rows) | Check coverage, units, duplicate lines and withheld rows before reporting a total. |
+| Assess data governance and permissions | [Inspect visibility](https://talonic.com/docs/mcp/tools/my-data) and [discover accessible tables](https://talonic.com/docs/mcp/tools/discover-data) | Use the intended reader. Metadata alone cannot prove row access. Keep grants unchanged. |
+| Extract invoice lines from a PDF or scan | [Document extraction](https://talonic.com/docs/mcp/tools/extract) with `include_provenance` | Verify each amount against the printed line. A page citation can be missing. |
+| Build an internal app from connected data | [Inspect a draft and its input bindings](./skills/talonic-registry/references/talonic_build_app_draft.json) | A separate worker needs current permission to read the data. A draft installs nothing. |
+
+The registry examples run offline after installation. Workspace calls require permission and can cost credits.
+
 ## Inspect a result before installing
 
 Each link opens synthetic JSON. Start with the question you need to answer. Use the index for the exact tool inputs and SHA-256 checksums.
