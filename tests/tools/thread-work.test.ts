@@ -160,6 +160,15 @@ describe("thread work: a working session", () => {
     expect(String(fetch.mock.calls[0][0])).toBe("https://api.example/v1/thread/work/session/reply")
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(pickup)
     expect(await call({ hook: "TeePickup", pickup })).toEqual({})
+    const receipt = { ...pickup, receipt: "started" }
+    expect(await call({ receipt })).toEqual({})
+    expect(await call({ hook: "TeeReceipt", receipt, pickup })).toEqual({})
+    expect(await call({ hook: "TeeReceipt", receipt: pickup })).toEqual({})
+    expect(fetch).toHaveBeenCalledTimes(2)
+    fetch.mockResolvedValueOnce(ok({ text: "ignored" }))
+    expect(await call({ hook: "TeeReceipt", receipt })).toEqual({})
+    expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual(receipt)
+    expect(String(fetch.mock.calls[2][0])).toBe("https://api.example/v1/thread/work/session/reply")
   })
 
   it("does not consume a queued reply when no prompt time remains", async () => {

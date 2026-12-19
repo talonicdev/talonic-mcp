@@ -90,6 +90,57 @@ function fixture() {
 }
 
 describe("NodeTerm Slack pickup", () => {
+  it("collects ten distinct sessions concurrently, preserving address, receipts and one start per target", async () => {
+    const fixtures = Array.from({ length: 10 }, () => fixture())
+    const ids = fixtures.map((f) => f.thread.id)
+    const signals = fixtures.map((f) => f.reply)
+    const receipts = new Map<string, string>()
+    let active = 0,
+      peak = 0
+    const rpc = async (method: string, p: Record<string, unknown>) => {
+      if (method === "thread/loaded/list") return { data: ids }
+      const i = ids.indexOf(String(p.threadId))
+      const f = fixtures[i]!
+      if (method === "mcpServer/tool/call") {
+        if (p.tool === "talonic_thread_work_read")
+          return { structuredContent: { direct_input: true, replies: [...signals, signals[0]] } }
+        const args = p.arguments as any
+        if (args.receipt) {
+          expect(args.receipt.reply_id).toBe(f.reply.id)
+          receipts.set(f.thread.id, args.receipt.receipt)
+          return {}
+        }
+        expect(args.pickup.reply_id).toBe(f.reply.id)
+        peak = Math.max(peak, ++active)
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        active--
+        return { structuredContent: { reply_id: f.reply.id, text: "Review " + i } }
+      }
+      return f.rpc(method, p)
+    }
+    fixtures[4]!.start.mockRejectedValueOnce(Error("offline"))
+    await expect(
+      pollReplies(
+        rpc,
+        Date.now() - 30000,
+        () => ids,
+        () => true,
+      ),
+    ).rejects.toThrow("offline")
+    expect(peak).toBeGreaterThan(1)
+    expect(peak).toBeLessThanOrEqual(5)
+    fixtures.forEach((f, i) => {
+      expect(f.start).toHaveBeenCalledTimes(1)
+      expect(f.start).toHaveBeenCalledWith(
+        expect.objectContaining({
+          threadId: f.thread.id,
+          input: [expect.objectContaining({ text: expect.stringContaining("Review " + i) })],
+        }),
+      )
+      expect(receipts.get(f.thread.id)).toBe(i === 4 ? "interrupted" : "started")
+    })
+  })
+
   it("checks the target again, sends only the exact reply in durable user input and preserves Codex permissions", async () => {
     const f = fixture()
     expect((await f.run()).started).toBe(1)
@@ -359,6 +410,10 @@ describe("reply coverage", () => {
   })
 
   it("renews a completed wait promptly and paces instant empty or stale responses", () => {
+    const sources = new ReplySources()
+    expect(sources.delay(100, true, 1000)).toBe(250)
+    expect(sources.delay(100, false, 5000)).toBe(250)
+    expect(sources.delay(100, false, 7000)).toBe(7900)
     expect(replyDelay(8200, false)).toBe(250)
     expect(replyDelay(350, true)).toBe(250)
     expect(replyDelay(350, false)).toBe(7650)

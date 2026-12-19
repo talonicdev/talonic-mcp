@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Group simultaneous completions across Talonic, Slack, Telegram and Teams. Support pinned Away and session-scoped continuation in the Codex and Claude Code plugins at 0.4.8.
+- Collect independent replies concurrently and show a verified Codex start or an uncertain handoff on the original card.
+
 - Give connected sessions a private project name and ask directly when the person needs to supply an answer or take a step themselves. The Codex and Claude Code plugins are now at 0.4.7.
 - Let the macOS listener pick up new Tee replies as soon as they arrive. Keep periodic checks if notifications are unavailable.
 - Send your actual Tee reply as Codex input so it stays in the conversation through compaction. Skip the turn if the reply is missing or the session has moved on.

@@ -259,6 +259,10 @@ const replyPickup = z
   .strict()
 
 export const workSessionInputSchema = {
+  receipt: replyPickup
+    .extend({ receipt: z.enum(["started", "interrupted"]) })
+    .optional()
+    .describe("Reserved for a listener reporting the result of one direct handoff."),
   pickup: replyPickup
     .optional()
     .describe("Reserved for the enabled Tee listener. Never request pickup from a model turn."),
@@ -326,6 +330,16 @@ export async function handleWorkSession(
     client?.throwIfAborted()
     // Keep the address nested. Older hosts drop unknown keys and see a
     // hook without a session, so they cannot consume ordinary prompt context.
+    if (hook === "TeeReceipt" || args.receipt !== undefined) {
+      const receipt = workSessionInputSchema.receipt.safeParse(args.receipt)
+      if (hook !== "TeeReceipt" || !receipt.success || !receipt.data || args.pickup !== undefined)
+        return jsonOk({})
+      await apiJson(getToken, baseUrl, "POST", "/v1/thread/work/session/reply", {
+        signal: requestDeadline(1800, client),
+        body: receipt.data,
+      })
+      return jsonOk({})
+    }
     if (hook === "TeePickup" || args.pickup !== undefined) {
       const pickup = replyPickup.safeParse(args.pickup)
       if (
@@ -380,6 +394,7 @@ export async function handleWorkSession(
           // Codex renders every Stop continuation as a block. Leave workspace
           // notes queued for the next prompt or edit, without consuming them.
           ...(observation ? { observation } : {}),
+          ...(!fromHook && supplied ? { companion: true } : {}),
           // Older APIs only accept true or omission. False rejects the entire turn.
           ...(observation && (hook !== "Stop" || stopOutput !== "replyOnly") ? { news: true } : {}),
           // A session that stopped: its last message says where it stands, and the person may be asked what it does next.
