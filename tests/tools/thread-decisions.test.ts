@@ -192,3 +192,57 @@ it("routes a session question once and leaves an active session in the terminal"
     vi.unstubAllGlobals()
   }
 })
+
+describe("bounded and cancellable replies", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("does not apply an approval returned after the caller's deadline", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000)
+    vi.stubGlobal("fetch", async () => {
+      now.mockReturnValue(12_000)
+      return Response.json({ id: "a", status: "decided", decision: "allow" })
+    })
+    const view = await waitFor(() => "t", undefined, { id: "a", status: "pending" }, 10)
+    expect(hookOutput(view)).not.toHaveProperty("hookSpecificOutput")
+  })
+
+  it("cancels the outstanding permission read when the MCP caller disconnects", async () => {
+    const client = new AbortController()
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id: "a", status: "pending" }))
+      .mockImplementationOnce(async (_url, init) => {
+        client.abort()
+        expect(init.signal.aborted).toBe(true)
+        return Response.json({ id: "a", status: "decided", decision: "allow" })
+      })
+    vi.stubGlobal("fetch", send)
+    const result = await handlePermission(
+      () => "t",
+      undefined,
+      { tool: "Bash", command: "ls" },
+      undefined,
+      client.signal,
+    )
+    expect(send.mock.calls[1][1].signal.aborted).toBe(true)
+    expect(result.structuredContent).toEqual({})
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("spends the question's wait once and never sends an already cancelled request", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id: "a", status: "pending" }))
+      .mockResolvedValueOnce(Response.json({ id: "a", status: "decided", choice: "Yes" }))
+    vi.stubGlobal("fetch", send)
+    const q = { question: "Continue?", choices: ["Yes", "No"], wait_seconds: 10 }
+    const result = await handleAskMe(() => "t", undefined, q)
+    expect(JSON.parse(send.mock.calls[0][1].body).wait_seconds).toBe(0)
+    expect(result.structuredContent).toMatchObject({ choice: "Yes" })
+    await handleAskMe(() => "t", undefined, q, undefined, AbortSignal.abort())
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+})
