@@ -17,13 +17,13 @@
     "url": "https://github.com/talonicdev/talonic-mcp",
     "source": "github"
   },
-  "version": "0.1.149",
+  "version": "0.1.150",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@talonic/mcp",
-      "version": "0.1.149",
+      "version": "0.1.150",
       "transport": {
         "type": "stdio"
       },
