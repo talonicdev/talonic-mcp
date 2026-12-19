@@ -159,6 +159,7 @@ export const PERMISSION_DESCRIPTION = [
   "Ask the person in Talonic whether their coding assistant may make one tool call.",
   "USE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
   "A matching standing rule decides immediately. New requests stay in the terminal unless the person is away or enabled cards for unattended sessions. A recent message from the person keeps that session quiet unless the person is away. They can answer a card in Talonic, Slack or Telegram.",
+  "Allow once covers one call. If the connection drops before delivery, the same session can pick up an unused approval for the exact call for up to one hour. If delivery cannot be confirmed, the terminal asks locally.",
   "",
   "ARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
   'RETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: "allow" | "deny" } } } once decided, otherwise {} so the terminal asks.',
@@ -237,7 +238,30 @@ export async function handlePermission(
         signal: requestDeadline(5000, signal),
       },
     )
-    return jsonOk(hookOutput(await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal)))
+    const until = Date.now() + seconds * 1000
+    const reply = await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal)
+    // An immediate permission POST already delivered its approval. A poll only reads it.
+    // Claim that same card once, never replay a write whose receipt may have been lost.
+    if (first.status === "pending" && reply.status === "decided" && reply.decision === "allow") {
+      const remaining = until - Date.now()
+      if (!reply.id || remaining <= 0 || signal.aborted) return jsonOk({})
+      const deadline = requestDeadline(Math.min(remaining, 5000), signal)
+      const receipt = await apiJson<{ id: string; claimed: boolean }>(
+        getToken,
+        baseUrl,
+        "POST",
+        `/v1/thread/decisions/${encodeURIComponent(reply.id)}/claim`,
+        { signal: deadline },
+      )
+      if (
+        deadline.aborted ||
+        Date.now() >= until ||
+        receipt?.id !== reply.id ||
+        receipt.claimed !== true
+      )
+        return jsonOk({})
+    }
+    return jsonOk(hookOutput(reply))
   } catch {
     // The thread cannot be reached (no grant, not available, offline): the terminal asks as it always did.
     return jsonOk({})
