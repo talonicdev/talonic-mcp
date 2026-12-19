@@ -2,6 +2,8 @@
 
 [Read the task index](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json) for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.
 
+Why did supplier spend increase? [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/task.json) with their CSVs. In a separate session, [try April alone](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/april-only.json) and flag missing evidence. Use only the files listed for each task.
+
 Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths and MCP startup flags. Run `npx -y @talonic/mcp@latest --try` for JSON evidence from the five default tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.
 
 For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.
