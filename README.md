@@ -2,6 +2,8 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+**Why did supplier spend increase?** [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/task.json) using their PDFs and CSVs. No account or install required. In a separate session, [try the April-only task](https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/april-only.json) and flag missing evidence.
+
 [Browse the synthetic examples and inspect the records without signing in](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json)
 
 From npm, run `npm view @talonic/mcp examples --json` to get the same index URL and SHA-256 checksum without installing the server. If your version has no `examples` field, use the link above.

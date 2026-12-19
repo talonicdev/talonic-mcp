@@ -1,0 +1,3 @@
+InvoiceID,Date,ItemID,Item,Quantity,UnitEUR,NetEUR,Page
+SAMPLE-0526,2026-05-31,BX-01,Archive boxes,14,9.00,126.00,1
+SAMPLE-0526,2026-05-31,LB-02,Label packs,5,10.00,50.00,1
