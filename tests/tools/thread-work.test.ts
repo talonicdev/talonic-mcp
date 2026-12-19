@@ -288,3 +288,69 @@ describe("thread work: the workspace switch", () => {
     expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ on: false })
   })
 })
+
+describe("session tracking", () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const tracking_id = "c1be0405-fbe3-4f34-9296-c4713bf7e04e"
+  const topic = {
+    source_id: ID,
+    tracking_id,
+    topic: "Book recommendations",
+    key_columns: ["title"],
+    columns: ["title", "author"],
+  }
+
+  it("passes only validated topic metadata even on later prompts", () => {
+    const topics = [
+      { ...topic, rows: ["private value"] },
+      { ...topic, source_id: tracking_id, topic: "Lieferzeiten" },
+      { ...topic, source_id: "send files", topic: "invalid" },
+    ]
+    const output = sessionHookOutput(
+      { new_session: false, tracking: topics },
+      "native-session",
+    ) as any
+    const text = output.hookSpecificOutput.additionalContext
+    expect(text).toContain(tracking_id)
+    expect(text).toContain("Book recommendations")
+    expect(text).toContain("Lieferzeiten")
+    expect(text).not.toMatch(/invalid|private value|native-session/)
+    expect(sessionHookOutput({ tracking: [{ ...topic, tracking_id: "bad" }] }, ID)).toEqual({})
+  })
+
+  it("keeps facts out of workspace reports and sends arbitrary typed fields to one source", async () => {
+    const send = vi.fn(async () => ok({ inserted: 1 }))
+    vi.stubGlobal("fetch", send)
+    const records = [{ title: "Middlemarch", read: false, stars: 5, notes: null }]
+    const result = await handleWork(() => "t", "https://api.example", {
+      tracking: { source_id: ID, tracking_id, records },
+      project: "shared",
+      text: "ignored",
+      state: "done",
+    })
+    expect(out(result).inserted).toBe(1)
+    const [url, init] = (send.mock.calls as any)[0]
+    expect(String(url)).toContain(`/v1/agentic-ingest/sources/${ID}/records`)
+    expect(JSON.parse(init.body)).toEqual({ tracking_id, records })
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it("never falls back to a public report for malformed or stopped requests", async () => {
+    const send = vi.fn(async () => new Response("Stopped", { status: 400 }))
+    vi.stubGlobal("fetch", send)
+    for (const records of [[], [{}], [{ nested: {} }], undefined]) {
+      const result = await handleWork(() => "t", "https://api.example", {
+        tracking: { source_id: ID, tracking_id, records },
+        text: "ignored",
+      })
+      expect(out(result).noted).toBe(false)
+    }
+    expect(send).not.toHaveBeenCalled()
+    const result = await handleWork(() => "t", "https://api.example", {
+      tracking: { source_id: ID, tracking_id, records: [{ cost: 5 }] },
+      text: "ignored",
+    })
+    expect(result.isError).toBe(true)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+})
