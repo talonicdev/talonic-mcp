@@ -463,6 +463,7 @@ export const WORK_STATUS_INSTRUCTIONS: readonly string[] = [
   "same project. Skip that initial report for private work or unclear sharing.",
   "When blocked, done or at a meaningful milestone, call talonic_thread_work once",
   "with the same project, state (blocked, done or active) and one factual line of text.",
+  "Use session_name for one emoji and the project title. If blocked on a human-only step, say what, where and why in user_action.",
   "Reuse the session ID from the hook or session result for each report. Keep secrets, document contents and personal",
   "details out of both the label and text. Only say it was saved after noted: true.",
 ]

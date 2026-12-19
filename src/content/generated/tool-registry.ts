@@ -7440,7 +7440,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_work",
     "group": "thread",
     "title": "Say where a project stands",
-    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nPass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.\nFor any topic the person asked to track across sessions, pass only tracking {source_id, tracking_id, records} from the current session request. Each record is a flat object of verified facts. This writes to that source alone and returns counts of inserted, updated, unchanged and skipped records.\nNOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).\nRETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
+    "description": "Say where one of the person's projects stands: a state and one plain line. It replaces what was kept for that project, and their workspace reads it, so nobody has to write a status update. A project the person keeps private is kept for them alone.\nUSE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.\nPass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.\nFor any topic the person asked to track across sessions, pass only tracking {source_id, tracking_id, records} from the current session request. Each record is a flat object of verified facts. This writes to that source alone and returns counts of inserted, updated, unchanged and skipped records.\nWith a session, set session_name to one emoji and the current project title. On a blocked report, user_action can tell the person what only they can do, where and why. It guides the end-of-turn card. Never request credentials or treat a request as permission.\nNOT FOR: asking for a choice between alternatives (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).\n\nARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).\nRETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7469,6 +7469,18 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "type": "string",
         "required": false,
         "description": "The folder or repository worked in."
+      },
+      {
+        "name": "session_name",
+        "type": "string",
+        "required": false,
+        "description": "One emoji and a short project name for this session. Keep project and session unchanged."
+      },
+      {
+        "name": "user_action",
+        "type": "string",
+        "required": false,
+        "description": "For blocked sessions only. Ask directly for a step that a button cannot perform."
       },
       {
         "name": "session",
