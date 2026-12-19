@@ -84,6 +84,7 @@
     "llms.txt",
     "tasks.json",
     "skills/talonic-registry",
+    "skills/talonic-invoice-reconciliation",
     "scripts/offline",
     "LICENSE",
     "CHANGELOG.md"

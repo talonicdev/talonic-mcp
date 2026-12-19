@@ -38,6 +38,8 @@ Cite the snapshot, table and record ID together. Different tables can reuse the 
 
 ### Reconcile invoice lines with an agent skill
 
+For just the invoice check, [open the standalone skill](./skills/talonic-invoice-reconciliation/SKILL.md) or run `npx skills add talonicdev/talonic-mcp --skill talonic-invoice-reconciliation`. Installation needs network access. The skill includes both synthetic tables and works offline without an MCP server.
+
 The [portable skill](./skills/talonic-registry/SKILL.md) includes six synthetic examples and the source rows for the invoice check. To add just this skill to a project, run `npx skills add talonicdev/talonic-mcp --skill talonic-registry` and select your agent. Installation needs network access. The examples work offline without a Talonic account or an MCP connection.
 
 Ask “Reconcile the sample invoice lines against approvals. Which rows differ even though the totals agree? Cite both source rows for each difference.”
