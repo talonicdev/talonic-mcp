@@ -277,6 +277,34 @@ describe("activity hook transport", () => {
     expect(send).toHaveBeenCalledOnce()
   })
 
+  it("connects without running workspace reports and checks them on tools/list", async () => {
+    const operationsAccess = vi.fn(async () => [])
+    const threadAccess = vi.fn(async () => true)
+    const tokenAccepted = vi.fn(async (token: string) => token === "test-handshake")
+    h = await startHarness({ threadAccess, operationsAccess, tokenAccepted })
+    const post = (body: string) =>
+      localFetch(`${h.baseUrl}/mcp`, {
+        method: "POST",
+        headers: { ...MCP_HEADERS, Authorization: "Bearer test-handshake" },
+        body,
+      })
+    const connected = await post(initializeBody())
+    expect(connected.status).toBe(200)
+    expect(await connected.text()).toContain("talonic_thread_work")
+    expect(tokenAccepted).toHaveBeenCalledWith("test-handshake")
+    expect(threadAccess).toHaveBeenCalledWith("test-handshake")
+    const ready = await post(
+      JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    )
+    expect(ready.status).toBe(202)
+    await ready.text()
+    expect(operationsAccess).not.toHaveBeenCalled()
+    vi.stubGlobal("fetch", async () => Response.json({}))
+    const listed = await post(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }))
+    expect(await listed.text()).toContain("talonic_thread_permission")
+    expect(operationsAccess).toHaveBeenCalledWith("test-handshake")
+  })
+
   it("still discovers the full authorized tool set after an activity call", async () => {
     vi.stubGlobal("fetch", async () => Response.json({}))
     const adminAccess = vi.fn(async () => true)
