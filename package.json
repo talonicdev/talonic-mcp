@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.157",
+  "version": "0.1.158",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "MCP server for a shared data registry. Discover connected tables, search documents, reconcile records, track MCP requests and draft internal apps.",
   "license": "MIT",
