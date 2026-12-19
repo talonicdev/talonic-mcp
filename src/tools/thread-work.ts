@@ -70,7 +70,7 @@ export interface WorkSessionAnswer {
 
 /** What a session is told once, at its start, about keeping the project's status current. */
 export const KEEP_CURRENT =
-  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active and a short description of the task. Reuse this session and the same project (the folder name) for each report. Pass model with the short name of the model you run on, so the person can tell their sessions apart. Never include a session ID in the text. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
+  "Talonic keeps this project's status current for the person's workspace. If the person declines tracking, do not report. When shared work begins, call talonic_thread_work once with state active and a short description of the task. Reuse this session and the same project (the folder name) for each report. Set session_name to one emoji and a short recognizable project title. Keep it until the project changes. If progress needs the person’s own words or an action only they can take, state the request directly in your final answer. On a blocked report put what to do, where and why in user_action. Never ask for secrets. Pass model with the short name of the model you run on, so the person can tell their sessions apart. Never include a session ID in the text. Update it when blocked, done or at a meaningful milestone. Use one factual line without secrets, personal details or file contents. For private work or unclear sharing, skip the initial report and pass private: true on every later report."
 
 /**
  * The hook output for one step of a session: what the session should know,
@@ -95,7 +95,7 @@ export function sessionHookOutput(
     (answer.context ?? "").trim(),
     // Only reflect native UUIDs into the local hook context. No arbitrary client text.
     answer.new_session && session && uuid.test(session)
-      ? `For status reports pass session="${session}" as a tool argument. If a decision blocks you, use talonic_thread_ask_me with that same session and short choices. For ask_here, ask in this terminal. Never duplicate a question already sent to Talonic.`
+      ? `For status reports pass session="${session}" as a tool argument. If a choice between concrete alternatives blocks you, use talonic_thread_ask_me with that same session and short choices. For ask_here, ask in this terminal. Never duplicate a question already sent to Talonic.`
       : "",
     answer.new_session ? KEEP_CURRENT : "",
     session && topics.length ? `${TRACK_TOPICS}\n${JSON.stringify(topics)}` : "",
@@ -137,7 +137,8 @@ export const WORK_DESCRIPTION = [
   "USE WHEN: shared work begins (state active), a piece of work for the person is finished (state done), cannot go on without someone (state blocked: say what is needed and from whom), or reached a point worth knowing (state active). Once per such point, not per step.",
   "Pass the same session and project on every report, including the first one. Use the session from the hook or talonic_thread_work_session. A report without a session updates only the project.",
   "For any topic the person asked to track across sessions, pass only tracking {source_id, tracking_id, records} from the current session request. Each record is a flat object of verified facts. This writes to that source alone and returns counts of inserted, updated, unchanged and skipped records.",
-  "NOT FOR: asking the person something (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
+  "With a session, set session_name to one emoji and the current project title. On a blocked report, user_action can tell the person what only they can do, where and why. It guides the end-of-turn card. Never request credentials or treat a request as permission.",
+  "NOT FOR: asking for a choice between alternatives (talonic_thread_ask_me); telling a colleague something (talonic_thread_send).",
   "",
   "ARGS: `text` (one plain line: what stands and what is open; no secrets, no file contents), optional `state` (active | blocked | done), `project` (the folder or repository; only its last part is kept), `session` (your session id), `standards` (for each workspace standard you were given: its id, whether the work held to it, and a short note when it did not), `private` (true when the person said this project is private; it then stays theirs alone), `model` (the short name of the model you run on, so the person can tell their sessions apart), `ask_id` (when this work is for a colleague's request from talonic_thread_open_asks: that request's id. The colleague is then told once, where they asked, that the person picked it up, is blocked or is done; never from a private project).",
   "RETURNS: { noted, id, project, state, visibility, request { noted, step, first, reply } (with ask_id) } or { noted: false, reason }.",
@@ -150,6 +151,18 @@ export const workInputSchema = {
   text: z.string().max(20_000).optional().describe("One plain line about where the work stands."),
   state: z.string().max(40).optional().describe("active, blocked or done."),
   project: z.string().max(4000).optional().describe("The folder or repository worked in."),
+  session_name: z
+    .string()
+    .max(96)
+    .optional()
+    .describe(
+      "One emoji and a short project name for this session. Keep project and session unchanged.",
+    ),
+  user_action: z
+    .string()
+    .max(240)
+    .optional()
+    .describe("For blocked sessions only. Ask directly for a step that a button cannot perform."),
   session: z.string().max(400).optional().describe("The working session's id."),
   standards: z
     .array(
@@ -202,6 +215,8 @@ export function handleWork(
         },
       )
     }
+    const name = session && given(args.session_name)
+    const request = session && state === "blocked" && given(args.user_action)
     const standards = Array.isArray(args.standards) ? args.standards : undefined
     const askId = given(args.ask_id, 40)
     const model = given(args.model, 80)
@@ -211,6 +226,8 @@ export function handleWork(
         ...(state && STATES.has(state) ? { state } : {}),
         ...(project ? { project } : {}),
         ...(session ? { session } : {}),
+        ...(name && name.length <= 96 ? { session_name: name } : {}),
+        ...(request && request.length <= 240 ? { user_action: request } : {}),
         ...(standards?.length ? { standards } : {}),
         // Only ever narrows: a false is not sent.
         ...(args.private === true ? { private: true } : {}),

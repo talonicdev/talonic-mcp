@@ -81,6 +81,24 @@ describe("thread work: saying where a project stands", () => {
     })
   })
 
+  it("keeps titles separate from routing and sends personal requests only for blocked sessions", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ noted: true }))
+    vi.stubGlobal("fetch", fetch)
+    const report = {
+      session: "one",
+      project: "home",
+      state: "blocked",
+      session_name: "🎼 Spring Recital",
+      user_action: "Reply with your vocal range so I can transpose the score.",
+    }
+    await handleWork(() => "t", undefined, report)
+    await handleWork(() => "t", undefined, { ...report, session: undefined })
+    await handleWork(() => "t", undefined, { ...report, state: "done" })
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(report)
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ project: "home", state: "blocked" })
+    expect(JSON.parse(fetch.mock.calls[2][1].body)).not.toHaveProperty("user_action")
+  })
+
   it("only ever narrows who reads a project, and drops a state it does not know", async () => {
     const fetch = vi.fn().mockImplementation(async () => ok({ noted: true }))
     vi.stubGlobal("fetch", fetch)

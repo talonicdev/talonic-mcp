@@ -215,6 +215,8 @@ Ask “What are my Claude Code and Codex sessions working on?” to see the last
 
 For explicit tracking, call `talonic_thread_work_session` with a project label. Reuse the same project and session ID on each `talonic_thread_work` report. If your client has no ID, use the one returned at the start. Use `private: true` throughout for personal work. To read the last day of sessions, call `talonic_thread_work_read` with `sessions: true` and `days: 1`.
 
+Use `session_name` for a title such as “🎼 Spring Recital”. The title can change without redirecting replies. If you omit it, Talonic can infer a name from the session’s final message. When only the person can take the next step, a blocked report can include `user_action`. For example, “Reply here with your vocal range so I can transpose the score.” The end-of-turn card can then accept a typed reply without suggesting unrelated actions.
+
 ### Hosted MCP
 
 ```jsonc
