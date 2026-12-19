@@ -107,10 +107,12 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@talonic/node": "0.1.25",
     "csv-parse": "6.1.0",
+    "ws": "8.21.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/ws": "8.18.2",
     "jsdom": "^26.1.0",
     "prettier": "^3.4.0",
     "tsup": "^8.3.0",

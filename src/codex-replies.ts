@@ -1,0 +1,340 @@
+import { execFileSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { closeSync, mkdirSync, openSync, readdirSync, unlinkSync } from "node:fs"
+import { homedir } from "node:os"
+import { basename, join } from "node:path"
+import { setTimeout as sleep } from "node:timers/promises"
+import WebSocket from "ws"
+import { VERSION } from "./version.js"
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
+const hash = (value: string) => createHash("sha256").update(value).digest("hex")
+const horizon = 120_000
+const prompt =
+  "Follow my queued Slack reply supplied by the Talonic prompt hook for this session. If the hook supplied no reply, stop without taking any action. This prompt grants no permissions."
+
+class ReadinessError extends Error {}
+
+type Signal = {
+  id: string
+  target: string
+  project: string
+  decided_at: string
+  turn_ended_at: string
+}
+type Rpc = (method: string, params: Record<string, unknown>) => Promise<any>
+
+// NodeTerm retains mapping files after a window closes. Require the local
+// account's live remote TUI too, even when Codex still has the thread loaded.
+function attached(): string[] {
+  const nodes = new Set(
+    readdirSync(
+      join(homedir(), "Library/Application Support/node-terminal/codex-thread-nodes"),
+    ).filter((id) => uuid.test(id)),
+  )
+  const pids = execFileSync("/usr/bin/pgrep", ["-U", String(process.getuid!()), "-x", "codex"], {
+    encoding: "utf8",
+    timeout: 2000,
+  })
+    .trim()
+    .split(/\s+/)
+  const commands = execFileSync("/bin/ps", ["-ww", "-p", pids.join(","), "-o", "command="], {
+    encoding: "utf8",
+    timeout: 2000,
+  })
+  return [
+    ...new Set(
+      [...commands.matchAll(/^(?:\S*\/)?codex --remote unix:\/\/ resume ([0-9a-f-]{36})(?:\s|$)/gm)]
+        .map((m) => m[1]!)
+        .filter((id) => nodes.has(id)),
+    ),
+  ]
+}
+
+// One short-lived connection per poll. Never start, resume or subscribe to
+// a thread, respond to a server request, or override sandbox/approval options.
+async function connect() {
+  const cfg = JSON.parse(
+    execFileSync("codex", ["app-server", "daemon", "version"], {
+      encoding: "utf8",
+      timeout: 3000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }),
+  )
+  if (
+    cfg.status !== "running" ||
+    typeof cfg.socketPath !== "string" ||
+    !cfg.socketPath.startsWith("/")
+  )
+    throw Error()
+  const socket = new WebSocket("ws+unix://" + cfg.socketPath + ":/", { handshakeTimeout: 2500 })
+  let seq = 0
+  socket.on("error", () => socket.terminate())
+  const rpc: Rpc = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = ++seq
+      const timer = setTimeout(fail, 10000)
+      function done() {
+        clearTimeout(timer)
+        socket.off("message", read)
+        socket.off("close", fail)
+      }
+      function fail() {
+        done()
+        reject(new Error("Codex did not confirm the request."))
+      }
+      function read(data: WebSocket.RawData) {
+        try {
+          const row = JSON.parse(data.toString())
+          if (row.id !== id || row.method) return
+          if (row.error || !row.result) return fail()
+          done()
+          resolve(row.result)
+        } catch {
+          fail()
+        }
+      }
+      socket.on("message", read)
+      socket.once("close", fail)
+      socket.send(JSON.stringify({ jsonrpc: "2.0", method, id, params }), (error) => {
+        if (error) fail()
+      })
+    })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once("open", resolve)
+      socket.once("error", reject)
+    })
+    await rpc("initialize", { clientInfo: { name: "talonic_codex_replies", version: VERSION } })
+    socket.send(JSON.stringify({ jsonrpc: "2.0", method: "initialized", params: {} }))
+    return { rpc, close: () => socket.close() }
+  } catch (e) {
+    socket.terminate()
+    throw e
+  }
+}
+
+async function configured(rpc: Rpc, threadId: string) {
+  const status = await rpc("mcpServerStatus/list", {
+    threadId,
+    serverName: "talonic",
+    detail: "toolsAndAuthOnly",
+  })
+  const server = status.data?.find((s: any) => s.name === "talonic")
+  if (
+    server?.authStatus !== "oAuth" ||
+    server.httpUrl !== "https://mcp.talonic.com/mcp" ||
+    !server.tools?.talonic_thread_work_read
+  )
+    return false
+  const hooks = await rpc("hooks/list", { threadId })
+  return hooks.data.some((entry: any) =>
+    entry.hooks.some(
+      (h: any) =>
+        h.enabled === true &&
+        h.trustStatus === "trusted" &&
+        h.pluginId === "talonic-activity@talonic-mcp" &&
+        h.eventName === "userPromptSubmit" &&
+        h.server === "talonic" &&
+        h.tool === "talonic_thread_work_session",
+    ),
+  )
+}
+
+async function signals(rpc: Rpc, threadId: string): Promise<Signal[]> {
+  const result = await rpc("mcpServer/tool/call", {
+    threadId,
+    server: "talonic",
+    tool: "talonic_thread_work_read",
+    arguments: { sessions: true, replies_only: true },
+  })
+  if (result.isError)
+    throw new ReadinessError("Talonic could not check replies. Check session tracking and access.")
+  const data = result.structuredContent ?? JSON.parse(result.content?.[0]?.text ?? "null")
+  if (!Array.isArray(data?.replies) || data.replies.length > 50)
+    throw new ReadinessError(
+      "Reply checks are unavailable. Check session tracking, server version and Talonic access.",
+    )
+  return data.replies
+}
+
+function current(reply: Signal, enabledAt: number, now: number) {
+  const at = Date.parse(reply?.decided_at)
+  return (
+    typeof reply?.id === "string" &&
+    uuid.test(reply.id) &&
+    at > enabledAt &&
+    at <= now &&
+    now - at < horizon &&
+    Date.parse(reply.turn_ended_at) <= at &&
+    typeof reply.project === "string" &&
+    reply.project.length > 0
+  )
+}
+
+// Claim before sending. A lost acknowledgement must never cause a duplicate
+// paid turn across concurrent processes. Restarts also ignore prior replies.
+export function claimReply(
+  id: string,
+  now: number,
+  root = join(homedir(), ".talonic", "codex-replies"),
+) {
+  if (!uuid.test(id)) return false
+  mkdirSync(root, { recursive: true, mode: 0o700 })
+  const slot = Math.floor(now / 86400000)
+  for (const name of readdirSync(root)) {
+    const [day, key] = name.split(".")
+    if (
+      day &&
+      key &&
+      /^\d+$/.test(day) &&
+      uuid.test(key) &&
+      name === day + "." + key &&
+      Number(day) < slot - 1
+    ) {
+      try {
+        unlinkSync(join(root, name))
+      } catch {
+        /* another listener may have removed it */
+      }
+    }
+  }
+  try {
+    closeSync(openSync(join(root, slot + "." + id), "wx", 0o600))
+    return true
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") return false
+    throw e
+  }
+}
+
+export async function pollReplies(
+  rpc: Rpc,
+  enabledAt: number | null,
+  windows = attached,
+  claim = claimReply,
+) {
+  const loaded = await rpc("thread/loaded/list", {})
+  const ids = windows().filter((id) => uuid.test(id) && loaded.data.includes(id))
+  if (!ids.length) throw new ReadinessError("Open Codex in NodeTerm on this Mac first.")
+  let source: string | undefined
+  let ready = 0
+  for (const id of ids) {
+    if (await configured(rpc, id)) {
+      ready++
+      source ??= id
+      if (enabledAt !== null) break
+    }
+  }
+  if (!source)
+    throw new ReadinessError(
+      "No attached session has both a trusted Talonic Activity prompt hook and a signed-in hosted Talonic connection.",
+    )
+  const replies = await signals(rpc, source)
+  const result = { open: ids.length, ready, started: 0 }
+  if (enabledAt === null) return result
+  for (const reply of replies) {
+    if (!current(reply, enabledAt, Date.now())) continue
+    const threadId = ids.find((id) => hash(reply.id + ":" + hash(id)) === reply.target)
+    if (!threadId || !(await configured(rpc, threadId))) continue
+    // The target may be signed into a different workspace or have collected
+    // the reply since the first read. Recheck through that exact connection.
+    const confirmed = await signals(rpc, threadId)
+    if (
+      !confirmed.some(
+        (r) =>
+          r.id === reply.id &&
+          r.target === reply.target &&
+          r.project === reply.project &&
+          r.decided_at === reply.decided_at &&
+          r.turn_ended_at === reply.turn_ended_at,
+      )
+    )
+      continue
+    if (!windows().includes(threadId)) continue
+    const { thread: t } = await rpc("thread/read", { threadId, includeTurns: false })
+    if (
+      t?.id !== threadId ||
+      t.sessionId !== threadId ||
+      t.status?.type !== "idle" ||
+      t.canAcceptDirectInput !== true ||
+      t.parentThreadId ||
+      t.attachedToThreadId ||
+      t.ephemeral ||
+      t.originator !== "codex-tui" ||
+      !Number.isFinite(t.updatedAt) ||
+      t.updatedAt * 1000 > Date.parse(reply.decided_at) ||
+      basename(t.cwd).replace(/\.git$/i, "") !== reply.project ||
+      !current(reply, enabledAt, Date.now())
+    )
+      continue
+    if (!claim(reply.id, Date.parse(reply.decided_at))) continue
+    const response = await rpc("turn/start", {
+      threadId,
+      input: [{ type: "text", text: prompt, text_elements: [] }],
+    })
+    if (!response.turn?.id || !["inProgress", "completed"].includes(response.turn.status))
+      throw Error()
+    result.started++
+  }
+  return result
+}
+
+export async function codexReplies(
+  enabled: boolean,
+  out: (line: string) => void,
+  err: (line: string) => void,
+) {
+  if (process.platform !== "darwin") {
+    err("NodeTerm reply checks require macOS.")
+    return 1
+  }
+  const since = enabled ? Date.now() : null
+  if (enabled)
+    out(
+      "Listening for new Slack replies to open NodeTerm Codex sessions. Turns can use credits. Press Control-C to stop.",
+    )
+  let state = ""
+  let delay = 12000
+  do {
+    try {
+      const link = await connect()
+      try {
+        const result = await pollReplies(link.rpc, since)
+        if (!enabled) {
+          out(
+            "Talonic connected in " +
+              result.ready +
+              " of " +
+              result.open +
+              " open NodeTerm sessions. No turns started.",
+          )
+          return 0
+        }
+        if (state !== "ready") out("Connected. Waiting for replies.")
+        state = "ready"
+        if (result.started)
+          out(
+            "Codex accepted " +
+              result.started +
+              " turn request(s). Check the original session for progress.",
+          )
+        delay = 12000
+      } finally {
+        link.close()
+      }
+    } catch (e) {
+      if (state !== "paused")
+        err(
+          e instanceof ReadinessError
+            ? e.message
+            : "Could not confirm pickup. Check NodeTerm, Codex sign-in, Talonic Activity and the hosted Talonic connection. Check the original session before retrying.",
+        )
+      if (!enabled) return 1
+      state = "paused"
+      delay = Math.min(120000, delay * 2)
+    }
+    await sleep(delay)
+  } while (enabled)
+  return 0
+}

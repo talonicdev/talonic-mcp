@@ -296,6 +296,24 @@ describe("thread work: a working session", () => {
 describe("thread work: reading", () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it("requests reply signals alone and rejects old servers returning session history", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(ok({ replies: [], extra: "private" }))
+      .mockResolvedValueOnce(ok({ sessions: [{ summary: "private" }] }))
+    vi.stubGlobal("fetch", fetch)
+    const read = (sessions = true) =>
+      handleWorkRead(() => "t", "https://api.example", { sessions, replies_only: true })
+    expect((await read(false)).isError).toBe(true)
+    expect(fetch).not.toHaveBeenCalled()
+    expect(out(await read())).toEqual({ replies: [] })
+    const params = new URL(fetch.mock.calls[0][0]).searchParams
+    expect(Object.fromEntries(params)).toEqual({ sessions: "true", replies_only: "true" })
+    const legacy = await read()
+    expect(legacy.isError).toBe(true)
+    expect(JSON.stringify(legacy)).not.toContain("private")
+  })
+
   it("requests only private sessions and refuses a legacy workspace fallback", async () => {
     const fetch = vi
       .fn()
