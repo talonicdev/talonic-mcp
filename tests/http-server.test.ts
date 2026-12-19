@@ -7,6 +7,7 @@
  * cover header / status / streaming behavior end-to-end.
  */
 
+import { offlineAccess } from "./fixtures/http-access"
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import { createServer as createHttpServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -21,21 +22,9 @@ interface HarnessServer {
 async function startHarness(options: CreateRequestHandlerOptions = {}): Promise<HarnessServer> {
   const server = createHttpServer(
     createRequestHandler({
-      growthAccess: async () => false,
-      adminAgentTaskAccess: async () => false,
-      priceBaselineAccess: async () => false,
-      dataProductsAccess: async () => false,
-      dataPoliciesAccess: async () => false,
-      workspaceDataAccess: async () => false,
-      schemaReviewAccess: async () => false,
+      ...offlineAccess,
       agentTasksAccess: async () => true,
       decisionTasksAccess: async () => true,
-      appsToolsetAccess: async () => false,
-      miningAccess: async () => false,
-      toolGroupsAccess: async () => [],
-      operationsAccess: async () => [],
-      tokenAccepted: async () => true,
-      threadKeyLacksScope: async () => false,
       ...options,
     }),
   )
@@ -113,7 +102,7 @@ describe("activity hook transport", () => {
         return Response.json({ status: "ask_here", id: null })
       return Response.json({})
     })
-    h = await startHarness({ tokenAccepted: undefined })
+    h = await startHarness({ tokenAccepted: undefined, threadAccess: undefined })
     const replies = await Promise.all(
       Array.from({ length: 7 }, async (_, id) => {
         const res = await call(id)
@@ -142,7 +131,7 @@ describe("activity hook transport", () => {
       paths.push(new URL(url).pathname)
       return new Response(null, { status: 503 })
     })
-    h = await startHarness()
+    h = await startHarness({ threadAccess: undefined })
     for (const id of [0, 1]) {
       const res = await call(id, "cold-connection")
       expect(res.status).toBe(200)
@@ -291,7 +280,7 @@ describe("activity hook transport", () => {
       if (paths.length === 1) return new Response(null, { status: 502 })
       return Response.json({})
     })
-    h = await startHarness()
+    h = await startHarness({ threadAccess: undefined })
     const rows = await Promise.all(
       Array.from({ length: 7 }, async (_, i) => (await call(i + 1, "cold-recovery")).text()),
     )
@@ -306,7 +295,7 @@ describe("activity hook transport", () => {
   it.each([429, 503])("respects retry-after on HTTP %i during startup", async (status) => {
     const send = vi.fn(async () => new Response(null, { status, headers: { "Retry-After": "30" } }))
     vi.stubGlobal("fetch", send)
-    h = await startHarness()
+    h = await startHarness({ threadAccess: undefined })
     const res = await call(0, "backoff-" + status)
     expect((await res.json()).result.content[0].text).toBe("{}")
     expect(send).toHaveBeenCalledOnce()
