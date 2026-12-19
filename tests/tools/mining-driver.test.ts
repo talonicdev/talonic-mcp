@@ -1,3 +1,4 @@
+import { offlineAccess } from "../fixtures/http-access"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createServer } from "../../src/server-factory"
 import { createRequestHandler } from "../../src/http-server"
@@ -115,22 +116,8 @@ describe("mining driver: gating and auth listing", () => {
 
   it("hosted: an autonomous-only workspace also lists the decision-task tools it closes rounds with", async () => {
     const handler = createRequestHandler({
-      growthAccess: async () => false,
-      adminAgentTaskAccess: async () => false,
-      contractsAccess: async () => false,
-      apAccess: async () => false,
-      docGenAccess: async () => false,
-      partiesAccess: async () => false,
-      masterRecordsAccess: async () => false,
-      submissionsAccess: async () => false,
-      priceBaselineAccess: async () => false,
-      portfolioAccess: async () => false,
-      processesAccess: async () => false,
-      agentTasksAccess: async () => false,
-      decisionTasksAccess: async () => false,
-      appsToolsetAccess: async () => false,
+      ...offlineAccess,
       miningAccess: async () => true,
-      tokenAccepted: async () => true,
     })
     const { createServer: createHttp } = await import("node:http")
     const srv = createHttp(handler)
