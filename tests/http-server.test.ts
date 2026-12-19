@@ -13,6 +13,8 @@ import { createServer as createHttpServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import { createRequestHandler, type CreateRequestHandlerOptions } from "../src/http-server"
 import { WIDGET_URIS } from "../src/widgets/types"
+import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 
 interface HarnessServer {
   server: Server
@@ -456,6 +458,51 @@ describe("HTTP server routing", () => {
     const body = (await res.json()) as Record<string, unknown>
     expect(body["name"]).toBe("talonic")
     expect(body["mcp_endpoint"]).toBe("/mcp")
+  })
+
+  it("GET / offers pinned synthetic examples before connecting a workspace", async () => {
+    const res = await fetch(h.baseUrl + "/", { headers: { Accept: "application/json" } })
+    const body = await res.json()
+    expect(body.description).toMatch(/data registry.*extract.*reconcile/)
+    expect(body.docs).toBe("https://talonic.com/docs/mcp")
+    expect(body.registry_docs).toBe("https://talonic.com/docs/data-registry")
+    expect(body.auth).toContain("Authorization")
+    const bytes = readFileSync(new URL("../tasks.json", import.meta.url))
+    const index = JSON.parse(bytes.toString())
+    const { examples } = body
+    expect(examples.synthetic).toBe(true)
+    expect(examples.boundary).toBe(index.boundary)
+    expect(examples.sha256).toBe(createHash("sha256").update(bytes).digest("hex"))
+    expect(examples.url).toMatch(
+      /^https:\/\/raw\.githubusercontent\.com\/talonicdev\/talonic-mcp\/[a-f0-9]{40}\/tasks\.json$/,
+    )
+    // A client may move between the Registry and the hosted endpoint. Both
+    // should identify the same synthetic evidence before the first tool call.
+    const listing = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
+    const registry = listing._meta["io.modelcontextprotocol.registry/publisher-provided"].examples
+    expect(examples).toMatchObject({
+      url: registry.url,
+      sha256: registry.sha256,
+      boundary: registry.boundary,
+      synthetic: registry.synthetic,
+    })
+    expect(examples.tasks).toEqual(registry.tasks)
+    expect(examples.tasks).toHaveLength(6)
+    for (const [i, entry] of index.tasks.entries()) {
+      const expected = { id: entry.id, task: entry.task, tool: entry.tool }
+      for (const name of ["example", "source"] as const) {
+        const file = entry[name]
+        if (file) Object.assign(expected, { [name]: { url: file.url, sha256: file.sha256 } })
+      }
+      expect(examples.tasks[i]).toEqual(expected)
+    }
+  })
+
+  it("GET / with an event stream still uses the stateless transport", async () => {
+    const res = await fetch(h.baseUrl + "/", { headers: { Accept: "text/event-stream" } })
+    expect(res.status).toBe(405)
+    expect(res.headers.get("allow")).toContain("POST")
+    expect(await res.json()).toMatchObject({ error: "method_not_allowed" })
   })
 
   it("GET /health returns ok (regression)", async () => {

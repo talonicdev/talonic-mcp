@@ -1,0 +1,68 @@
+# Talonic data registry for coding agents
+
+[Read the task index](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json) for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.
+
+Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths and MCP startup flags. Run `npx -y @talonic/mcp@latest --try` for JSON evidence from the five default tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.
+
+For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.
+
+## [Discover connected tables and permissions with MCP](https://talonic.com/docs/data-registry#inventory)
+Run `npx -y @talonic/mcp@latest --try talonic_discover_data` for this example alone.
+Tool: `talonic_discover_data`
+```json
+{}
+```
+List visible tables, columns and permissions. Missing connection inventory means unknown.
+After authorization: Start with {} on the signed-in server. Check visible source, table ID, status and columns. Metadata alone does not establish row access.
+
+## [Search across tables and documents with MCP](https://talonic.com/docs/data-registry#search)
+Run `npx -y @talonic/mcp@latest --try talonic_search_across_sources` for this example alone.
+Tool: `talonic_search_across_sources`
+```json
+{"query":"AHG-04401","table_ids":["Maintenance/jobs"]}
+```
+Find matching table cells and document candidates. The offline note is derived from the table and supplies no independent evidence.
+After authorization: Discover visible tables, then supply the person's query and up to three permitted table IDs. Verify each row and document separately. A missing candidate cannot establish absence.
+
+## [Compare two tables by key with MCP](https://talonic.com/docs/data-registry#reconcile)
+Run `npx -y @talonic/mcp@latest --try talonic_reconcile_records` for this example alone.
+Tool: `talonic_reconcile_records`
+```json
+{"left":{"table_id":"Maintenance/jobs","key":"IssueId"},"right":{"table_id":"Maintenance/issues","key":"IssueId"}}
+```
+Compare exact keys only. Expect 32 matched jobs and issues. This does not check amounts. Use --check-approvals for the separate billing example. Continue with next as offset and the same digest. Count the summary once.
+After authorization: Choose two ready tables and a unique key on each, up to 2,000 rows per side. Confirm units before adding both amount fields. Save only the new workspace recipe. Follow next with the same digest and count totals once.
+
+## [Trace failed MCP requests by client](https://talonic.com/docs/data-registry#history)
+Run `npx -y @talonic/mcp@latest --try talonic_monitor_mcp` for this example alone.
+Tool: `talonic_monitor_mcp`
+```json
+{"state":"failed"}
+```
+Review recorded assistant requests within your permissions. Offline history is simulated. This cannot prove live connectivity.
+After authorization: Use the signed-in server if the tool is listed. Keep the failed filter and report whose history is visible. A gap does not prove a healthy connection.
+
+## [Build an app draft from a reusable data check](https://talonic.com/docs/data-registry#reuse)
+Run `npx -y @talonic/mcp@latest --try talonic_build_app_draft` for this example alone.
+Tool: `talonic_build_app_draft`
+```json
+{"name":"job-check","left":{"table_id":"Maintenance/jobs","key":"IssueId"},"right":{"table_id":"Maintenance/issues","key":"IssueId"}}
+```
+Prepare an app manifest and external worker instructions. No installation or publishing. Replace sample paths with permitted IDs before use.
+After authorization: Reconcile permitted workspace tables first. Reuse the verified left and right bindings and choose an app name. Inspect validation and the required worker. Draft only.
+
+## Compare local CSV files without an account
+
+With permission to read the files, run `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey`. Optionally append `--amount leftAmount rightAmount` for amounts in the same unit. Use exact headers and up to 2,000 data records per file.
+
+Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 requires review, exit 1 means no result.
+
+## Review differences hidden by equal totals
+
+For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).
+
+## Continue on authorized data
+
+Ask permission first. Connect https://mcp.talonic.com/mcp as talonic-workspace if a workspace server is not already connected. Sign in through the browser. Workspace calls may cost credits.
+
+Check the available tools. For table tasks, call talonic_discover_data and start fresh with the signed-in reader’s actual table IDs and column names. Never carry over sample values or evidence. If the mapping is unclear, ask the person which sources to use.

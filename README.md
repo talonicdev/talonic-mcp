@@ -2,7 +2,95 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+[Browse the synthetic examples and inspect the records without signing in](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json)
+
+From npm, run `npm view @talonic/mcp examples --json` to get the same index URL and SHA-256 checksum without installing the server. If your version has no `examples` field, use the link above.
+
+Choose a task in the index and open its `example.url`. For the approval review, open `source.url` to check the original rows. The [bundled index](./tasks.json) includes file paths for offline use.
+
+**Already connected to a sample server?** If `talonic_explore` lists a `view` parameter, call it with `{"view":"tasks"}`. Choose a task and pass its `arguments` to its `tool` on that server. Follow `next` only when `paginated` is true. The default sample compares IDs. The approval sample compares amounts.
+
+You can also use a registry tool’s `inputSchema.examples[0]` directly. To see which tasks use a different sample, read the MCP resource `talonic://docs/registry/tasks.json` if available. The `other_sample` entries require a separate sample server. Never reuse sample arguments on workspace data.
+
+If `talonic-mcp --help` lists `--guide --json`, run `talonic-mcp --guide --json` and choose a task by `id`. The ID comparison and approval review use the same tool on different samples.
+
+- **CLI** — Pass `cli.args` to the same executable. Check `cli.expected_exit` and follow `cli.result_path` through the JSON output. An empty path means the whole response. Exit 2 on the approval review means differences need attention.
+- **MCP** — Remove `TALONIC_API_KEY` from the process environment. Start the same executable over stdio with `mcp.args`, then call `tool` with `arguments`. For tasks marked `mcp.paginated`, collect every page of `evidence`. Repeat the call with the original inputs, the same `digest` and `offset` set to `next` until `next` is null. Count the summary once. The app draft’s `next` field contains advice.
+
+[Agent guide](./llms.txt) · [MCP setup](https://talonic.com/docs/data-registry)
+
+## Inspect a result before installing
+
+Each link opens synthetic JSON. Start with the question you need to answer. Use the index for the exact tool inputs and SHA-256 checksums.
+
+| Question | Example | What to check |
+| --- | --- | --- |
+| Which tables can my agent use? | [Data registry](./skills/talonic-registry/references/talonic_discover_data.json) | Visible columns and access limits |
+| Where does a reference appear across tables and documents? | [Cross-source search](./skills/talonic-registry/references/talonic_search_across_sources.json) | Table, record and field. The sample note repeats table data. |
+| Do these two lists agree? | [Key reconciliation](./skills/talonic-registry/references/talonic_reconcile_records.json) | Matching IDs alone cannot prove matching amounts |
+| How can equal totals hide two discrepancies? | [Approval review](./skills/talonic-registry/references/approvals.json) | Recheck both differences against the [separate source snapshot](./skills/talonic-registry/references/approval_source.json) |
+| Which MCP requests failed? | [MCP request history](./skills/talonic-registry/references/talonic_monitor_mcp.json) | Client and visibility scope. Simulated failures cannot diagnose a live outage. |
+| Can a colleague reuse the check in an internal app? | [App draft](./skills/talonic-registry/references/talonic_build_app_draft.json) | Input bindings and required worker. Nothing is installed. |
+
+Cite the snapshot, table and record ID together. Different tables can reuse the same record ID.
+
+**Already have two CSV exports?** [Compare them locally](#compare-two-local-csv-files) without an account or upload. Get a check you can run again with the next exports.
+
+### Reconcile invoice lines with an agent skill
+
+For just the invoice check, [open the standalone skill](./skills/talonic-invoice-reconciliation/SKILL.md) or run `npx skills add talonicdev/talonic-mcp --skill talonic-invoice-reconciliation`. Installation needs network access. The skill includes both synthetic tables and works offline without an MCP server.
+
+The [portable skill](./skills/talonic-registry/SKILL.md) includes six synthetic examples and the source rows for the invoice check. To add just this skill to a project, run `npx skills add talonicdev/talonic-mcp --skill talonic-registry` and select your agent. Installation needs network access. The examples work offline without a Talonic account or an MCP connection.
+
+Ask “Reconcile the sample invoice lines against approvals. Which rows differ even though the totals agree? Cite both source rows for each difference.”
+
+**Verify offline behavior.** Install once with `npm install --ignore-scripts @talonic/mcp` in a new project, disconnect and run `node node_modules/@talonic/mcp/scripts/offline/verify.mjs`. The [check](./scripts/offline/verify.mjs) exercises the installed CLI on synthetic inputs with Node fetch, socket connects, DNS lookup and datagram sends blocked. This checks those paths only. Package installation via npm or npx may use the network.
+
+## Try a sample plugin without signing in
+
+Choose **Talonic Sample** to read synthetic evidence. Ask “Which billed amounts differ from approvals even though the totals balance? Cite both rows.” The plugin includes a skill and its examples. It has no MCP connection, hooks or CLI. Comparing your own exports requires the separate CLI below. Choose **Talonic Agent** when you need a signed-in workspace.
+
+If you already added the marketplace, skip the first command for your client.
+
+```sh
+# Codex
+codex plugin marketplace add talonicdev/talonic-mcp
+codex plugin add talonic-sample@talonic-mcp
+
+# Claude Code
+claude plugin marketplace add talonicdev/talonic-mcp
+claude plugin install talonic-sample@talonic-mcp
+```
+
+## Get a result in one command
+
+```sh
+npx -y @talonic/mcp@latest --try
+```
+
+This runs five tools against the bundled synthetic registry and exits with JSON. No account, client configuration or credits required. After installation it works offline, even if a workspace key is present. For one task, append its tool name. For example, `npx -y @talonic/mcp@latest --try talonic_reconcile_records` returns all 32 matching keys and their row evidence.
+
+**Reading from a coding agent?** Open the [bundled guide](./llms.txt) or [machine-readable examples](./src/preview/registry-guide.json). Run `npx -y @talonic/mcp@latest --guide` to print the same instructions without visiting the website. Each example includes a `workspace_step` for repeating the task on authorized data.
+
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
+
+## Compare two local CSV files
+
+```sh
+npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference
+```
+
+Supply each file followed by its exact key header. To compare amounts in the same unit, append `--amount OrderNet InvoiceNet`. The CLI reads the two local files, even when a workspace key is configured. No file goes to Talonic. Installing the package may require a network connection. The JSON output contains selected values, so keep it private.
+
+- Check `counts`, `evidence` and `key_review`. Missing keys match nothing. Duplicates stay grouped. Differences in case or surrounding spaces remain separate, with possible matches marked for review.
+- Cite the side and one-based data record number. The header and empty lines are excluded. Quoted newlines stay inside a record. Each source has a SHA-256 digest.
+- Append `--review` to print a private text report with row numbers and signed differences. Append `--recipe-only` instead to print just the settings and baseline. Both preserve the comparison exit code.
+- Save only the returned `recipe` object as `check.json`. It contains column selections, format options and SHA-256 file fingerprints. Keep it private. On replay, `changed_since_baseline` compares each file with its original bytes. A null value means no prior baseline. Use `record_sha256` to trace unchanged rows after reordering. Identical records share a fingerprint. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
+- Exit 0 means every key matched one to one and any requested amounts agreed. Exit 2 means review or empty input. Exit 1 means no result. Two empty files never count as a match.
+
+Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. By default amounts use a decimal point without grouping. For German numbers such as `"1.234,56 €"`, append `--locale de-DE --currency €` after the amount columns. Both files must use the chosen conventions and Latin digits. A specified currency symbol or three-letter code must appear on every amount. There is no conversion. Invalid amounts prevent totals. This local command does not grant MCP clients access to files.
+
+For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
 
 ## Find the right tool
 
@@ -458,9 +546,11 @@ Contributing to docs or adding a tool? Read [`AGENTS.md`](AGENTS.md) and [`docs/
 
 ## Privacy
 
-This MCP server is a thin client. It does **not** collect, store, log, or transmit any data on its own. Every tool call is forwarded directly to `api.talonic.com` using your credential, and the response is returned verbatim. The server does not persist API keys, inputs, outputs, or document contents beyond a single tool call; sends no analytics or telemetry; and reads/writes files only at the `file_path` you explicitly pass, only for that call's duration.
+**Offline samples.** Start the local stdio server without `TALONIC_API_KEY` to use synthetic records. Sample tool calls run locally and send no workspace requests or usage events. Installing the package can require network access. Keep private data out of sample calls.
 
-What Talonic does with uploaded data is governed by [talonic.com/privacy](https://talonic.com/privacy): documents are processed for OCR + extraction, results live in your isolated workspace at app.talonic.com, and workspace data is not shared with third parties. To delete state, remove documents/schemas in the dashboard or revoke the API key. Privacy questions specific to this integration: `info@talonic.ai`.
+**Connected workspaces.** Connecting with a workspace key or signing in to the hosted server allows tools to call the Talonic API under your permissions. The hosted service can count connection attempts. Workspaces with work status enabled can report successful calls by workspace, UTC day, client family and connection method.
+
+See [Talonic’s privacy policy](https://talonic.com/privacy) for data processing details. For integration questions, contact `info@talonic.ai`.
 
 ## License
 

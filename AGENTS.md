@@ -9,6 +9,8 @@ This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that
 
 ---
 
+Choose a synthetic result by task from [tasks.json](./tasks.json) without installing a package. Start with the [local agent guide](./llms.txt) and [JSON examples](./src/preview/registry-guide.json). Run `npx -y @talonic/mcp@latest --try` for synthetic evidence without a workspace.
+
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 ## ⚠️ #1 footgun: there are TWO parallel docs surfaces

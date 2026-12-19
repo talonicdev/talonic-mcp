@@ -10,6 +10,11 @@
       "name": "talonic-agent",
       "source": "./claude-code/talonic-agent",
       "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic. Handle permissions and decisions in your Talonic thread."
+    },
+    {
+      "name": "talonic-sample",
+      "source": "./plugins/talonic-sample",
+      "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required."
     }
   ]
 }

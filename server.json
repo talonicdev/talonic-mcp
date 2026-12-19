@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.talonicdev/talonic-mcp",
   "title": "Talonic",
-  "description": "Find tables, search documents, reconcile records and trace MCP requests. Try a keyless sample.",
+  "description": "Data registry. Search tables and documents, reconcile invoices and try six examples without a key.",
   "websiteUrl": "https://talonic.com/docs/data-registry",
   "icons": [
     {
@@ -36,5 +36,77 @@
         }
       ]
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "examples": {
+        "synthetic": true,
+        "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json",
+        "sha256": "edd648a955eccd1339010ee22584dc517979a046a1b3deb11369f29bf5cfdca9",
+        "usage": "Choose a task below. Read example.url for the result and source.url when present for the original rows. The full index at url includes sample inputs.",
+        "verification": "Compare SHA-256 against the downloaded bytes before parsing. Cite snapshot, table and record ID together. IDs repeat across tables.",
+        "boundary": "Examples cannot answer questions about private data. Never copy sample arguments into a connected workspace.",
+        "tasks": [
+          {
+            "id": "talonic_discover_data",
+            "task": "Discover connected tables and permissions with MCP",
+            "tool": "talonic_discover_data",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/talonic_discover_data.json",
+              "sha256": "dcf56bc35153f7394c04cb271f8d7d848fd74603a4029439c9c3042514f7e653"
+            }
+          },
+          {
+            "id": "talonic_search_across_sources",
+            "task": "Search across tables and documents with MCP",
+            "tool": "talonic_search_across_sources",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/talonic_search_across_sources.json",
+              "sha256": "47bf0f3d77ff1c59e1cb0776dfc96f2634ac1c88fb8720bb41a6e14d8fa065f3"
+            }
+          },
+          {
+            "id": "talonic_reconcile_records",
+            "task": "Compare two tables by key with MCP",
+            "tool": "talonic_reconcile_records",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/talonic_reconcile_records.json",
+              "sha256": "49931486746c7c6ce4c0cfe91e19d84389af447558496482a13ce1b1461c7a49"
+            }
+          },
+          {
+            "id": "talonic_monitor_mcp",
+            "task": "Trace failed MCP requests by client",
+            "tool": "talonic_monitor_mcp",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/talonic_monitor_mcp.json",
+              "sha256": "d5838c6ca2805d4e5a74d36c508ff4d3ebaf44e9f97c9ed6b11c35221c89f6fb"
+            }
+          },
+          {
+            "id": "talonic_build_app_draft",
+            "task": "Build an app draft from a reusable data check",
+            "tool": "talonic_build_app_draft",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/talonic_build_app_draft.json",
+              "sha256": "a34dddae3906e3d39a4fb5b42280c93feb78dc2fb4b067cf68932708fe85c462"
+            }
+          },
+          {
+            "id": "billing_approval_review",
+            "task": "Which billed amounts differ from approvals even when the totals agree?",
+            "tool": "talonic_reconcile_records",
+            "example": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approvals.json",
+              "sha256": "92e569189b8960f8407d5305ed5315d8f713a1adbb6e2236f40dc48e12cc88ed"
+            },
+            "source": {
+              "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approval_source.json",
+              "sha256": "76553d1bd16fb5b895f9c059f877f2e002f918551e834c7534d0bb4fe7baac47"
+            }
+          }
+        ]
+      }
+    }
+  }
 }

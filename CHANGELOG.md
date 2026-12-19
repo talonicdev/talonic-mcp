@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Inspect six synthetic examples with `npm view @talonic/mcp examples --json` before installation. The index includes source links and checksums.
+- Use `--try` to run a synthetic example offline or `--guide --json` to list the CLI and MCP instructions. The container includes the same index.
+- The offline server starts with a runnable tool call for clients without resource access. Request `{"view":"tasks"}` from `talonic_explore` for five sample calls. The tool schemas and the `talonic://docs/registry/tasks.json` resource use the active sample’s columns.
+- Compare local CSV files by key with `--compare-csv`. Use the separate approval example to see amount differences even when totals agree.
+
 ## [0.1.158] - 2026-12-19
 
 - Let the macOS listener pick up new Tee replies as soon as they arrive. Keep periodic checks if notifications are unavailable.

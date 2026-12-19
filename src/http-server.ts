@@ -67,6 +67,9 @@ import { GOVERNANCE_PROBES } from "./tools/governance.js"
 import { getWidgetTemplateHtml, getWidgetTemplateMeta } from "./widgets/register.js"
 import { FAVICON_BYTES } from "./favicon.js"
 import { SERVER_NAME, VERSION } from "./version.js"
+import { REGISTRY_DOCS } from "./registry-docs.js"
+import pkg from "../package.json" with { type: "json" }
+import index from "../tasks.json" with { type: "json" }
 
 // Node 18 has no global `crypto`; the MCP SDK's HTTP transport calls
 // `crypto.randomUUID()` / `crypto.getRandomValues()` on it. engines is >=18.
@@ -75,6 +78,24 @@ if (!(globalThis as { crypto?: unknown }).crypto) {
 }
 
 const PORT = Number(process.env["PORT"] ?? 3000)
+
+// The public examples describe synthetic results, independent of the tools a
+// connected reader can see. Keep local paths and sample inputs out of discovery.
+function publicFile({ url, sha256 }: { url: string; sha256: string }) {
+  return { url, sha256 }
+}
+
+const examples = {
+  ...pkg.examples,
+  boundary: index.boundary,
+  tasks: index.tasks.map(({ id, task, tool, example, source }) => ({
+    id,
+    task,
+    tool,
+    example: publicFile(example),
+    ...(source ? { source: publicFile(source) } : {}),
+  })),
+}
 
 /** How long a probe answer is trusted; access changes only on deploy or app install. */
 const PROBE_TTL_MS = 5 * 60 * 1000
@@ -1024,12 +1045,14 @@ export function createRequestHandler(
             name: SERVER_NAME,
             version: VERSION,
             description:
-              "Talonic MCP server. Extract structured, schema-validated data from any document.",
+              "Talonic MCP data registry. Find tables, search across documents and connected sources, extract structured data, reconcile records and draft internal apps. Inspect synthetic examples without signing in.",
             mcp_endpoint: "/mcp",
             health_endpoint: "/health",
             oauth_protected_resource_endpoint: "/.well-known/oauth-protected-resource",
             auth: "Provide a Talonic API key (tlnc_...) or an OAuth 2.1 access token via Authorization: Bearer ... header. API keys may also be passed via ?apiKey=tlnc_... query param; never put OAuth tokens in URLs.",
             docs: "https://talonic.com/docs/mcp",
+            registry_docs: REGISTRY_DOCS,
+            examples,
           }),
         )
         return

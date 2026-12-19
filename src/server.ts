@@ -15,6 +15,10 @@ import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { runRecipe, workspaceRegistry } from "./tools/registry-jobs.js"
 import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/server.js"
+import { checkCsv } from "./local-csv.js"
+import { runnableTasks } from "./sample-tasks.js"
+import { registryGuideText } from "./registry-docs.js"
+import { tryRegistry } from "./preview/try.js"
 import { createServer } from "./server-factory.js"
 import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
@@ -53,7 +57,15 @@ import { SERVER_NAME, VERSION } from "./version.js"
 const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
+  talonic-mcp --guide                  Read the offline guide
+  talonic-mcp --guide --json           List six synthetic tasks with CLI and MCP instructions
+  talonic-mcp --try [tool]             Run five default examples or one named tool
+  talonic-mcp --check-approvals        Compare invoiced and approved amounts (exit 2 for review)
   talonic-mcp                          Start the server on stdio (default)
+  talonic-mcp --compare-csv left.csv leftKey right.csv rightKey [--amount leftAmount rightAmount [--locale de-DE] [--currency EUR]]
+  talonic-mcp --check-csv recipe.json left.csv right.csv
+                                       Compare local files offline (0 matched, 2 review or empty, 1 error)
+  Append --review for plain text or --recipe-only for replay JSON to either CSV command.
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
   talonic-mcp --check-tee-replies      Check the listener, Claude Code and each Codex terminal without starting work
   talonic-mcp --tee-replies            Listen for new Tee replies in Codex and Claude Code (may incur costs)
@@ -61,8 +73,8 @@ USAGE
   talonic-mcp --claude-replies         Listen for new Claude Code replies with TALONIC_API_KEY (may incur costs)
   talonic-mcp --check-codex-replies    Check NodeTerm and Talonic connectivity without starting work
   talonic-mcp --codex-replies          Start idle NodeTerm Codex turns for new Slack replies (may incur costs)
+  talonic-mcp --sample                 Start the offline MCP sample without a key
   talonic-mcp --sample-approvals       Start the offline MCP approval example
-  talonic-mcp --check-approvals        Compare billed and approved amounts offline (exit 2)
   talonic-mcp --check-sample           Run the built-in synthetic check offline
   talonic-mcp --help                   Show this help message
   talonic-mcp --version                Show version
@@ -73,14 +85,14 @@ ENVIRONMENT
 
   TALONIC_BASE_URL   (optional)        Override the API base URL.
 
-USAGE FROM AN MCP CLIENT (Claude Desktop example)
-  Add to claude_desktop_config.json:
+OFFLINE SAMPLE FROM AN MCP CLIENT
+  Omit TALONIC_API_KEY from the client environment. Add this to claude_desktop_config.json
+  and call talonic_explore for a synthetic result with row evidence.
     {
       "mcpServers": {
         "talonic": {
           "command": "npx",
-          "args": ["-y", "@talonic/mcp"],
-          "env": { "TALONIC_API_KEY": "tlnc_..." }
+          "args": ["-y", "@talonic/mcp"]
         }
       }
     }
@@ -128,13 +140,47 @@ export async function main(
     if (argv.length !== 1) return 1
     return codexReplies(argv[0] === "--codex-replies", out, err)
   }
-  const apiKey = env["TALONIC_API_KEY"]
-  if (argv[0] === "--sample-approvals") {
-    if (argv.length !== 1 || apiKey !== undefined) {
-      err("Run --sample-approvals alone without TALONIC_API_KEY.")
+  if (argv[0] === "--compare-csv" || argv[0] === "--check-csv") return checkCsv(argv, out, err)
+  if (argv[0] === "--guide") {
+    if (argv.length === 1) {
+      out(registryGuideText(true))
+      return 0
+    }
+    if (argv.length !== 2 || argv[1] !== "--json") {
+      err("Use --guide for Markdown or --guide --json for runnable examples.")
       return 1
     }
-    await createPreviewServer(true).connect(new StdioServerTransport())
+    try {
+      out(JSON.stringify(runnableTasks()))
+      return 0
+    } catch {
+      err("The bundled task index is unavailable. Use --guide for the offline guide.")
+      return 1
+    }
+  }
+  if (argv.includes("--try")) {
+    if (argv[0] !== "--try" || argv.length > 2) {
+      err("Use --try alone or --try followed by one registry tool name.")
+      return 1
+    }
+    try {
+      out(JSON.stringify(await tryRegistry(argv[1])))
+      return 0
+    } catch {
+      err(
+        "Offline example unavailable. Run --try alone for all registry tasks. No workspace was queried.",
+      )
+      return 1
+    }
+  }
+  const apiKey = env["TALONIC_API_KEY"]
+  const sample = argv.find((flag) => flag === "--sample" || flag === "--sample-approvals")
+  if (sample) {
+    if (argv.length !== 1 || apiKey !== undefined) {
+      err(`Run ${sample} alone without TALONIC_API_KEY.`)
+      return 1
+    }
+    await createPreviewServer(sample === "--sample-approvals").connect(new StdioServerTransport())
     return 0
   }
   const demo = argv[0] === "--check-sample" || argv[0] === "--check-approvals"

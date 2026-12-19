@@ -4,7 +4,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import approvalData from "./approval-sample.json" with { type: "json" }
 import original from "./sample.json" with { type: "json" }
-import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "../registry-docs.js"
+import { GUIDE_HINT, REGISTRY_DOCS, guideTasks, registerRegistryGuide } from "../registry-docs.js"
+import { registerSampleTasks, SAMPLE_TASKS_URI, sampleTaskMenu } from "../sample-tasks.js"
 import { SERVER_BRAND, SERVER_NAME, VERSION } from "../version.js"
 
 // Only the reviewed public projection from platform/packages/api/src/api/sandbox.
@@ -165,6 +166,7 @@ function projection(approvals: boolean) {
 
   return {
     sample,
+    snapshot,
     catalog,
     links,
     trace,
@@ -192,58 +194,74 @@ const annotations = {
 }
 // The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
 // Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
-const ownData = {
+export const ownData = {
   when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
   has_account: {
     connect: "https://mcp.talonic.com/mcp",
+    codex:
+      "codex mcp add talonic-workspace --url https://mcp.talonic.com/mcp && codex mcp login talonic-workspace",
     claude_code: "claude mcp add --transport http talonic-workspace https://mcp.talonic.com/mcp",
     note: "The person signs in to Talonic in the browser. No API key is needed. Keep the name talonic-workspace: this sample may already be registered as talonic. Use talonic-workspace for the person's data and this server only for the sample.",
   },
+  resume:
+    "After permission and sign-in, list the workspace tools. Start with talonic_discover_data for table tasks. Use only visible workspace IDs and columns. Never reuse sample identifiers, evidence, recipes or cursors. Workspace calls may cost credits.",
   no_account: {
     sign_up: "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview",
     note: "Free plan, no card. The person signs up themselves. A new workspace may have to wait before it opens.",
   },
 }
 export function createPreviewServer(approvals = false) {
-  const { sample, catalog, links, trace, result, page, offset, all } = approvals
+  const { sample, snapshot, catalog, links, trace, result, page, offset, all } = approvals
     ? approval
     : standard
   const server = new McpServer(
     { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
+        'Offline synthetic sample. Call talonic_explore with {"view":"tasks"} for five runnable examples. ' +
         GUIDE_HINT +
-        " Offline synthetic sample. Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
+        ` Read ${SAMPLE_TASKS_URI} for the JSON task index.` +
+        " Call talonic_explore with {} for linked records and row evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from the overview. Sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
   )
-  registerRegistryGuide(server, true)
+  const { left, right } = previewRecipe(approvals)
+  const comparison = { tool: "talonic_reconcile_records", arguments: { left, right } }
+  const approvalPair = approvals ? comparison.arguments : undefined
+  const examples = guideTasks(approvalPair)
+  const approvalHint = approvals
+    ? {}
+    : {
+        approval_sample:
+          "Restart offline with --sample-approvals to compare billed and approved amounts.",
+      }
+  registerRegistryGuide(server, true, approvalPair)
+  registerSampleTasks(server, snapshot)
   server.registerTool(
     "talonic_explore",
     {
       title: "Explore a sample data registry",
       description:
-        "Start here without credentials. Discover synthetic tables, columns, key relationships and a worked result with row evidence. No network calls, credits or private data.",
+        'Start here without credentials. Use {"view":"tasks"} for five runnable tool calls on this synthetic sample. Omit view for tables, relationships and a worked result with row evidence.',
       annotations,
-      inputSchema: {},
+      inputSchema: {
+        view: z
+          .enum(["overview", "tasks"])
+          .optional()
+          .describe("Choose a task or inspect the sample. Defaults to overview."),
+      },
     },
-    async () =>
-      result({
+    async ({ view }) => {
+      if (view === "tasks") return result({ ...sampleTaskMenu(examples), ...approvalHint })
+      return result({
         tables: catalog,
-        comparison: {
-          tool: "talonic_reconcile_records",
-          arguments: { left: previewRecipe(approvals).left, right: previewRecipe(approvals).right },
-        },
-        ...(!approvals
-          ? {
-              approval_sample:
-                "Restart offline with --sample-approvals to compare billed and approved amounts.",
-            }
-          : {}),
+        comparison,
+        ...approvalHint,
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
         own_data: ownData,
-      }),
+      })
+    },
   )
   server.registerTool(
     "talonic_sample_search",
@@ -287,6 +305,6 @@ export function createPreviewServer(approvals = false) {
     },
     async ({ value, offset }) => result(trace(value, offset)),
   )
-  registerRegistryJobs(server, previewRegistry(approvals))
+  registerRegistryJobs(server, previewRegistry(approvals), examples)
   return server
 }

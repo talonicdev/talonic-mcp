@@ -2,10 +2,16 @@
   "name": "@talonic/mcp",
   "version": "0.1.158",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "MCP server for a shared data registry. Discover connected tables, search documents, reconcile records, track MCP requests and draft internal apps.",
+  "description": "MCP data registry. Search tables and documents. Run npm view @talonic/mcp examples --json for six synthetic examples. Compare CSV files, reconcile records, inspect MCP requests and build drafts for internal apps.",
+  "examples": {
+    "synthetic": true,
+    "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json",
+    "sha256": "edd648a955eccd1339010ee22584dc517979a046a1b3deb11369f29bf5cfdca9",
+    "usage": "Verify the index at url against sha256. Choose a task and open example.url for its result. For invoice reconciliation, check source.url for the original rows. No installation or sign-in required."
+  },
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
-  "homepage": "https://talonic.com",
+  "homepage": "https://talonic.com/docs/data-registry",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/talonicdev/talonic-mcp.git"
@@ -18,6 +24,12 @@
     "mcp",
     "model-context-protocol",
     "mcp-server",
+    "compare",
+    "csv",
+    "spreadsheet",
+    "offline",
+    "data-lookup",
+    "table-discovery",
     "data-catalog",
     "cross-source-search",
     "data-reconciliation",
@@ -49,6 +61,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
+    "./tasks.json": "./tasks.json",
     "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
     ".": {
@@ -68,6 +81,11 @@
     "src/preview/approval-sample.json",
     "dist",
     "README.md",
+    "llms.txt",
+    "tasks.json",
+    "skills/talonic-registry",
+    "skills/talonic-invoice-reconciliation",
+    "scripts/offline",
     "LICENSE",
     "CHANGELOG.md"
   ],
@@ -84,7 +102,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
     "check:routes": "node scripts/check-routes.mjs",
     "inventory": "npm run build && node scripts/tool-inventory.mjs --write",
-    "docs:gen": "npm run build && node scripts/gen-docs.mjs --registry && npm run build && node scripts/gen-docs.mjs --mirror",
+    "docs:gen": "npm run build && node scripts/gen-docs.mjs --registry && npm run build && node scripts/gen-docs.mjs --mirror && node dist/server.js --guide > llms.txt && node scripts/skill-evidence.mjs",
     "clean": "rm -rf dist coverage",
     "start": "node dist/server.js",
     "start:http": "node dist/http-server.js",
@@ -95,6 +113,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@talonic/node": "0.1.25",
+    "csv-parse": "6.1.0",
     "ws": "8.21.3",
     "zod": "^4.6.7"
   },

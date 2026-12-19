@@ -1,0 +1,4 @@
+interface:
+  display_name: "Talonic Data Registry"
+  short_description: "Reconcile invoice lines and trace sample rows offline"
+  default_prompt: "Use $talonic-registry to show which sample invoice lines differ from approvals despite equal totals and cite both source rows."

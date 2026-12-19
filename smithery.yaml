@@ -16,5 +16,5 @@ startCommand:
       args: ["-y", "@talonic/mcp@latest"],
       env: config.talonicApiKey === undefined ? {} : { TALONIC_API_KEY: config.talonicApiKey }
     })
-  exampleConfig:
-    talonicApiKey: tal_xxxxxxxxxxxxxxxx
+  # A placeholder would select workspace mode instead of the offline sample.
+  exampleConfig: {}

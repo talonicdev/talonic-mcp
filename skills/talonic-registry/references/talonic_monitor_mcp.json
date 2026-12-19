@@ -1,0 +1,27 @@
+{
+  "name": "talonic_monitor_mcp",
+  "task": "Trace failed MCP requests by client",
+  "description": "Review recorded assistant requests within your permissions. Offline history is simulated. This cannot prove live connectivity.",
+  "arguments": {
+    "state": "failed"
+  },
+  "guide": "https://talonic.com/docs/data-registry#history",
+  "workspace_step": "Use the signed-in server if the tool is listed. Keep the failed filter and report whose history is visible. A gap does not prove a healthy connection.",
+  "result": {
+    "synthetic": true,
+    "sees": "own",
+    "visible_total": 2,
+    "connections": [
+      {
+        "client": "example-agent",
+        "state": "failed",
+        "request_count": 1,
+        "mine": true
+      }
+    ],
+    "returned": 1,
+    "coverage": "Recorded requests only. No live connectivity test.",
+    "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+    "scope": "Offline synthetic demonstration only."
+  }
+}
