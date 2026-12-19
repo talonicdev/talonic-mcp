@@ -232,7 +232,19 @@ export const WORK_SESSION_DESCRIPTION = [
   "RETURNS: { tracking[] (when requested), session (when allocated), context (text, empty when nothing is new), standards[] { id, project, text }, new_session, notice (one sentence to tell the person, the first time only) }.",
 ].join("\n")
 
+const replyPickup = z
+  .object({
+    session: z.string().uuid(),
+    project: z.string().min(1).max(2000),
+    reply_id: z.string().uuid(),
+    channel: z.enum(["slack", "teams", "telegram", "web"]),
+  })
+  .strict()
+
 export const workSessionInputSchema = {
+  pickup: replyPickup
+    .optional()
+    .describe("Reserved for the enabled Tee listener. Never request pickup from a model turn."),
   private: z
     .literal(true)
     .optional()
@@ -295,6 +307,29 @@ export async function handleWorkSession(
   const observation = hook === "PostToolUse" ? "edit" : hook === "Stop" ? "turn_end" : undefined
   try {
     client?.throwIfAborted()
+    // Keep the address nested. Older hosts drop unknown keys and see a
+    // hook without a session, so they cannot consume ordinary prompt context.
+    if (hook === "TeePickup" || args.pickup !== undefined) {
+      const pickup = replyPickup.safeParse(args.pickup)
+      if (
+        hook !== "TeePickup" ||
+        !pickup.success ||
+        Object.keys(args).some((k) => k !== "hook" && k !== "pickup")
+      )
+        return jsonOk({})
+      const signal = requestDeadline(6000, client)
+      const row = await apiJson<{ reply_id?: string; text?: string }>(
+        getToken,
+        baseUrl,
+        "POST",
+        "/v1/thread/work/session/reply",
+        { signal, body: pickup.data },
+      )
+      signal.throwIfAborted()
+      if (row.reply_id !== pickup.data.reply_id || typeof row.text !== "string" || !row.text.trim())
+        return jsonOk({})
+      return jsonOk({ reply_id: row.reply_id, text: row.text })
+    }
     const supplied = given(args.session, 200)
     // A hook must always carry its native identity. A fresh ID per prompt would
     // manufacture sessions. Only an explicit start can allocate an ID.
@@ -444,6 +479,7 @@ export function handleWorkRead(
     if (args.replies_only) {
       if (!Array.isArray(result.replies)) throw new Error("Reply checks are unavailable.")
       return {
+        direct_input: true,
         replies: result.replies,
         ...(Array.isArray(result.other_replies) ? { other_replies: result.other_replies } : {}),
       }
