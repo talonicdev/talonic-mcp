@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Keep Codex turn endings compatible with servers that accept only an explicit opt-in for workspace notes.
+- Share simultaneous account checks for the same credential. Session and permission hooks check thread access without waiting for unrelated apps or activity reporting.
+- Retry a dropped reply read once within the existing wait, without creating a second card. Ignore replies for a different request and explain when a card has expired.
+- Route session questions using the same two-minute quiet window as permissions and next steps. Explicit Away mode still takes precedence.
+- Ask your personal agent to track any topic across connected sessions. Relevant observations become records you can search, ask about or use in apps. Stop collection at any time and keep the history.
+
 - Match permission fields to the tool in Codex Activity 0.2.2 and Claude Code 0.4.2. Unsupported approvals stay local.
 - Track Codex patch events without patch text, bound the wait for replies and reserve Codex Stop continuations for explicit replies. Claude Code receives follow-ups as additional context.
 

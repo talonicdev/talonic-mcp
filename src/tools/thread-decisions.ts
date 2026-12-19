@@ -1,5 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises"
 import { z } from "zod"
-import { jsonOk, toolError, zUuid, type ToolResult } from "./_shared.js"
+import { ApiHttpError, jsonOk, toolError, zUuid, type ToolResult } from "./_shared.js"
 import { apiJson, runTool } from "./_http.js"
 
 /**
@@ -18,6 +19,7 @@ const DEFAULT_PERMISSION_WAIT = 240
 const DEFAULT_QUESTION_WAIT = 120
 /** How often a waiting call writes a keep-alive, so no proxy on the way closes it. */
 const KEEP_ALIVE_MS = 25_000
+const POLL_RETRY_MS = 250
 
 export interface DecisionView {
   id: string | null
@@ -46,19 +48,36 @@ export async function waitFor(
   let view = first
   const until = Date.now() + seconds * 1000
   let lastBeat = Date.now()
+  let retried = false
   while (view.status === "pending" && view.id && Date.now() < until) {
     const left = Math.ceil((until - Date.now()) / 1000)
     const step = Math.min(PLATFORM_WAIT_MAX, Math.max(1, left), Math.ceil(KEEP_ALIVE_MS / 1000))
-    view = await apiJson<DecisionView>(
-      getToken,
-      baseUrl,
-      "GET",
-      `/v1/thread/decisions/${view.id}`,
-      {
-        params: { wait_seconds: step },
-        signal,
-      },
-    )
+    let next: DecisionView
+    try {
+      next = await apiJson<DecisionView>(
+        getToken,
+        baseUrl,
+        "GET",
+        `/v1/thread/decisions/${view.id}`,
+        {
+          params: { wait_seconds: step },
+          signal,
+        },
+      )
+    } catch (error) {
+      // Only retry a read, once per card, within the original reply window.
+      // Replaying the POST could create a second permission request.
+      const transient =
+        error instanceof TypeError ||
+        (error instanceof ApiHttpError && [502, 503, 504].includes(error.status))
+      if (!transient || retried || signal?.aborted || Date.now() + POLL_RETRY_MS >= until)
+        throw error
+      retried = true
+      await delay(POLL_RETRY_MS, undefined, { signal })
+      continue
+    }
+    if (next?.id !== view.id) throw new Error("Unexpected Talonic decision ID")
+    view = next
     if (keepAlive && Date.now() - lastBeat >= KEEP_ALIVE_MS) {
       lastBeat = Date.now()
       await keepAlive().catch(() => undefined)
@@ -97,10 +116,13 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
       systemMessage: "Talonic: you denied this in your thread.",
     }
   }
-  if (view.status === "pending" || view.status === "expired") {
+  if (view.status === "expired") {
+    return { systemMessage: "The Talonic request expired. Please decide here in the terminal." }
+  }
+  if (view.status === "pending") {
     return {
       systemMessage:
-        "Talonic: no answer in your thread yet, so asking here. A yes you give in the thread later still counts when this comes up again.",
+        "Please decide here in the terminal. A later approval in Talonic can still apply if this session asks again for the same action.",
     }
   }
   return {}
@@ -109,7 +131,7 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
 export const PERMISSION_DESCRIPTION = [
   "Ask the person in Talonic whether their coding assistant may make one tool call.",
   "USE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
-  "Decided at once by a standing rule the person set ('Always allow git push'). While the person is at their terminal nothing is sent and the terminal asks as usual. While they are away (talonic_thread_away), a card with Allow once / Always allow / Deny goes to their thread (web, Slack, Telegram) and the answer is waited for.",
+  "A matching standing rule decides immediately. New requests stay in the terminal unless the person is away or enabled cards for unattended sessions. A recent message from the person keeps that session quiet unless the person is away. They can answer a card in Talonic, Slack or Telegram.",
   "",
   "ARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
   'RETURNS: the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: "allow" | "deny" } } } once decided, otherwise {} so the terminal asks.',
@@ -195,14 +217,23 @@ export async function handlePermission(
 
 export const ASK_ME_DESCRIPTION = [
   "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.",
-  "USE WHEN: you need the person's decision to go on and they are away from the terminal (talonic_thread_away says away), or they asked you to ask them in Talonic. Ask one clear question; put what they need to decide in `detail`.",
+  "USE WHEN: you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question; put what they need to decide in `detail`.",
   "NOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).",
   "",
-  "ARGS: `question`, `choices` (2-4, each at most 40 characters), optional `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",
-  "RETURNS: { id, status pending|decided|expired, choice, decided_by }. status pending: not answered yet; check again later with talonic_thread_decision.",
+  "ARGS: `question`, `choices` (2-4, each at most 40 characters), optional `session`, `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",
+  "RETURNS: { id, status ask_here|pending|decided|expired, choice, decided_by }. For ask_here, ask locally. Never retry without the session to bypass that result. For pending, not answered yet; check again later with talonic_thread_decision.",
 ].join("\n")
 
 export const askMeInputSchema = {
+  session: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe(
+      "The session from the activity hook. A recent message from the person keeps this question in the terminal.",
+    ),
   question: z.string().min(1).max(600).describe("The question, in one sentence."),
   choices: z.array(z.string().min(1).max(40)).min(2).max(4).describe("Two to four short answers."),
   detail: z.string().max(2000).optional().describe("What the person needs to know to decide."),
@@ -219,6 +250,7 @@ export async function handleAskMe(
   getToken: () => string,
   baseUrl: string | undefined,
   args: {
+    session?: string
     question: string
     choices: string[]
     detail?: string
@@ -231,6 +263,7 @@ export async function handleAskMe(
     const seconds = waitSeconds(args.wait_seconds, DEFAULT_QUESTION_WAIT)
     const first = await apiJson<DecisionView>(getToken, baseUrl, "POST", "/v1/thread/decisions", {
       body: {
+        session: args.session,
         question: args.question,
         choices: args.choices,
         detail: args.detail,
@@ -276,10 +309,11 @@ export async function handleDecision(
 }
 
 export const AWAY_DESCRIPTION = [
-  "Say whether the person is away from their terminal. While away, Claude Code's permission requests and decisions go to their Talonic thread (web, Slack, Telegram) instead of waiting in the terminal.",
+  "Say whether the person is away from their terminal. Away mode sends permission and next-step cards to their Talonic thread immediately. When they return, they can still receive cards from unattended sessions.",
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
-  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true when the person wants every session's permission requests, and what a session that stopped should do next, in their thread always, at the terminal too; false to go back to only while away).",
+  "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
+  "With `everywhere` enabled, a message from the person keeps that session quiet for two minutes by default. After two minutes, each new permission request, session question or end of turn goes straight to the thread until the person types again. Other sessions have their own timers. Away mode overrides this window.",
   "RETURNS: { away, until, everywhere }.",
 ].join("\n")
 
@@ -290,7 +324,7 @@ export const awayInputSchema = {
     .boolean()
     .optional()
     .describe(
-      "true: what their sessions ask reaches their thread always, at the terminal or not; false: only while away.",
+      "Enable cards from unattended sessions even when back. Set false for Away mode only.",
     ),
 }
 

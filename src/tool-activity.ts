@@ -4,6 +4,8 @@ import { apiJson, type TokenSource } from "./tools/_http.js"
 // These are administrative operations on the activity itself. Calling them
 // must not generate activity, especially on every Claude Code prompt.
 const bookkeeping = new Set([
+  // A permission verdict must reach the host without waiting for analytics.
+  "talonic_thread_permission",
   "talonic_thread_work_session",
   "talonic_thread_work",
   "talonic_thread_work_read",

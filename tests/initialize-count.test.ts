@@ -116,3 +116,17 @@ it.each([403, 429, 500, "timeout"])(
     }
   },
 )
+
+it("shares an in-flight check only for the same credential and releases it after failure", async () => {
+  const probe = vi.fn(async (token: string) => token === "parallel-ok")
+  const results = await Promise.all([
+    ...Array.from({ length: 7 }, () => cachedOutcome("parallel-ok", probe)),
+    cachedOutcome("parallel-no", probe),
+  ])
+  expect(results).toEqual([...Array(7).fill(true), false])
+  expect(probe).toHaveBeenCalledTimes(2)
+
+  const failing = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(true)
+  await expect(cachedOutcome("recovery", failing)).rejects.toThrow("offline")
+  expect(await cachedOutcome("recovery", failing)).toBe(true)
+})
