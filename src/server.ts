@@ -9,6 +9,7 @@
  * @internal
  */
 
+import { codexReplies } from "./codex-replies.js"
 import { readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
@@ -63,6 +64,8 @@ USAGE
   talonic-mcp --guide                  Print the offline agent guide and exit
   talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
+  talonic-mcp --check-codex-replies    Check NodeTerm and Talonic connectivity without starting work
+  talonic-mcp --codex-replies          Start idle NodeTerm Codex turns for new Slack replies (may incur costs)
   talonic-mcp --sample-approvals       Start the offline MCP approval example
   talonic-mcp --check-approvals        Compare billed and approved amounts offline (exit 2)
   talonic-mcp --check-sample           Run the built-in synthetic check offline
@@ -135,6 +138,10 @@ export async function main(
       )
       return 1
     }
+  }
+  if (argv[0] === "--codex-replies" || argv[0] === "--check-codex-replies") {
+    if (argv.length !== 1) return 1
+    return codexReplies(argv[0] === "--codex-replies", out, err)
   }
   const apiKey = env["TALONIC_API_KEY"]
   if (argv[0] === "--sample-approvals") {
