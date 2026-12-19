@@ -24,6 +24,7 @@ const ALL_GROUPS = {
   apiKey: "tlnc_test",
   baseUrl: BASE,
   includeAgentTaskTools: true,
+  includeThreadTools: true,
   includeDecisionTaskTools: true,
   includeContractsTools: true,
   includeApTools: true,
@@ -40,6 +41,13 @@ const ALL_GROUPS = {
 
 /** Tools whose route depends on their arguments: one entry per branch. */
 const BRANCHES: Record<string, Array<Record<string, unknown>>> = {
+  talonic_thread_work_session: [
+    { session: UUID, project: "Travel" },
+    {
+      hook: "TeePickup",
+      pickup: { session: UUID, project: "Travel", reply_id: UUID2, channel: "slack" },
+    },
+  ],
   talonic_parties_issues: [{}, { scope: "partners", product_id: UUID }],
   talonic_parties_contract: [{ product_id: UUID, row_id: "rec_1/2", on: "2026-01-31" }],
   talonic_parties_contracts: [{ party_id: UUID }],
