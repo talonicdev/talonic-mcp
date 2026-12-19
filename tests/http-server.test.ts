@@ -476,6 +476,17 @@ describe("HTTP server routing", () => {
     expect(examples.url).toMatch(
       /^https:\/\/raw\.githubusercontent\.com\/talonicdev\/talonic-mcp\/[a-f0-9]{40}\/tasks\.json$/,
     )
+    // A client may move between the Registry and the hosted endpoint. Both
+    // should identify the same synthetic evidence before the first tool call.
+    const listing = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
+    const registry = listing._meta["io.modelcontextprotocol.registry/publisher-provided"].examples
+    expect(examples).toMatchObject({
+      url: registry.url,
+      sha256: registry.sha256,
+      boundary: registry.boundary,
+      synthetic: registry.synthetic,
+    })
+    expect(examples.tasks).toEqual(registry.tasks)
     expect(examples.tasks).toHaveLength(6)
     for (const [i, entry] of index.tasks.entries()) {
       const expected = { id: entry.id, task: entry.task, tool: entry.tool }
