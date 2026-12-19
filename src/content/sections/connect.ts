@@ -289,7 +289,7 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
+    text: "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
   },
   {
     type: "paragraph",

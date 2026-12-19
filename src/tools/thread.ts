@@ -1042,7 +1042,7 @@ export function registerThreadTools(
       WORK_READ_DESCRIPTION,
       workReadInputSchema,
       readOnly,
-      (a) => handleWorkRead(getToken, baseUrl, a),
+      (a, _keepAlive, signal) => handleWorkRead(getToken, baseUrl, a, signal),
     ],
   ]
   for (const [name, title, description, inputSchema, annotations, handler] of tools) {

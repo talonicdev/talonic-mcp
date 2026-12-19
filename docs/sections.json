@@ -570,7 +570,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -750,7 +750,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -898,7 +898,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1046,7 +1046,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1190,7 +1190,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1338,7 +1338,7 @@
       },
       {
         "type": "paragraph",
-        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
+        "text": "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -37292,7 +37292,13 @@
             "name": "replies_only",
             "type": "boolean",
             "required": false,
-            "description": "For the local Codex companion only. Use with sessions alone to check for recent Slack replies without reading message text."
+            "description": "For the local Tee listener. With sessions, check for recent replies without reading message text."
+          },
+          {
+            "name": "wait_for_reply",
+            "type": "boolean",
+            "required": false,
+            "description": "For the local Tee listener. With sessions and replies_only, wait up to eight seconds for a new reply."
           },
           {
             "name": "activity",

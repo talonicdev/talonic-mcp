@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Let the macOS listener pick up new Tee replies as soon as they arrive. Keep periodic checks if notifications are unavailable.
 - Send your actual Tee reply as Codex input so it stays in the conversation through compaction. Skip the turn if the reply is missing or the session has moved on.
 - Verify reply access separately in each terminal, show whether the local Tee listener is running and rotate checks across signed-in workspaces.
 - Claude Code plugin 0.4.6 keeps the hosted connection settings stable when the plugin version changes. An existing versioned connection may need one final sign-in.
