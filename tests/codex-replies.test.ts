@@ -169,3 +169,44 @@ describe("NodeTerm Slack pickup", () => {
     }
   })
 })
+
+describe("Tee replies", () => {
+  it.each(["web", "teams", "telegram"])(
+    "accepts %s on a loaded interactive terminal only after separate opt-in",
+    async (channel) => {
+      const f = fixture()
+      f.answers.mockReturnValue({
+        structuredContent: {
+          replies: [],
+          other_replies: [{ ...f.reply, channel, client: "codex" }],
+        },
+      } as any)
+      await f.run()
+      expect(f.start).not.toHaveBeenCalled()
+      const run = () => pollReplies(f.rpc, Date.now() - 20000, () => [], f.claim, true)
+      f.thread.canAcceptDirectInput = false
+      await expect(run()).rejects.toThrow()
+      f.thread.canAcceptDirectInput = true
+      expect((await run()).started).toBe(1)
+      expect(f.start).toHaveBeenCalledTimes(1)
+    },
+  )
+  it("isolates clients, rejects unknown channels and never wakes while checking", async () => {
+    const f = fixture()
+    const listener = { wake: vi.fn(() => true), close: vi.fn(), count: 1 }
+    f.answers.mockReturnValue({
+      structuredContent: {
+        replies: [],
+        other_replies: [
+          { ...f.reply, client: "claude", channel: "slack" },
+          { ...f.reply, client: "codex", channel: "external" },
+        ],
+      },
+    } as any)
+    await pollReplies(f.rpc, null, f.windows, f.claim, true, listener)
+    expect(listener.wake).not.toHaveBeenCalled()
+    await pollReplies(f.rpc, Date.now() - 20000, f.windows, f.claim, true, listener)
+    expect(listener.wake).toHaveBeenCalledTimes(1)
+    expect(f.start).not.toHaveBeenCalled()
+  })
+})

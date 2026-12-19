@@ -293,6 +293,9 @@ describe("thread work: reading", () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(ok({ replies: [], extra: "private" }))
+      .mockResolvedValueOnce(
+        ok({ replies: [], other_replies: [{ client: "claude" }], extra: "private" }),
+      )
       .mockResolvedValueOnce(ok({ sessions: [{ summary: "private" }] }))
     vi.stubGlobal("fetch", fetch)
     const read = (sessions = true) =>
@@ -300,6 +303,7 @@ describe("thread work: reading", () => {
     expect((await read(false)).isError).toBe(true)
     expect(fetch).not.toHaveBeenCalled()
     expect(out(await read())).toEqual({ replies: [] })
+    expect(out(await read())).toEqual({ replies: [], other_replies: [{ client: "claude" }] })
     const params = new URL(fetch.mock.calls[0][0]).searchParams
     expect(Object.fromEntries(params)).toEqual({ sessions: "true", replies_only: "true" })
     const legacy = await read()

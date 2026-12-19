@@ -26,26 +26,28 @@ function expand(host: Hooks, event: string, fields: Record<string, unknown> = {}
     ({ matcher }) => !matcher || new RegExp(matcher).test(String(fields.tool_name)),
   )
   return matches.flatMap((group) =>
-    group.hooks.map((handler) => {
-      expect(handler.type).toBe("mcp_tool")
-      expect(handler.server).toBe(host === codex ? "talonic" : "plugin:talonic-agent:talonic")
-      const args = Object.fromEntries(
-        Object.entries(handler.input).map(([key, value]) => {
-          const path = /^\$\{([\w.]+)\}$/.exec(value)?.[1]
-          if (!path) return [key, value]
-          const resolved = path
-            .split(".")
-            .reduce<unknown>((obj, part) => (obj as Record<string, unknown>)?.[part], payload)
-          if (resolved === undefined) throw Error("Missing hook field " + path)
-          return [key, resolved]
-        }),
-      )
-      if (args.wait_seconds) {
-        expect(Number(args.wait_seconds) + 8).toBeLessThan(handler.timeout)
-        if (host === codex) expect(handler.timeout).toBeLessThan(60)
-      }
-      return { name: handler.tool, arguments: args }
-    }),
+    group.hooks
+      .filter((handler) => handler.type !== "command")
+      .map((handler) => {
+        expect(handler.type).toBe("mcp_tool")
+        expect(handler.server).toBe(host === codex ? "talonic" : "plugin:talonic-agent:talonic")
+        const args = Object.fromEntries(
+          Object.entries(handler.input).map(([key, value]) => {
+            const path = /^\$\{([\w.]+)\}$/.exec(value)?.[1]
+            if (!path) return [key, value]
+            const resolved = path
+              .split(".")
+              .reduce<unknown>((obj, part) => (obj as Record<string, unknown>)?.[part], payload)
+            if (resolved === undefined) throw Error("Missing hook field " + path)
+            return [key, resolved]
+          }),
+        )
+        if (args.wait_seconds) {
+          expect(Number(args.wait_seconds) + 8).toBeLessThan(handler.timeout)
+          if (host === codex) expect(handler.timeout).toBeLessThan(60)
+        }
+        return { name: handler.tool, arguments: args }
+      }),
   )
 }
 
@@ -192,4 +194,23 @@ it("Codex only continues for a verified card reply even if the API sends unsolic
     decision: "block",
     reason: "The user replied in Talonic — Continue",
   })
+})
+
+it("adds only a background watcher and cancellation alongside the Claude MCP hooks", () => {
+  const commands = (host: Hooks) =>
+    Object.entries(host).flatMap(([event, groups]) =>
+      groups.flatMap((g) =>
+        g.hooks.filter((h) => h.type === "command").map((h) => ({ event, ...h })),
+      ),
+    )
+  expect(commands(codex)).toEqual([])
+  expect(commands(claude)).toEqual([
+    expect.objectContaining({ event: "UserPromptSubmit", async: true, onFailure: "continue" }),
+    expect.objectContaining({
+      event: "Stop",
+      asyncRewake: true,
+      onFailure: "continue",
+      command: expect.stringContaining("tee-replies.mjs"),
+    }),
+  ])
 })

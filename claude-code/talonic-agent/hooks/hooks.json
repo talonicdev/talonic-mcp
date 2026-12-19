@@ -96,6 +96,13 @@
             },
             "timeout": 8,
             "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "if [ -d \"$HOME/.talonic/tee-replies\" ] && command -v node >/dev/null 2>&1; then exec node \"${CLAUDE_PLUGIN_ROOT}/hooks/tee-replies.mjs\"; fi",
+            "async": true,
+            "timeout": 5,
+            "onFailure": "continue"
           }
         ]
       }
@@ -137,6 +144,13 @@
             "timeout": 300,
             "onFailure": "continue",
             "statusMessage": "Checking for your reply in Talonic"
+          },
+          {
+            "type": "command",
+            "command": "if [ -d \"$HOME/.talonic/tee-replies\" ] && command -v node >/dev/null 2>&1; then exec node \"${CLAUDE_PLUGIN_ROOT}/hooks/tee-replies.mjs\"; fi",
+            "asyncRewake": true,
+            "timeout": 3600,
+            "onFailure": "continue"
           }
         ]
       }
