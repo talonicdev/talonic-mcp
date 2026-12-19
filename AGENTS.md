@@ -278,3 +278,9 @@ Always run typecheck + test + format:check before any push.
 - **`STATUS.md`** — the live picture: package versions, in-flight follow-ups, resolved items by date, end-to-end test transcripts. Read the TL;DR first for "what is the team doing right now."
 - **`CHANGELOG.md`** — release-by-release log (Keep a Changelog format, SemVer).
 - **`docs/superpowers/specs/`** — design docs and investigation reports for larger initiatives.
+
+### Claude Code connection identity
+
+Keep `claude-code/talonic-agent/.mcp.json` independent of release metadata.
+Claude Code can treat a header change as a different sign-in. Bump the Claude Code
+manifest for a plugin release and leave the hosted server descriptor unchanged.

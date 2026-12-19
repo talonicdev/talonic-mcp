@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Claude Code plugin 0.4.6 keeps the hosted connection settings stable when the plugin version changes. An existing versioned connection may need one final sign-in.
+
 ## [0.1.155] - 2026-12-19
 
 - Let new personal replies in Talonic, Slack, Telegram and Teams reach eligible open Codex and Claude Code sessions on macOS. Opt in with `--tee-replies`. Claude Code plugin 0.4.5 adds an optional background hook.
