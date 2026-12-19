@@ -611,7 +611,7 @@ function isActivityHook(name: string | undefined, request: unknown): boolean {
 }
 
 // A passive hook has eight seconds, including the account check, thread
-// check, the two-second write and transport overhead. Don't cancel a shared
+// check, session update and transport overhead. Don't cancel a shared
 // probe on another window's behalf. Only the probe can finish in the background.
 async function hookAccess(
   check: (token: string) => Promise<ProbeAnswer>,
@@ -1095,6 +1095,7 @@ export function createRequestHandler(
       return
     }
 
+    const receivedAt = Date.now()
     const body = await readBody(req, extractBearerToken(req) ? MAX_BODY_BYTES : MAX_ANON_BODY_BYTES)
     if (body === null) {
       res.writeHead(413, { "Content-Type": "application/json", Connection: "close" })
@@ -1156,7 +1157,7 @@ export function createRequestHandler(
     const token = extractBearerToken(req)
     const header = req.headers["x-talonic-plugin-version"]
     const pluginVersion = typeof header === "string" ? header : undefined
-    const hookDeadline = Date.now() + 4000
+    const hookDeadline = receivedAt + 4000
     const accepted =
       options.tokenAccepted ??
       ((value: string) =>
@@ -1232,6 +1233,7 @@ export function createRequestHandler(
     }
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     const mcpServer = createServer({
+      hookReceivedAt: receivedAt,
       ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
       ...access,
