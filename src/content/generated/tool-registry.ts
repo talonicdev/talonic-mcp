@@ -7379,12 +7379,18 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_away",
     "group": "thread",
     "title": "Away from the terminal",
-    "description": "Say whether the person is away from their terminal. Away mode sends permission and next-step cards to their Talonic thread immediately. When they return, they can still receive cards from unattended sessions.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).\nWith `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.\nRETURNS: { away, until, everywhere }.",
+    "description": "Say whether the person is away from their terminal. Away mode sends permission and next-step cards to their Talonic thread immediately. When they return, they can still receive cards from unattended sessions.\nUSE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.\n\nARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).\nWith `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. The first local prompt ends Away unless the person explicitly asks to stay away until the timer ends (pinned true).\nRETURNS: { away, until, everywhere, pinned? }.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "pinned",
+        "type": "boolean",
+        "required": false,
+        "description": "With away true only, keep Away active through local prompts until the timer ends."
+      },
       {
         "name": "away",
         "type": "boolean",
@@ -7524,6 +7530,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "receipt",
+        "type": "object",
+        "required": false,
+        "description": "Reserved for a listener reporting the result of one direct handoff."
+      },
       {
         "name": "pickup",
         "type": "object",

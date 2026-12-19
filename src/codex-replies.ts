@@ -278,13 +278,35 @@ async function candidates(rpc: Rpc, loaded: string[], windows: () => string[], a
   const attachedIds = windows()
   if (!all) return attachedIds.filter((id) => uuid.test(id) && loaded.includes(id))
   const nodes = nodeTermIds()
-  const ids: string[] = []
-  for (const threadId of loaded) {
-    if (!uuid.test(threadId) || (nodes.has(threadId) && !attachedIds.includes(threadId))) continue
+  const available = loaded.filter(
+    (id) => uuid.test(id) && (!nodes.has(id) || attachedIds.includes(id)),
+  )
+  const open = new Set<string>()
+  await acrossSessions(available, async (threadId) => {
     const t = await rpc("thread/read", { threadId, includeTurns: false }).catch(() => null)
-    if (interactive(t?.thread, threadId)) ids.push(threadId)
-  }
-  return ids
+    if (interactive(t?.thread, threadId)) open.add(threadId)
+  })
+  return available.filter((id) => open.has(id))
+}
+
+// Finish unrelated handoffs even if one RPC fails. Never close the shared
+// connection while another worker still owns a claimed instruction.
+async function acrossSessions<T>(items: T[], handle: (item: T) => Promise<void>) {
+  let index = 0
+  let failure: unknown
+  await Promise.all(
+    Array.from({ length: Math.min(5, items.length) }, async () => {
+      while (index < items.length) {
+        const item = items[index++]!
+        try {
+          await handle(item)
+        } catch (error) {
+          failure ??= error
+        }
+      }
+    }),
+  )
+  if (failure) throw failure
 }
 
 // A terminal's OAuth connection can belong to a different workspace.
@@ -292,6 +314,14 @@ async function candidates(rpc: Rpc, loaded: string[], windows: () => string[], a
 // Reuse only IDs between polls. Never retain the person's replies.
 export class ReplySources {
   private order = new Set<string>()
+  private burstUntil = 0
+
+  // A stale signal can complete a long poll immediately. After a successful
+  // pickup, allow a few fast renewals for the rest of the same burst.
+  delay(elapsed: number, delivered: boolean, now = Date.now()) {
+    if (delivered) this.burstUntil = now + 6000
+    return replyDelay(elapsed, delivered || now < this.burstUntil)
+  }
 
   next(ids: string[]) {
     const current = new Set(ids)
@@ -356,14 +386,23 @@ export async function pollReplies(
     )
   const result = { open: ids.length, ready, started: 0, ...(all ? { woken: 0 } : {}) }
   if (enabledAt === null) return result
+  const targets = new Map<string, Signal[]>()
   for (const reply of replies) {
     if (!current(reply, enabledAt, Date.now())) continue
     if (reply.client === "claude") {
       if (listener?.wake(reply, claim)) result.woken = (result.woken ?? 0) + 1
       continue
     }
-    const threadId = ids.find((id) => hash(reply.id + ":" + hash(id)) === reply.target)
-    if (!threadId || !(await configured(rpc, threadId).catch(() => false))) continue
+    const id = ids.find((id) => hash(reply.id + ":" + hash(id)) === reply.target)
+    if (!id) continue
+    const pending = targets.get(id) ?? []
+    if (!pending.some((item) => item.id === reply.id)) pending.push(reply)
+    targets.set(id, pending)
+  }
+  await acrossSessions([...targets], async ([threadId, pending]) => {
+    // One claim per idle session. An ambiguous snapshot waits for a new read.
+    if (pending.length !== 1 || !(await configured(rpc, threadId).catch(() => false))) return
+    const reply = pending[0]!
     // The target may be signed into a different workspace or have collected
     // the reply since the first read. Recheck through that exact connection.
     const confirmed = await signals(rpc, threadId, all).catch(() => [])
@@ -379,7 +418,7 @@ export async function pollReplies(
           r.turn_ended_at === reply.turn_ended_at,
       )
     )
-      continue
+      return
     // Take a fresh snapshot on each side of the network round trip.
     const idleTarget = async () => {
       if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) return
@@ -397,33 +436,55 @@ export async function pollReplies(
       return { cwd: t.cwd, updatedAt: t.updatedAt }
     }
     const before = await idleTarget()
-    if (!before || !claim(reply.id, Date.parse(reply.decided_at))) continue
+    if (!before || !claim(reply.id, Date.parse(reply.decided_at))) return
     const text = await pickUp(rpc, threadId, reply)
     if (!text) {
       onSkipped?.("Tee could not collect a matching reply. No turn started.")
-      continue
+      return
     }
-    const after = await idleTarget()
-    if (!after || after.updatedAt !== before.updatedAt || after.cwd !== before.cwd) {
-      onSkipped?.(
-        "The session changed during pickup. Check the original session before replying again.",
-      )
-      continue
-    }
-    const response = await rpc("turn/start", {
-      threadId,
-      input: [
-        {
-          type: "text",
-          text: `Via Tee — ${text}\n\nExisting permission limits still apply.`,
-          text_elements: [],
+    // A receipt cannot collect the reply again. Older servers drop the
+    // nested address and receive a hook with no session.
+    let started = false
+    try {
+      const after = await idleTarget()
+      if (!after || after.updatedAt !== before.updatedAt || after.cwd !== before.cwd) {
+        onSkipped?.(
+          "The session changed during pickup. Check the original session before replying again.",
+        )
+        return
+      }
+      const response = await rpc("turn/start", {
+        threadId,
+        input: [
+          {
+            type: "text",
+            text: `Via Tee — ${text}\n\nExisting permission limits still apply.`,
+            text_elements: [],
+          },
+        ],
+      })
+      if (!response.turn?.id || !["inProgress", "completed"].includes(response.turn.status))
+        throw Error()
+      started = true
+      result.started++
+    } finally {
+      await rpc("mcpServer/tool/call", {
+        threadId,
+        server: "talonic",
+        tool: "talonic_thread_work_session",
+        arguments: {
+          hook: "TeeReceipt",
+          receipt: {
+            session: threadId,
+            project: reply.project,
+            reply_id: reply.id,
+            channel: reply.channel ?? "slack",
+            receipt: started ? "started" : "interrupted",
+          },
         },
-      ],
-    })
-    if (!response.turn?.id || !["inProgress", "completed"].includes(response.turn.status))
-      throw Error()
-    result.started++
-  }
+      }).catch(() => undefined)
+    }
+  })
   return result
 }
 
@@ -537,7 +598,7 @@ export async function codexReplies(
             woken = true
             out("Signalled an open Claude Code hook. Check the original session for progress.")
           }
-        delay = replyDelay(performance.now() - startedAt, woken)
+        delay = sources.delay(performance.now() - startedAt, woken)
       } else {
         const link = await connect()
         try {
@@ -579,7 +640,7 @@ export async function codexReplies(
                 result.started +
                 " turn request(s). Check the original session for progress.",
             )
-          delay = replyDelay(performance.now() - startedAt, !!(result.started || result.woken))
+          delay = sources.delay(performance.now() - startedAt, !!(result.started || result.woken))
         } finally {
           link.close()
         }

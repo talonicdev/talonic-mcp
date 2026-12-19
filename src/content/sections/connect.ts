@@ -255,7 +255,7 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle.",
+    text: "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away sends alerts right away and ends when you type in a session. Send “Pin Away for 2 hours” to keep it on for a set time, or “End Away” to return sooner. A session that stays idle can still leave a card after the quiet window.",
   },
   {
     type: "paragraph",
@@ -270,6 +270,10 @@ const verify: DocBlock[] = [
   {
     type: "paragraph",
     text: "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it.",
+  },
+  {
+    type: "paragraph",
+    text: "When several sessions finish within ten seconds, Tee groups up to eight updates in one notice. Pick a numbered action, or start a reply with the session number, for example “#2 Compare the two options”. Questions and permission requests stay separate. Choose “Keep going until you need me” for the current goal only. You can cancel queued work before pickup. Once it starts, use the session’s stop control. New costs, external actions, changes of scope and permissions still require your attention.",
   },
   {
     type: "paragraph",
@@ -289,7 +293,7 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
+    text: "The listener can pick up a reply as soon as Tee saves it. It checks again if a notification is missed. In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Codex started working” means Codex accepted the turn. If the start is unconfirmed, check the original session before trying again. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
   },
   {
     type: "paragraph",
