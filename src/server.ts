@@ -64,7 +64,7 @@ USAGE
   talonic-mcp --guide                  Print the offline agent guide and exit
   talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
-  talonic-mcp --check-tee-replies      Check Codex and Tee connectivity without starting work
+  talonic-mcp --check-tee-replies      Check the listener, Claude Code and each Codex terminal without starting work
   talonic-mcp --tee-replies            Listen for new Tee replies in Codex and Claude Code (may incur costs)
   talonic-mcp --check-claude-replies   Check Tee connectivity using TALONIC_API_KEY
   talonic-mcp --claude-replies         Listen for new Claude Code replies with TALONIC_API_KEY (may incur costs)
