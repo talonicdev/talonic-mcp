@@ -102,6 +102,56 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     await client.close()
   }
 })
+it.each([false, true])(
+  "offers five runnable calls in a text-only task menu (approvals=%s)",
+  async (approvals) => {
+    const client = await open(createPreviewServer(approvals))
+    try {
+      const explore = "talonic_explore"
+      const call = async (name: string, args?: Record<string, unknown>) => {
+        const reply = await client.callTool({ name, arguments: args })
+        expect(reply.isError).toBeFalsy()
+        const text = reply.content[0]
+        if (!text || text.type !== "text") throw Error("Missing tool result")
+        return JSON.parse(text.text)
+      }
+      const overview = await call(explore)
+      expect(await call(explore, { view: "overview" })).toEqual(overview)
+      const menu = await call(explore, { view: "tasks" })
+      expect(menu).toMatchObject({ synthetic: true, snapshot: overview.snapshot })
+      expect(menu.approval_sample).toBe(overview.approval_sample)
+      expect(menu).not.toHaveProperty("evidence")
+      expect(menu).not.toHaveProperty("own_data")
+      expect(menu.tasks).toHaveLength(5)
+      const seen = new Set<string>()
+      for (const entry of menu.tasks) {
+        seen.add(entry.tool)
+        const result = await call(entry.tool, entry.arguments)
+        expect(result).toMatchObject({ synthetic: true, snapshot: overview.snapshot })
+        expect(entry.paginated).toBe(Array.isArray(result.evidence))
+        if (entry.tool === overview.comparison.tool) {
+          expect(entry.arguments).toEqual(overview.comparison.arguments)
+          expect(result.counts).toMatchObject(approvals ? { different_amount: 2 } : { matched: 32 })
+        }
+      }
+      expect(seen).toEqual(
+        new Set([
+          "talonic_discover_data",
+          "talonic_search_across_sources",
+          "talonic_reconcile_records",
+          "talonic_monitor_mcp",
+          "talonic_build_app_draft",
+        ]),
+      )
+      expect(
+        (await client.callTool({ name: explore, arguments: { view: "private" } })).isError,
+      ).toBe(true)
+    } finally {
+      await client.close()
+    }
+  },
+)
+
 it("does not mix samples into an authenticated connection", async () => {
   const client = await open(createServer({ apiKey: "tlnc_test" }))
   try {

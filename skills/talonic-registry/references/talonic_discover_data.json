@@ -1,0 +1,59 @@
+{
+  "name": "talonic_discover_data",
+  "task": "Discover connected tables and permissions with MCP",
+  "description": "List visible tables, columns and permissions. Missing connection inventory means unknown.",
+  "arguments": {},
+  "guide": "https://talonic.com/docs/data-registry#inventory",
+  "workspace_step": "Start with {} on the signed-in server. Check visible source, table ID, status and columns. Metadata alone does not establish row access.",
+  "result": {
+    "synthetic": true,
+    "tables": [
+      {
+        "id": "Maintenance/jobs",
+        "name": "Maintenance/jobs",
+        "columns": [
+          "JobRef",
+          "IssueId",
+          "InvoiceNumber",
+          "InvoiceAmountNet",
+          "Status"
+        ],
+        "status": "ready",
+        "row_count": 32,
+        "source_type": "sample"
+      },
+      {
+        "id": "Maintenance/issues",
+        "name": "Maintenance/issues",
+        "columns": [
+          "IssueId",
+          "PropertyRef",
+          "Priority"
+        ],
+        "status": "ready",
+        "row_count": 32,
+        "source_type": "sample"
+      },
+      {
+        "id": "Property/properties",
+        "name": "Property/properties",
+        "columns": [
+          "Property ID",
+          "Property Type",
+          "Bedrooms"
+        ],
+        "status": "ready",
+        "row_count": 32,
+        "source_type": "sample"
+      }
+    ],
+    "access": {
+      "scopes": [
+        "sample only"
+      ]
+    },
+    "sources": null,
+    "snapshot": "0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7",
+    "scope": "Offline synthetic demonstration only."
+  }
+}

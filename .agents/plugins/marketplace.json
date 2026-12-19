@@ -12,6 +12,17 @@
       "source": { "source": "local", "path": "./plugins/talonic-activity" },
       "policy": { "installation": "AVAILABLE" },
       "category": "Productivity"
+    },
+    {
+      "name": "talonic-sample",
+      "source": {
+        "source": "local",
+        "path": "./plugins/talonic-sample"
+      },
+      "policy": {
+        "installation": "AVAILABLE"
+      },
+      "category": "Productivity"
     }
   ]
 }

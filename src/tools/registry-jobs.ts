@@ -1,3 +1,4 @@
+import { amountTotals } from "./amount-totals.js"
 import { createHash } from "node:crypto"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -139,7 +140,7 @@ function decimal(s: string | null) {
   const n = whole!.replace(/^0+(?=\d)/, "") + (tail ? "." + tail : "")
   return n === "0" || !s.startsWith("-") ? n : "-" + n
 }
-function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
+export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   const groups = new Map<string, { left: RecordRow[]; right: RecordRow[] }>()
   const missing: { side: string; row_id: string }[] = []
   function index(rows: RecordRow[], side: "left" | "right", column: string) {
@@ -183,8 +184,29 @@ function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   })
   const counts: Record<string, number> = { missing_key: missing.length }
   for (const row of evidence) counts[row.state] = (counts[row.state] ?? 0) + 1
+  const paired = (counts.matched ?? 0) + (counts.different_amount ?? 0)
+  const complete = paired > 0 && paired === a.length && paired === b.length
+  const comparison = {
+    left_records: a.length,
+    right_records: b.length,
+    basis: left.amount ? "key_and_amount" : "key_only",
+    complete_one_to_one: complete,
+    ...(left.amount && right.amount
+      ? {
+          amounts: {
+            order: ["left", "right"],
+            left_column: left.amount,
+            right_column: right.amount,
+            totals: amountTotals(evidence, complete),
+            interpretation:
+              "Totals require a valid one-to-one pairing and decimals up to 256 characters. Equal totals can hide row differences. Verify units before use.",
+          },
+        }
+      : {}),
+  }
   return {
     counts,
+    comparison,
     evidence: [...missing.map((m) => ({ ...m, state: "missing_key" })), ...evidence],
   }
 }
@@ -284,8 +306,19 @@ export async function runRecipe(registry: Registry, raw: unknown) {
   }
 }
 
-export function registerRegistryJobs(server: McpServer, registry: Registry) {
+export function registerRegistryJobs(
+  server: McpServer,
+  registry: Registry,
+  examples: readonly { name: string; arguments: object }[] = [],
+) {
   const synthetic = !!registry.sample
+  // Tools-only clients can use an example without reading MCP resources.
+  // JSON Schema examples are annotations, never defaults for a missing input.
+  function inputs<T extends z.ZodRawShape>(name: string, shape: T) {
+    const schema = z.object(shape)
+    const example = synthetic && examples.find((job) => job.name === name)
+    return example ? schema.meta({ examples: [example.arguments] }) : schema
+  }
   const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
   const action = (fn: () => Promise<Record<string, unknown>>) =>
     runTool(async () => ({
@@ -334,10 +367,11 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     "talonic_discover_data",
     {
       title: "Discover connected data and permissions",
-      description:
-        "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+      description: synthetic
+        ? "USE WHEN finding synthetic tables, columns and keys for a sample lookup. NOT FOR checking workspace access."
+        : "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
       annotations,
-      inputSchema: {},
+      inputSchema: inputs("talonic_discover_data", {}),
     },
     async () => action(async () => ({ ...(await registry.inventory()) })),
   )
@@ -345,10 +379,13 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     "talonic_reconcile_records",
     {
       title: "Reconcile records across systems",
-      description:
-        "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
+      description: synthetic
+        ? registry.scenario === "approvals"
+          ? "USE WHEN comparing synthetic invoice amounts against approvals in GBP net. Cite both row IDs for differences. Continue with next as offset and the same digest. Count totals once. NOT FOR confirming payment."
+          : "USE WHEN matching synthetic jobs and issues by ID. Continue with next as offset and the same digest. Count totals once. NOT FOR comparing amounts. Use --sample-approvals for invoice review."
+        : "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
       annotations,
-      inputSchema: { ...input, ...paging },
+      inputSchema: inputs("talonic_reconcile_records", { ...input, ...paging }),
     },
     async ({ left, right, offset, digest }) =>
       action(async () => {
@@ -357,6 +394,7 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
           left,
           right,
           counts: result.counts,
+          comparison: result.comparison,
           status: result.status,
           recipe: result.recipe,
           ...page(result.evidence, [left, right], offset, digest),
@@ -367,16 +405,17 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     "talonic_build_app_draft",
     {
       title: "Build a reusable reconciliation app draft",
-      description:
-        "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
+      description: synthetic
+        ? "USE WHEN drafting a reusable check from two synthetic tables. The draft needs a separate worker. NOT FOR validating or installing an app."
+        : "USE WHEN turning two table bindings into a reusable external-mode app manifest and a check for its decision worker. Validates the manifest in a connected workspace. Save recipe to rerun the comparison with talonic-mcp --check file.json. NOT FOR installing, publishing, enabling or running an app. Requires a separate worker.",
       annotations,
-      inputSchema: {
+      inputSchema: inputs("talonic_build_app_draft", {
         ...input,
         name: z
           .string()
           .regex(/^[a-z][a-z0-9-]{1,62}[a-z0-9]$/)
           .describe("Stable lowercase app slug."),
-      },
+      }),
     },
     async ({ name, left, right }) =>
       action(async () => {
@@ -405,16 +444,17 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
       "talonic_monitor_mcp",
       {
         title: "Monitor MCP connections and access",
-        description:
-          "USE WHEN reviewing visible assistant requests, failed connections, revocations and idle clients. Visibility may be own only. This is authenticated request history, not a live health probe or a grant list. NOT FOR revoking access.",
+        description: synthetic
+          ? "USE WHEN inspecting simulated MCP requests by state. Try failed to find a sample failure. NOT FOR diagnosing a live connection."
+          : "USE WHEN reviewing visible assistant requests, failed connections, revocations and idle clients. Visibility may be own only. This is authenticated request history, not a live health probe or a grant list. NOT FOR revoking access.",
         annotations,
-        inputSchema: {
+        inputSchema: inputs("talonic_monitor_mcp", {
           person: z.string().uuid().optional().describe("Optional member ID."),
           state: z
             .enum(["active", "idle", "failed", "revoked"])
             .optional()
             .describe("Restrict results to one activity state."),
-        },
+        }),
       },
       async ({ person, state }) =>
         action(async () => {
@@ -433,14 +473,15 @@ export function registerRegistryJobs(server: McpServer, registry: Registry) {
     "talonic_search_across_sources",
     {
       title: "Search tables and documents together",
-      description:
-        "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
+      description: synthetic
+        ? "USE WHEN finding a reference in synthetic tables and a derived note. Continue with next as offset and the same digest. NOT FOR independent document evidence."
+        : "USE WHEN finding the same literal term in selected tables and documents. Returns row and column evidence plus document candidates. Up to three tables of 2000 rows each. NOT FOR claiming exhaustive absence or treating a keyword match as proof.",
       annotations,
-      inputSchema: {
+      inputSchema: inputs("talonic_search_across_sources", {
         query: z.string().trim().min(1).max(128).describe("One identifier or short keyword."),
         table_ids: z.array(tableId).min(1).max(3).describe("Table IDs from talonic_discover_data."),
         ...paging,
-      },
+      }),
     },
     async ({ query, table_ids, offset, digest }) =>
       action(async () => {

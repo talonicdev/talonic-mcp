@@ -1,0 +1,10 @@
+{
+  "name": "talonic-sample",
+  "version": "0.1.1",
+  "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required.",
+  "author": {
+    "name": "Talonic GmbH",
+    "url": "https://talonic.com"
+  },
+  "homepage": "https://talonic.com/docs/data-registry"
+}

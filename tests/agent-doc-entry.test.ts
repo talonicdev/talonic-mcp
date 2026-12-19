@@ -28,22 +28,75 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
       expect(client.getInstructions()).toContain(uri)
       const listed = await client.listResources()
       expect(listed.resources.filter((item) => item.uri === uri)).toHaveLength(1)
+      const tasksUri = "talonic://docs/registry/tasks.json"
+      const sample = mode === "sample" || mode === "approvals"
+      const resources = listed.resources.filter((item) => item.uri === tasksUri)
+      expect(resources).toHaveLength(sample ? 1 : 0)
+      expect(client.getInstructions()?.includes(tasksUri)).toBe(sample)
+      if (sample) {
+        expect(resources[0]?.mimeType).toBe("application/json")
+        const item = (await client.readResource({ uri: tasksUri })).contents[0]
+        if (!item || !("text" in item)) throw Error("Missing sample task list")
+        const index = JSON.parse(String(item.text))
+        expect(index.synthetic).toBe(true)
+        expect(index.tasks).toHaveLength(mode === "approvals" ? 1 : 5)
+        for (const task of index.tasks) {
+          const result = await client.callTool({ name: task.tool, arguments: task.arguments })
+          expect(result.isError).not.toBe(true)
+          expect(result.structuredContent).toMatchObject({
+            synthetic: true,
+            snapshot: index.snapshot,
+          })
+          expect(task.paginated).toBe(Array.isArray(result.structuredContent?.evidence))
+        }
+      } else {
+        await expect(client.readResource({ uri: tasksUri })).rejects.toThrow()
+      }
       const response = await client.readResource({ uri })
       const content = response.contents[0]
       if (!content || !("text" in content)) throw Error("Missing registry documentation")
       expect(content.mimeType).toBe("text/markdown")
       const text = String(content.text)
       expect(text).not.toContain("tlnc_test")
-      const names = (await client.listTools()).tools.map((t) => t.name)
+      const { tools } = await client.listTools()
       const examples = [...text.matchAll(/Tool: `(talonic_\w+)`\n```json\n([^\n]+)\n```/g)]
       expect(examples).toHaveLength(mode === "workspace" ? 4 : 5)
       expect(text.includes("talonic_monitor_mcp")).toBe(mode !== "workspace")
+      if (mode === "approvals") {
+        expect(text).toContain("--sample-approvals")
+        expect(text).not.toContain("--try ")
+        expect(text).not.toContain("without flags")
+      }
       for (const [, name, args] of examples) {
-        expect(names).toContain(name)
-        if (mode === "sample") {
-          const r = await client.callTool({ name: name!, arguments: JSON.parse(args!) })
-          expect(r.isError).not.toBe(true)
-          expect(r.structuredContent).toMatchObject({ synthetic: true })
+        const tool = tools.find((entry) => entry.name === name)
+        if (!tool) throw Error("Missing registry tool " + name)
+        if (!sample) {
+          expect(tool.inputSchema.examples).toBeUndefined()
+          expect(JSON.stringify(tool.inputSchema)).not.toContain("Maintenance/")
+          continue
+        }
+        expect(tool.description).toMatch(/synthetic|simulated/i)
+        const inputs = tool.inputSchema.examples
+        expect(inputs).toEqual([JSON.parse(args!)])
+        if (!Array.isArray(inputs)) throw Error("Missing input example for " + name)
+        const r = await client.callTool({ name: tool.name, arguments: inputs[0] })
+        expect(r.isError).not.toBe(true)
+        expect(r.structuredContent).toMatchObject({ synthetic: true })
+        if (name === "talonic_reconcile_records") {
+          expect(r.structuredContent?.counts).toMatchObject(
+            mode === "approvals" ? { different_amount: 2 } : { matched: 32 },
+          )
+        }
+        if (mode === "approvals" && name === "talonic_build_app_draft") {
+          expect(r.structuredContent).toMatchObject({
+            saved: false,
+            worker: {
+              arguments: {
+                left: { amount: "InvoiceAmountNet" },
+                right: { amount: "ApprovedNet" },
+              },
+            },
+          })
         }
       }
     } finally {

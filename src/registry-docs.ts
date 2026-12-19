@@ -1,30 +1,85 @@
+import pkg from "../package.json" with { type: "json" }
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import type { previewRecipe } from "./preview/server.js"
 import tasks from "./preview/registry-guide.json" with { type: "json" }
 
 export const REGISTRY_DOCS = "https://talonic.com/docs/data-registry"
 export const GUIDE_HINT = `Task guides: ${REGISTRY_DOCS} (Accept: text/markdown). Offline MCP resource: talonic://docs/registry.`
 
+type ApprovalPair = Pick<ReturnType<typeof previewRecipe>, "left" | "right">
+
+// Keep the default guide immutable. An approval session uses a different join key and compares amounts.
+export function guideTasks(pair?: ApprovalPair) {
+  if (!pair) return tasks
+  return tasks.map((job) => {
+    if (job.name === "talonic_reconcile_records") {
+      return {
+        ...job,
+        task: "Compare invoiced and approved amounts by reference",
+        guide: REGISTRY_DOCS + "#approvals",
+        arguments: pair,
+        description:
+          "Compare keys and amounts in GBP net. Follow next as offset with the same digest and count the summary once. Cite both row IDs for each difference. Equal totals can hide discrepancies. Payment is unknown.",
+      }
+    }
+    if (job.name === "talonic_build_app_draft") {
+      return { ...job, arguments: { ...job.arguments, ...pair } }
+    }
+    return job
+  })
+}
+
+const approvalIntro =
+  "These examples use the synthetic approval sample. Start with --sample-approvals without TALONIC_API_KEY. Do not send private data."
+
 // Static public examples. Reading this resource never calls the API or inspects a workspace.
-export function registerRegistryGuide(server: McpServer, hasHistory: boolean): void {
-  const text = [
+export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPair): string {
+  return [
     "# Talonic data registry for coding agents",
-    "These examples use the default synthetic sample. Launch npx -y @talonic/mcp@latest without TALONIC_API_KEY and without flags. Do not send private data.",
-    ...tasks
+    "[Read the task index](" +
+      pkg.examples.url +
+      ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
+    ...(approvalPair
+      ? [approvalIntro]
+      : [
+          "Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths and MCP startup flags. Run `npx -y @talonic/mcp@latest --try` for JSON evidence from the five default tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.",
+          "For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.",
+        ]),
+    ...guideTasks(approvalPair)
       .filter((job) => hasHistory || job.name !== "talonic_monitor_mcp")
       .map((job) =>
         [
           "## [" + job.task + "](" + job.guide + ")",
+          ...(approvalPair
+            ? []
+            : ["Run `npx -y @talonic/mcp@latest --try " + job.name + "` for this example alone."]),
           "Tool: `" + job.name + "`",
           "```json",
           JSON.stringify(job.arguments),
           "```",
           job.description,
+          "After authorization: " + job.workspace_step,
         ].join("\n"),
       ),
-    "For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).",
-    "Before connecting a workspace, ask permission. Use the signed-in reader’s actual table IDs. Workspace reads may cost credits.",
+    "## Compare local CSV files without an account",
+    "With permission to read the files, run `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey`. Optionally append `--amount leftAmount rightAmount` for amounts in the same unit. Use exact headers and up to 2,000 data records per file.",
+    "Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 requires review, exit 1 means no result.",
+    "## Review differences hidden by equal totals",
+    approvalPair
+      ? "Run npx -y @talonic/mcp@latest --check-approvals for all rows in one command. Exit 2 means review."
+      : "For the separate approval example, run npx -y @talonic/mcp@latest --check-approvals. Two differences require review (exit 2).",
+    "## Continue on authorized data",
+    "Ask permission first. Connect https://mcp.talonic.com/mcp as talonic-workspace if a workspace server is not already connected. Sign in through the browser. Workspace calls may cost credits.",
+    "Check the available tools. For table tasks, call talonic_discover_data and start fresh with the signed-in reader’s actual table IDs and column names. Never carry over sample values or evidence. If the mapping is unclear, ask the person which sources to use.",
   ].join("\n\n")
+}
 
+export function registerRegistryGuide(
+  server: McpServer,
+  hasHistory: boolean,
+  approvalPair?: ApprovalPair,
+): void {
+  const text = registryGuideText(hasHistory, approvalPair)
   server.registerResource(
     "talonic-registry-guide",
     "talonic://docs/registry",
