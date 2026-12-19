@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Recheck expiring connections with Talonic. Share one retry of a dropped access check across windows and keep automatic hooks local when the check times out.
+- Stop polling when an assistant disconnects, ignore late approvals and let only an explicit reply continue a Codex turn. Questions use one reply window.
+- Codex Agent 0.4.6 and Claude Code 0.4.4 now distinguish a stale window from a sign-in failure.
+
 - Keep Codex turn endings compatible with servers that accept only an explicit opt-in for workspace notes.
 - Share simultaneous account checks for the same credential. Session and permission hooks check thread access without waiting for unrelated apps or activity reporting.
 - Retry a dropped reply read once within the existing wait, without creating a second card. Ignore replies for a different request and explain when a card has expired.

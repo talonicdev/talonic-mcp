@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises"
 import { apiHttpError, jsonOk, toolError, type ToolResult } from "./_shared.js"
 
 /** Default Talonic API origin for raw-fetch tools (mirrors the SDK default). */
@@ -137,13 +138,33 @@ export async function probeAccessState(
   path: string,
   accept?: (body: unknown) => boolean,
   params: QueryParams = {},
+  options: { retryTransient?: boolean } = {},
 ): Promise<ProbeAnswer> {
   try {
-    const res = await fetch(buildUrl(baseUrl, path, params), {
-      // Without `accept` only the status is read, so the route may answer from its access checks alone.
-      headers: accept ? bearerHeaders(token) : accessCheckHeaders(token),
-      signal: AbortSignal.timeout(5_000),
+    const signal = AbortSignal.timeout(5_000)
+    const check = () =>
+      fetch(buildUrl(baseUrl, path, params), {
+        // Without `accept` only the status is read, so the route may answer from its access checks alone.
+        headers: accept ? bearerHeaders(token) : accessCheckHeaders(token),
+        signal,
+      })
+    // One retry of the read-only access check shares the original deadline.
+    // Never replay a tool call, an explicit refusal, or a rate-limited request.
+    let res = await check().catch((err) => {
+      if (!options.retryTransient || !(err instanceof TypeError)) throw err
+      return undefined
     })
+    if (
+      !res ||
+      (options.retryTransient &&
+        [502, 503, 504].includes(res.status) &&
+        !res.headers.has("retry-after"))
+    ) {
+      void res?.body?.cancel().catch(() => undefined)
+      await delay(150, undefined, { signal })
+      res = await check()
+    }
+    if (!accept || !res.ok) void res.body?.cancel().catch(() => undefined)
     if (res.status >= 500 || res.status === 429) {
       console.error(`access probe unanswered: ${path} (HTTP ${res.status})`)
       return "unknown"

@@ -49,6 +49,7 @@ import {
   probeKeyLacksThreadScope,
   tokenLacksThreadScopes,
 } from "./tools/thread.js"
+import { jsonOk } from "./tools/_shared.js"
 import { probeAccessState, type ProbeAnswer } from "./tools/_http.js"
 import { APP_WORKFLOW_GROUPS, probeAppWorkflowGroup } from "./tools/app-workflows.js"
 import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
@@ -101,32 +102,39 @@ function makeAccessCache(defaultProbe: (token: string) => Promise<ProbeAnswer>) 
   const cache = new Map<string, { ok: boolean; expiresAt: number }>()
   const retryAfter = new Map<string, number>()
   const running = new Map<string, Promise<ProbeAnswer>>()
-  return async function accessCached(
+  async function outcome(
     token: string,
     probe: (token: string) => Promise<ProbeAnswer> = defaultProbe,
     now: () => number = Date.now,
-  ): Promise<boolean> {
-    const hit = cache.get(token)
+  ): Promise<ProbeAnswer> {
+    const key = credentialKey(token)
+    const hit = cache.get(key)
     if (hit && hit.expiresAt > now()) return hit.ok
-    if ((retryAfter.get(token) ?? 0) > now()) return hit?.ok ?? false
-    let pending = running.get(token)
+    if ((retryAfter.get(key) ?? 0) > now()) return hit?.ok ?? "unknown"
+    let pending = running.get(key)
     if (!pending) {
       pending = (async () => probe(token))()
         .catch((): ProbeAnswer => "unknown")
-        .finally(() => running.delete(token))
-      running.set(token, pending)
+        .finally(() => running.delete(key))
+      running.set(key, pending)
     }
     const answer = await pending
     if (answer === "unknown") {
       if (retryAfter.size >= 1000) retryAfter.clear()
-      retryAfter.set(token, now() + PROBE_UNKNOWN_RETRY_MS)
-      return hit?.ok ?? false
+      retryAfter.set(key, now() + PROBE_UNKNOWN_RETRY_MS)
+      return hit?.ok ?? "unknown"
     }
-    retryAfter.delete(token)
+    retryAfter.delete(key)
     if (cache.size >= 1000) cache.clear()
-    cache.set(token, { ok: answer, expiresAt: now() + PROBE_TTL_MS })
+    cache.set(key, { ok: answer, expiresAt: now() + PROBE_TTL_MS })
     return answer
   }
+  // Discovery hides tools without affirmative access. A hook also needs to
+  // distinguish an unanswered check from an explicit refusal.
+  return Object.assign(
+    async (...args: Parameters<typeof outcome>) => (await outcome(...args)) === true,
+    { outcome },
+  )
 }
 
 const base = () => process.env["TALONIC_BASE_URL"]
@@ -139,7 +147,9 @@ export const apAccessCached = makeAccessCache(pathProbe("/v1/ap/config"))
 /** @internal Exported for tests. */
 export const masterRecordsAccessCached = makeAccessCache(pathProbe("/v1/master-records/config"))
 /** @internal Exported for tests. A person whose thread is available. */
-export const threadAccessCached = makeAccessCache(pathProbe("/v1/thread/drafts"))
+export const threadAccessCached = makeAccessCache((token) =>
+  probeAccessState(token, base(), "/v1/thread/drafts", undefined, {}, { retryTransient: true }),
+)
 /** @internal Exported for tests. An API key the platform refuses on the thread for its scopes. */
 export const threadKeyLacksScopeCached = makeAccessCache((t: string) =>
   probeKeyLacksThreadScope(t, base()),
@@ -320,6 +330,7 @@ async function probeOutcome(
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(5000),
     })
+    void res.body?.cancel().catch(() => undefined)
     // Authentication keeps the existing non-401 behavior. Only an affirmative
     // account response is evidence for the anonymous sign-in count.
     return res.status === 401 ? false : res.ok ? true : undefined
@@ -329,6 +340,23 @@ async function probeOutcome(
 }
 
 const TOKEN_CHECK_TTL_MS = 60 * 1000
+const credentialKey = (token: string) => createHash("sha256").update(token).digest("hex")
+
+// A token's unverified expiry can only shorten the cache. The API still
+// decides whether to accept it, including clock skew, revocation and scopes.
+function accountCacheUntil(token: string, outcome: boolean | undefined, now: number): number {
+  const limit = now + (outcome === undefined ? 3000 : TOKEN_CHECK_TTL_MS)
+  if (outcome === false || token.startsWith("tlnc_")) return limit
+  const parts = token.split(".")
+  if (parts.length !== 3 || !parts[1]) return limit
+  try {
+    const exp = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"))?.exp
+    return Number.isSafeInteger(exp) ? Math.min(limit, exp * 1000) : limit
+  } catch {
+    return limit
+  }
+}
+
 // Concurrent windows frequently initialize with the same credential. Share only
 // the account check, never the transport, MCP server or a tool call.
 const pendingTokenChecks = new Map<string, Promise<boolean | undefined>>()
@@ -349,7 +377,7 @@ export async function cachedOutcome(
   probe: (token: string) => Promise<boolean | undefined> = probeOutcome,
   now: () => number = Date.now,
 ): Promise<boolean | undefined> {
-  const key = createHash("sha256").update(token).digest("hex")
+  const key = credentialKey(token)
   const hit = tokenCheckCache.get(key)
   if (hit && hit.expiresAt > now()) return hit.ok
   const pending = pendingTokenChecks.get(key)
@@ -357,7 +385,7 @@ export async function cachedOutcome(
   const check = probe(token)
     .then((ok) => {
       if (tokenCheckCache.size >= 1000) tokenCheckCache.clear()
-      tokenCheckCache.set(key, { ok, expiresAt: now() + TOKEN_CHECK_TTL_MS })
+      tokenCheckCache.set(key, { ok, expiresAt: accountCacheUntil(token, ok, now()) })
       return ok
     })
     .finally(() => pendingTokenChecks.delete(key))
@@ -567,6 +595,38 @@ function threadToolCall(parsed: unknown): { id: unknown; name: string } | undefi
   return msg.params.name.startsWith("talonic_thread_")
     ? { id: msg.id ?? null, name: msg.params.name }
     : undefined
+}
+
+// Only automatic calls can fall back silently. Explicit tools must keep
+// their errors so the person knows a requested operation didn't complete.
+function isActivityHook(name: string | undefined, request: unknown): boolean {
+  if (name === "talonic_thread_permission") return true
+  if (name !== "talonic_thread_work_session") return false
+  const hook = (request as { params?: { arguments?: { hook?: unknown } } }).params?.arguments?.hook
+  return hook === "UserPromptSubmit" || hook === "PostToolUse" || hook === "Stop"
+}
+
+// A passive hook has eight seconds, including the account check, thread
+// check, the two-second write and transport overhead. Don't cancel a shared
+// probe on another window's behalf. Only the probe can finish in the background.
+async function hookAccess(
+  check: (token: string) => Promise<ProbeAnswer>,
+  token: string,
+  deadline: number,
+): Promise<ProbeAnswer> {
+  const remaining = deadline - Date.now()
+  if (remaining <= 0) return "unknown"
+  let timer: NodeJS.Timeout | undefined
+  try {
+    return await Promise.race([
+      check(token),
+      new Promise<"unknown">((resolve) => {
+        timer = setTimeout(() => resolve("unknown"), remaining)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 function wwwAuthenticate(path: string): string {
@@ -1066,6 +1126,7 @@ export function createRequestHandler(
     const token = extractBearerToken(req)
     const header = req.headers["x-talonic-plugin-version"]
     const pluginVersion = typeof header === "string" ? header : undefined
+    const hookDeadline = Date.now() + 4000
     const accepted =
       options.tokenAccepted ??
       ((value: string) =>
@@ -1089,9 +1150,26 @@ export function createRequestHandler(
 
     // Fresh, stateless transport + server for this single request. The token
     // is fixed for the request, so a plain provider returning it suffices.
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     const threadCall = threadToolCall(parsed)
-    const access = await toolAccess(token, threadCall?.name)
+    const automatic = isActivityHook(threadCall?.name, parsed)
+    const gate = automatic
+      ? await hookAccess(options.threadAccess ?? threadAccessCached.outcome, token, hookDeadline)
+      : undefined
+    if (res.destroyed) return
+    if (gate === "unknown" && threadCall && !tokenLacksThreadScopes(token)) {
+      // No post, no context, and no permission decision. The host asks locally.
+      res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" })
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: threadCall.id, result: jsonOk({}) }))
+      return
+    }
+    const access =
+      gate === undefined
+        ? await toolAccess(token, threadCall?.name)
+        : {
+            includeThreadTools: gate === true,
+            includeAgentTaskTools: false,
+            includeDecisionTaskTools: false,
+          }
     const { includeThreadTools } = access
     // A grant made before the connector requested the thread scopes: list the
     // reconnect tool instead of nothing, and answer a thread tool call with a
@@ -1099,6 +1177,7 @@ export function createRequestHandler(
     const threadNeedsConsent = !includeThreadTools && tokenLacksThreadScopes(token)
     // A fixed API key without the thread scopes cannot re-consent: it lists the same tool, which says what to change.
     const threadKeyNeedsScope =
+      !automatic &&
       !includeThreadTools &&
       token.startsWith("tlnc_") &&
       (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
@@ -1116,6 +1195,7 @@ export function createRequestHandler(
       )
       return
     }
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     const mcpServer = createServer({
       ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
