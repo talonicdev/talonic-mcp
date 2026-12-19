@@ -388,6 +388,12 @@ export const workReadInputSchema = {
     .boolean()
     .optional()
     .describe("Read only my assistant sessions. Use with days and offset alone."),
+  replies_only: z
+    .boolean()
+    .optional()
+    .describe(
+      "For the local Codex companion only. Use with sessions alone to check for recent Slack replies without reading message text.",
+    ),
   activity: z.boolean().optional().describe("Read only my private MCP tool counts by UTC day."),
   person: z.string().max(120).optional().describe("A colleague's name."),
   project: z.string().max(120).optional().describe("A project's name, or part of it."),
@@ -402,12 +408,19 @@ export function handleWorkRead(
     person?: string
     project?: string
     days?: number
+    replies_only?: boolean
     sessions?: boolean
     activity?: boolean
     offset?: number
   } = {},
 ): Promise<ToolResult> {
   return runTool(async () => {
+    if (
+      args.replies_only &&
+      (!args.sessions || args.offset !== undefined || args.days !== undefined)
+    ) {
+      throw new Error("Check for replies with sessions alone.")
+    }
     if (args.sessions && (args.activity || args.person || args.project)) {
       throw new Error("Request private sessions with only days and offset.")
     }
@@ -419,6 +432,7 @@ export function handleWorkRead(
       {
         params: {
           ...(args.offset !== undefined ? { offset: args.offset } : {}),
+          ...(args.replies_only === true ? { replies_only: true } : {}),
           ...(args.sessions === true ? { sessions: true } : {}),
           ...(args.activity === true ? { activity: true } : {}),
           ...(args.person ? { person: args.person } : {}),
@@ -427,6 +441,10 @@ export function handleWorkRead(
         },
       },
     )
+    if (args.replies_only) {
+      if (!Array.isArray(result.replies)) throw new Error("Reply checks are unavailable.")
+      return { replies: result.replies }
+    }
     // An older API may ignore the new filter and return workspace project rows.
     if (args.sessions && !result.not_read && !Array.isArray(result.sessions)) {
       throw new Error("Session reporting is unavailable on this server.")

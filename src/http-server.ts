@@ -779,10 +779,14 @@ export function createRequestHandler(
     }
   }
 
-  // A single call to either hook needs only the thread access check.
+  // Activity hooks and private work reads need only the thread access check.
   // Keep the full set of checks for discovery, batches and other tools.
   const toolAccess = async (token: string, name?: string) => {
-    if (name === "talonic_thread_work_session" || name === "talonic_thread_permission") {
+    if (
+      name === "talonic_thread_work_session" ||
+      name === "talonic_thread_permission" ||
+      name === "talonic_thread_work_read"
+    ) {
       return {
         includeThreadTools: await (options.threadAccess ?? threadAccessCached)(token),
         includeAgentTaskTools: false,

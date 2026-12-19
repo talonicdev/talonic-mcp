@@ -285,6 +285,32 @@ const verify: DocBlock[] = [
     text: "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal.",
   },
   {
+    type: "heading",
+    level: 3,
+    id: "codex-replies",
+    text: "Continue an idle Codex session from Slack",
+  },
+  {
+    type: "paragraph",
+    text: "On macOS, open Codex in NodeTerm with Talonic Activity enabled and sign in to the hosted Talonic connection. Turn on automatic alerts or Away mode. Run the first command in Terminal to check the connection. Run the second only if you want new Slack replies to start work on this Mac. Each turn can use credits. Stop with Control-C.",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Check without starting work",
+    code: "npx -y @talonic/mcp --check-codex-replies",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Opt in while this command runs",
+    code: "npx -y @talonic/mcp --codex-replies",
+  },
+  {
+    type: "paragraph",
+    text: "While the command runs, a new reply on a stopped session’s card can start a turn in that exact open, idle session. The usual permission settings apply. Closed, busy and ambiguous sessions are skipped. A queued receipt means the reply still needs a prompt. Check the session for the outcome. Button choices stay on the card and typed messages stay in your conversation.",
+  },
+  {
     type: "paragraph",
     text: "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect.",
   },

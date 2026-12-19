@@ -7591,6 +7591,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "description": "Read only my assistant sessions. Use with days and offset alone."
       },
       {
+        "name": "replies_only",
+        "type": "boolean",
+        "required": false,
+        "description": "For the local Codex companion only. Use with sessions alone to check for recent Slack replies without reading message text."
+      },
+      {
         "name": "activity",
         "type": "boolean",
         "required": false,

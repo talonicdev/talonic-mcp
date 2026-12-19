@@ -1,0 +1,171 @@
+import { createHash, randomUUID } from "node:crypto"
+import { mkdtempSync, readdirSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { describe, expect, it, vi } from "vitest"
+import { claimReply, pollReplies } from "../src/codex-replies.js"
+
+const sha = (s: string) => createHash("sha256").update(s).digest("hex")
+function fixture() {
+  const id = randomUUID(),
+    other = randomUUID(),
+    key = randomUUID()
+  const now = Date.now(),
+    since = now - 30000
+  const reply = {
+    id: key,
+    target: sha(key + ":" + sha(id)),
+    decided_at: new Date(now - 3000).toISOString(),
+    turn_ended_at: new Date(now - 60000).toISOString(),
+    project: "notes",
+  }
+  const thread = {
+    id,
+    sessionId: id,
+    cwd: "/my/notes",
+    originator: "codex-tui",
+    canAcceptDirectInput: true,
+    updatedAt: Math.floor((now - 10000) / 1000),
+    status: { type: "idle" },
+  }
+  const start = vi.fn(async (_params: unknown) => ({ turn: { id: "turn", status: "inProgress" } }))
+  const answers = vi.fn(() => ({ structuredContent: { replies: [reply] } }))
+  const hook = {
+    enabled: true,
+    trustStatus: "trusted",
+    pluginId: "talonic-activity@talonic-mcp",
+    eventName: "userPromptSubmit",
+    server: "talonic",
+    tool: "talonic_thread_work_session",
+  }
+  const server = {
+    name: "talonic",
+    authStatus: "oAuth",
+    httpUrl: "https://mcp.talonic.com/mcp",
+    tools: { talonic_thread_work_read: {} },
+  }
+  const rpc = vi.fn(async (method: string, params: Record<string, unknown>) => {
+    switch (method) {
+      case "thread/loaded/list":
+        return { data: [other, id] }
+      case "hooks/list":
+        return { data: [{ hooks: [hook] }] }
+      case "mcpServerStatus/list":
+        return { data: [server] }
+      case "thread/read":
+        return { thread }
+      case "turn/start":
+        return start(params)
+      case "mcpServer/tool/call":
+        return answers()
+      default:
+        throw Error(method)
+    }
+  })
+  const windows = vi.fn(() => [other, id])
+  const claim = vi.fn(() => true)
+  return {
+    reply,
+    hook,
+    server,
+    thread,
+    start,
+    claim,
+    rpc,
+    windows,
+    answers,
+    run: (at: number | null = since) => pollReplies(rpc, at, windows, claim),
+  }
+}
+
+describe("NodeTerm Slack pickup", () => {
+  it("checks the target again, sends a fixed prompt and preserves Codex permissions", async () => {
+    const f = fixture()
+    expect((await f.run()).started).toBe(1)
+    expect(
+      f.rpc.mock.calls
+        .filter(([method]) => method === "mcpServer/tool/call")
+        .map(([, p]) => p.threadId),
+    ).toEqual([f.windows()[0], f.thread.id])
+    expect(f.start).toHaveBeenCalledWith({
+      threadId: f.thread.id,
+      input: [
+        {
+          type: "text",
+          text: expect.stringContaining("If the hook supplied no reply"),
+          text_elements: [],
+        },
+      ],
+    })
+    expect(f.start).toHaveBeenCalledTimes(1)
+  })
+  it("never claims or starts a turn when checking", async () => {
+    const f = fixture()
+    expect(await f.run(null)).toEqual({ open: 2, ready: 2, started: 0 })
+    expect(f.claim).not.toHaveBeenCalled()
+    expect(f.start).not.toHaveBeenCalled()
+  })
+  it.each([
+    { status: { type: "active" } },
+    { parentThreadId: randomUUID() },
+    { attachedToThreadId: randomUUID() },
+    { sessionId: randomUUID() },
+    { canAcceptDirectInput: false },
+    { cwd: "/other" },
+    { updatedAt: Math.ceil(Date.now() / 1000) },
+    { originator: "other" },
+  ])("skips an ineligible target %o", async (change) => {
+    const f = fixture()
+    Object.assign(f.thread, change)
+    expect((await f.run()).started).toBe(0)
+    expect(f.claim).not.toHaveBeenCalled()
+  })
+  it("rejects stale, pre-start, mismatched and malformed signals", async () => {
+    const f = fixture()
+    await f.run(Date.now())
+    f.reply.decided_at = new Date(Date.now() - 125000).toISOString()
+    f.reply.turn_ended_at = new Date(Date.now() - 130000).toISOString()
+    f.thread.updatedAt = 0
+    await f.run(0)
+    f.reply.decided_at = new Date(Date.now() - 1000).toISOString()
+    f.reply.target = sha(randomUUID())
+    await f.run()
+    f.reply.id = "../invalid"
+    await f.run()
+    expect(f.start).not.toHaveBeenCalled()
+  })
+  it("leaves a collected reply and a closed window alone", async () => {
+    const f = fixture()
+    f.answers
+      .mockReturnValueOnce({ structuredContent: { replies: [f.reply] } })
+      .mockReturnValueOnce({ structuredContent: { replies: [] } })
+    await f.run()
+    f.windows.mockReturnValueOnce([f.thread.id]).mockReturnValueOnce([])
+    await f.run()
+    expect(f.start).not.toHaveBeenCalled()
+  })
+  it("does not use a different endpoint or an untrusted hook", async () => {
+    const f = fixture()
+    f.hook.trustStatus = "untrusted"
+    await expect(f.run()).rejects.toThrow()
+    f.hook.trustStatus = "trusted"
+    f.server.httpUrl = "https://example.test/mcp"
+    await expect(f.run()).rejects.toThrow()
+    expect(f.answers).not.toHaveBeenCalled()
+  })
+  it("never replays a start after an ambiguous acknowledgement", async () => {
+    const f = fixture()
+    const dir = mkdtempSync(join(tmpdir(), "talonic-reply-"))
+    try {
+      f.claim.mockImplementation((id: string, time: number) => claimReply(id, time, dir))
+      f.start.mockRejectedValueOnce(Error("lost connection"))
+      await expect(f.run()).rejects.toThrow("lost connection")
+      await f.run()
+      expect(f.start).toHaveBeenCalledTimes(1)
+      expect(readdirSync(dir)).toHaveLength(1)
+      expect(claimReply("../invalid", Date.now(), dir)).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
+  })
+})
