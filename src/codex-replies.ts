@@ -5,7 +5,7 @@ import { homedir } from "node:os"
 import { basename, join } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import WebSocket from "ws"
-import { watchClaude } from "./claude-replies.js"
+import { listenerStatus, watchClaude } from "./claude-replies.js"
 import { apiJson } from "./tools/_http.js"
 import { VERSION } from "./version.js"
 
@@ -258,6 +258,30 @@ async function candidates(rpc: Rpc, loaded: string[], windows: () => string[], a
   return ids
 }
 
+// A terminal's OAuth connection can belong to a different workspace.
+// Rotate verified sources, even when Codex reorders its list on activity.
+// Reuse only IDs between polls. Never retain the person's replies.
+export class ReplySources {
+  private order = new Set<string>()
+
+  next(ids: string[]) {
+    const current = new Set(ids)
+    for (const id of this.order) if (!current.has(id)) this.order.delete(id)
+    for (const id of ids) this.order.add(id)
+    return [...this.order]
+  }
+  tried(id: string) {
+    this.order.delete(id)
+    this.order.add(id)
+  }
+}
+
+// Normal operation uses one read per poll. With many terminals shorten the
+// interval within the daily heartbeat budget. Leave time for confirmation.
+export function replyInterval(count: number) {
+  return Math.max(8000, Math.min(12000, Math.floor(100000 / Math.max(1, count))))
+}
+
 export async function pollReplies(
   rpc: Rpc,
   enabledAt: number | null,
@@ -265,6 +289,7 @@ export async function pollReplies(
   claim = claimReply,
   all = false,
   listener?: Listener,
+  sources = new ReplySources(),
 ) {
   const loaded = await rpc("thread/loaded/list", {})
   const ids = await candidates(rpc, loaded.data, windows, all)
@@ -274,27 +299,27 @@ export async function pollReplies(
         ? "Open a Codex terminal on the local daemon first."
         : "Open Codex in NodeTerm on this Mac first.",
     )
-  let replies: Signal[] | undefined
+  let replies: Signal[] = []
   let failure: unknown
-  let attempts = 0
   let ready = 0
-  for (const id of ids) {
-    if (await configured(rpc, id).catch(() => false)) {
+  let attempts = 0
+  const checking = enabledAt === null
+  for (const id of sources.next(ids)) {
+    sources.tried(id)
+    if (!(await configured(rpc, id).catch(() => false))) continue
+    // A configured OAuth client can still have an expired sign-in or
+    // missing access. A check must read through every terminal itself.
+    try {
+      replies = await signals(rpc, id, all)
       ready++
-      if (!replies) {
-        try {
-          replies = await signals(rpc, id, all)
-        } catch (e) {
-          failure = e
-          if (++attempts >= 2) throw e
-          continue
-        }
-      }
-      if (enabledAt !== null) break
+      if (!checking) break
+    } catch (e) {
+      failure = e
+      if (!checking && ++attempts >= 2) break
     }
   }
-  if (!replies && failure) throw failure
-  if (!replies)
+  if (!ready && failure) throw failure
+  if (!ready)
     throw new ReadinessError(
       "No attached session has both a trusted Talonic Activity prompt hook and a signed-in hosted Talonic connection.",
     )
@@ -348,6 +373,42 @@ export async function pollReplies(
   return result
 }
 
+// Only query the installed CLI on an explicit connectivity check. Never
+// print the CLI's settings or include them in network requests.
+export function claudeReadiness(
+  run: (args: string[]) => string = (args) =>
+    execFileSync("claude", args, {
+      cwd: homedir(),
+      encoding: "utf8",
+      timeout: 8000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }),
+) {
+  try {
+    const plugins = JSON.parse(run(["plugin", "list", "--json"]))
+    const plugin = plugins.find(
+      (p: any) => p.id === "talonic-agent@talonic-mcp" && p.enabled === true,
+    )
+    if (!plugin) return "Claude Code: Talonic Agent is not enabled."
+    const [major, minor, patch] = String(plugin.version).split(".").map(Number)
+    if (!((major ?? 0) > 0 || (minor ?? 0) > 4 || (minor === 4 && (patch ?? 0) >= 5)))
+      return "Claude Code: update Talonic Agent to 0.4.5 or later and reload the plugin."
+    const status = run(["mcp", "get", "plugin:talonic-agent:talonic"]).replace(
+      /\x1b\[[0-9;]*m/g,
+      "",
+    )
+    if (
+      /^\s*Status:\s*(?:✔\s*)?Connected\s*$/m.test(status) &&
+      /^\s*URL:\s*https:\/\/mcp\.talonic\.com\/mcp\s*$/m.test(status)
+    )
+      return "Claude Code: plugin enabled and connected. Reload sessions opened before the update."
+    if (/Needs authentication/i.test(status)) return "Claude Code: sign in to Talonic from /mcp."
+  } catch {
+    /* The Claude CLI is optional. */
+  }
+  return "Claude Code: connection unverified. Check /mcp in Claude Code."
+}
+
 export async function codexReplies(
   enabled: boolean,
   out: (line: string) => void,
@@ -360,7 +421,17 @@ export async function codexReplies(
     return 1
   }
   const since = enabled ? Date.now() : null
-  const listener = all && enabled ? await watchClaude().catch(() => null) : undefined
+  let state: "starting" | "ready" | "paused" = "starting"
+  if (all && !enabled) {
+    out(await listenerStatus(undefined, !!claudeOnlyKey))
+    out(claudeReadiness())
+  }
+  const listener =
+    all && enabled
+      ? await watchClaude(undefined, () => `${claudeOnlyKey ? "claude" : "tee"} ${state}`).catch(
+          () => null,
+        )
+      : undefined
   if (listener === null) {
     err("Could not open a private Tee listener on this Mac.")
     return 1
@@ -383,7 +454,7 @@ export async function codexReplies(
     out(
       "Listening for new Slack replies to open NodeTerm Codex sessions. Turns can use credits. Press Control-C to stop.",
     )
-  let state = ""
+  const sources = new ReplySources()
   let delay = 12000
   do {
     try {
@@ -411,17 +482,31 @@ export async function codexReplies(
       } else {
         const link = await connect()
         try {
-          const result = await pollReplies(link.rpc, since, attached, claimReply, all, listener)
+          const result = await pollReplies(
+            link.rpc,
+            since,
+            attached,
+            claimReply,
+            all,
+            listener,
+            sources,
+          )
           if (!enabled) {
             out(
-              "Talonic connected in " +
+              "Tee verified reply access in " +
                 result.ready +
                 " of " +
                 result.open +
                 (all
-                  ? " loaded Codex terminals. Claude Code listens on new stops with the updated plugin. No turns started."
+                  ? " loaded Codex terminals. No turns started."
                   : " open NodeTerm sessions. No turns started."),
             )
+            if (result.ready !== result.open) {
+              err(
+                "Some terminals could not read replies. Check /mcp and the Talonic Activity prompt hook in /hooks.",
+              )
+              return 1
+            }
             return 0
           }
           if (state !== "ready") out("Connected. Waiting for replies.")
@@ -434,7 +519,7 @@ export async function codexReplies(
                 result.started +
                 " turn request(s). Check the original session for progress.",
             )
-          delay = 12000
+          delay = replyInterval(result.open)
         } finally {
           link.close()
         }
@@ -450,7 +535,7 @@ export async function codexReplies(
         )
       if (!enabled) return 1
       state = "paused"
-      delay = Math.min(120000, delay * 2)
+      delay = Math.min(30000, delay * 2)
     }
     await sleep(delay)
   } while (enabled)
