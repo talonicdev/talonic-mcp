@@ -64,6 +64,10 @@ USAGE
   talonic-mcp --guide                  Print the offline agent guide and exit
   talonic-mcp --try [tool]             Run all five offline examples or one named task and exit
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
+  talonic-mcp --check-tee-replies      Check Codex and Tee connectivity without starting work
+  talonic-mcp --tee-replies            Listen for new Tee replies in Codex and Claude Code (may incur costs)
+  talonic-mcp --check-claude-replies   Check Tee connectivity using TALONIC_API_KEY
+  talonic-mcp --claude-replies         Listen for new Claude Code replies with TALONIC_API_KEY (may incur costs)
   talonic-mcp --check-codex-replies    Check NodeTerm and Talonic connectivity without starting work
   talonic-mcp --codex-replies          Start idle NodeTerm Codex turns for new Slack replies (may incur costs)
   talonic-mcp --sample-approvals       Start the offline MCP approval example
@@ -138,6 +142,16 @@ export async function main(
       )
       return 1
     }
+  }
+  if (/^--(check-)?(tee|claude)-replies$/.test(argv[0] ?? "")) {
+    if (argv.length !== 1) return 1
+    const claude = argv[0]!.includes("claude")
+    const key = claude ? env.TALONIC_API_KEY : undefined
+    if (claude && !key) {
+      err("Claude-only checks require TALONIC_API_KEY.")
+      return 1
+    }
+    return codexReplies(!argv[0]!.startsWith("--check-"), out, err, true, key)
   }
   if (argv[0] === "--codex-replies" || argv[0] === "--check-codex-replies") {
     if (argv.length !== 1) return 1

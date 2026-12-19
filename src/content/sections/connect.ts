@@ -264,6 +264,40 @@ const verify: DocBlock[] = [
   {
     type: "heading",
     level: 3,
+    id: "tee-replies",
+    text: "Keep work moving with Tee",
+  },
+  {
+    type: "paragraph",
+    text: "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it.",
+  },
+  {
+    type: "paragraph",
+    text: "On macOS, sign in to hosted Talonic in a Codex terminal connected to the local Codex daemon. Enable Talonic Activity and turn on automatic alerts or Away mode. The check below reads connectivity without starting work. The listener lets new replies to stopped sessions start turns while it runs, including outside NodeTerm. Each turn can use credits. Stop with Control-C.",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Check the connection",
+    code: "npx -y @talonic/mcp@latest --check-tee-replies",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Listen for new personal replies",
+    code: "npx -y @talonic/mcp@latest --tee-replies",
+  },
+  {
+    type: "paragraph",
+    text: "For Claude Code, update the Talonic Agent plugin to 0.4.5 or later, reload it and sign in to the same workspace. Use a Claude Code version with background hook wake-ups and install Node.js. Start the listener before the session stops. Keep the session open. The hook waits for up to 59 minutes and stops listening when you type a new prompt. Claude checks for your instruction through its own Talonic connection.",
+  },
+  {
+    type: "paragraph",
+    text: "For Claude Code alone on macOS, set TALONIC_API_KEY in your terminal for the same personal workspace with thread read access. Use --check-claude-replies to verify access and --claude-replies to listen instead. Without a listener, replies can still reach a waiting hook or the next prompt. Review progress in the original session. Permission rules stay in force.",
+  },
+  {
+    type: "heading",
+    level: 3,
     id: "codex-replies",
     text: "Continue an idle Codex session from Slack",
   },

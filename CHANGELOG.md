@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Let new personal replies in Talonic, Slack, Telegram and Teams reach eligible open Codex and Claude Code sessions on macOS. Opt in with `--tee-replies`. Claude Code plugin 0.4.5 adds an optional background hook.
 - Check the NodeTerm connection and optionally start an idle Codex turn for a new Slack reply to that session’s Talonic card on macOS.
 
 - Speed up Claude Code connections and keep-alive checks by deferring workspace lookups until the client needs them.

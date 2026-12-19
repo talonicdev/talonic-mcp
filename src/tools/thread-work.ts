@@ -443,7 +443,10 @@ export function handleWorkRead(
     )
     if (args.replies_only) {
       if (!Array.isArray(result.replies)) throw new Error("Reply checks are unavailable.")
-      return { replies: result.replies }
+      return {
+        replies: result.replies,
+        ...(Array.isArray(result.other_replies) ? { other_replies: result.other_replies } : {}),
+      }
     }
     // An older API may ignore the new filter and return workspace project rows.
     if (args.sessions && !result.not_read && !Array.isArray(result.sessions)) {
