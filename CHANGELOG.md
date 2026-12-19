@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.149] - 2026-12-19
+
 - Recheck expiring connections with Talonic. Share one retry of a dropped access check across windows and keep automatic hooks local when the check times out.
 - Stop polling when an assistant disconnects, ignore late approvals and let only an explicit reply continue a Codex turn. Questions use one reply window.
 - Codex Agent 0.4.6 and Claude Code 0.4.4 now distinguish a stale window from a sign-in failure.
