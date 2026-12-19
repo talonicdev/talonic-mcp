@@ -36662,7 +36662,7 @@
         "items": [
           "**Use it when:** the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
           "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
-          "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. The first local prompt ends Away unless the person explicitly asks to stay away until the timer ends (pinned true).",
+          "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. The first message you type in a session ends Away unless the person explicitly asks to stay away until the timer ends (pinned true).",
           "**Returns:** { away, until, everywhere, pinned? }."
         ]
       },
@@ -36701,7 +36701,7 @@
             "name": "pinned",
             "type": "boolean",
             "required": false,
-            "description": "With away true only, keep Away active through local prompts until the timer ends."
+            "description": "With away true only, keep Away active until the timer ends even if you type in a session."
           },
           {
             "name": "away",

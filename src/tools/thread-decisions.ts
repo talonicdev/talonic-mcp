@@ -391,7 +391,7 @@ export const AWAY_DESCRIPTION = [
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
   "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
-  "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. The first local prompt ends Away unless the person explicitly asks to stay away until the timer ends (pinned true).",
+  "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. The first message you type in a session ends Away unless the person explicitly asks to stay away until the timer ends (pinned true).",
   "RETURNS: { away, until, everywhere, pinned? }.",
 ].join("\n")
 
@@ -399,7 +399,9 @@ export const awayInputSchema = {
   pinned: z
     .boolean()
     .optional()
-    .describe("With away true only, keep Away active through local prompts until the timer ends."),
+    .describe(
+      "With away true only, keep Away active until the timer ends even if you type in a session.",
+    ),
   away: z.boolean().optional().describe("true: away; false: back at the terminal; omit to read."),
   hours: z.number().min(0.25).max(72).optional().describe("How long they are away (default 12)."),
   everywhere: z
