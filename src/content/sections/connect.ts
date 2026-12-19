@@ -278,15 +278,15 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle.",
+    text: "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle.",
   },
   {
     type: "paragraph",
-    text: "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal.",
+    text: "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal.",
   },
   {
     type: "paragraph",
-    text: "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect.",
+    text: "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect.",
   },
 ]
 

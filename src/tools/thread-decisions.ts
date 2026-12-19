@@ -376,7 +376,7 @@ export const AWAY_DESCRIPTION = [
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
   "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
-  "With `everywhere` enabled, a local prompt starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.",
+  "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.",
   "RETURNS: { away, until, everywhere }.",
 ].join("\n")
 

@@ -555,15 +555,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -671,15 +671,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -755,15 +755,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -839,15 +839,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -919,15 +919,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -1003,15 +1003,15 @@
       },
       {
         "type": "paragraph",
-        "text": "With automatic alerts enabled, a local prompt starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
+        "text": "With automatic alerts enabled, a message you type starts two quiet minutes across your sessions in this workspace. Afterward, new requests can reach you immediately. Away mode sends alerts right away. A stop during quiet time can leave a short card if the session stays idle."
       },
       {
         "type": "paragraph",
-        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits for the next prompt in that session for up to a day. It cannot launch a closed terminal."
+        "text": "Choose an option or reply to a card. Check the original card for the result. If your assistant is still waiting, your answer can continue the turn. If the card says the session has stopped, your choice waits up to a day for your next message in that session. It cannot launch a closed terminal."
       },
       {
         "type": "paragraph",
-        "text": "Review long commands in your Talonic thread before deciding. To stop individual prompts, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
+        "text": "Review long commands in your Talonic thread before deciding. To allow a specific action in future, choose Always allow on an eligible card. For all future session permissions in this workspace, tell your personal agent “Accept all requests for permissions automatically” and confirm on the card within five minutes. This includes scripts and destructive commands. Questions still require an answer. Say “Automatic approval status” to check or “Stop automatic approvals” to turn it off. Individual rules remain in effect."
       }
     ],
     "related": [
@@ -36273,7 +36273,7 @@
         "items": [
           "**Use it when:** the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
           "**Arguments:** optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
-          "With `everywhere` enabled, a local prompt starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.",
+          "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.",
           "**Returns:** { away, until, everywhere }."
         ]
       },
@@ -44797,7 +44797,7 @@
       },
       {
         "type": "paragraph",
-        "text": "A local prompt starts two quiet minutes across connected sessions unless you enabled Away mode. If Talonic cannot confirm access in time, decide in the terminal. Check the original action before trying again. A connection error alone cannot tell you whether it ran."
+        "text": "A message you type starts two quiet minutes across connected sessions unless you enabled Away mode. If Talonic cannot confirm access in time, decide in the terminal. Check the original action before trying again. A connection error alone cannot tell you whether it ran."
       },
       {
         "type": "heading",
@@ -44807,7 +44807,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When the next line contains your Talonic reply and the session continues, Codex has used your answer as its next prompt. You can leave the session running. If it says “Hook failed” instead, check the connection in that window."
+        "text": "When the next line contains your Talonic reply and the session continues, Codex has used your answer as your next instruction. You can leave the session running. If it says “Hook failed” instead, check the connection in that window."
       },
       {
         "type": "heading",
