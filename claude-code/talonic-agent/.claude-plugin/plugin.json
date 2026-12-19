@@ -1,6 +1,6 @@
 {
   "name": "talonic-agent",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic. Handle permissions and decisions in your Talonic thread.",
   "author": {
     "name": "Talonic GmbH",

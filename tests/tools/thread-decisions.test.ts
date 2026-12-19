@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { handlePermission, hookOutput, waitFor } from "../../src/tools/thread-decisions.js"
+import {
+  handleAskMe,
+  handlePermission,
+  hookOutput,
+  waitFor,
+} from "../../src/tools/thread-decisions.js"
 
 describe("thread decisions: the permission hook's output", () => {
   it("allows only on a decided allow", () => {
@@ -169,4 +174,21 @@ describe("thread decision delivery", () => {
     vi.stubGlobal("fetch", send)
     expect(await request()).toEqual({})
   })
+})
+
+it("routes a session question once and leaves an active session in the terminal", async () => {
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ id: null, status: "ask_here" }))
+  vi.stubGlobal("fetch", send)
+  try {
+    const result = await handleAskMe(() => "t", "https://api.example", {
+      session: "one",
+      question: "Ship?",
+      choices: ["Yes", "No"],
+    })
+    expect(JSON.parse(send.mock.calls[0][1].body).session).toBe("one")
+    expect(JSON.parse((result.content[0] as any).text).status).toBe("ask_here")
+    expect(send).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
