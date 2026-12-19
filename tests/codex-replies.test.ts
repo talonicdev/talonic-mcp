@@ -7,7 +7,7 @@ import {
   claimReply,
   pollReplies,
   ReplySources,
-  replyInterval,
+  replyDelay,
   claudeReadiness,
 } from "../src/codex-replies.js"
 
@@ -335,8 +335,36 @@ describe("reply coverage", () => {
     expect((await run()).started).toBe(1)
     expect(f.start).toHaveBeenCalledTimes(1)
     expect(sources.next([f.thread.id])).toEqual([f.thread.id])
-    expect(replyInterval(11) * 11).toBeLessThan(120000)
-    expect(replyInterval(1)).toBe(12000)
+  })
+
+  it("waits only on the first discovery call and confirms the target immediately", async () => {
+    const f = fixture()
+    const reads = () =>
+      f.rpc.mock.calls
+        .filter(([, p]) => p.tool === "talonic_thread_work_read")
+        .map(([, p]) => p.arguments)
+    const now = { sessions: true, replies_only: true }
+    const waiting = { ...now, wait_for_reply: true }
+    await f.run()
+    expect(reads()).toEqual([waiting, now])
+    f.rpc.mockClear()
+    await f.run(null)
+    expect(reads()).toEqual([now, now])
+    f.rpc.mockClear()
+    f.answers.mockImplementationOnce(() => {
+      throw Error("connection lost")
+    })
+    await f.run()
+    expect(reads()).toEqual([waiting, now, now])
+  })
+
+  it("renews a completed wait promptly and paces instant empty or stale responses", () => {
+    expect(replyDelay(8200, false)).toBe(250)
+    expect(replyDelay(350, true)).toBe(250)
+    expect(replyDelay(350, false)).toBe(7650)
+    expect(replyDelay(0, false)).toBe(8000)
+    expect(86400000 / replyDelay(0, false)).toBeLessThan(18000)
+    expect((replyDelay(8000, false) + 8000) * 11).toBeLessThan(120000)
   })
 
   it("distinguishes an enabled Claude plugin from a connected one", () => {
