@@ -313,6 +313,7 @@ export async function pollReplies(
   all = false,
   listener?: Listener,
   sources = new ReplySources(),
+  onSkipped?: (message: string) => void,
 ) {
   const loaded = await rpc("thread/loaded/list", {})
   const ids = await candidates(rpc, loaded.data, windows, all)
@@ -372,33 +373,36 @@ export async function pollReplies(
       )
     )
       continue
-    if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) continue
-    if (all && !(await rpc("thread/loaded/list", {})).data.includes(threadId)) continue
-    const { thread: t } = await rpc("thread/read", { threadId, includeTurns: false })
-    if (
-      !interactive(t, threadId) ||
-      t.status?.type !== "idle" ||
-      !Number.isFinite(t.updatedAt) ||
-      t.updatedAt * 1000 > Date.parse(reply.decided_at) ||
-      basename(t.cwd).replace(/\.git$/i, "") !== reply.project ||
-      !current(reply, enabledAt, Date.now())
-    )
-      continue
-    if (!claim(reply.id, Date.parse(reply.decided_at))) continue
+    // Take a fresh snapshot on each side of the network round trip.
+    const idleTarget = async () => {
+      if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) return
+      if (all && !(await rpc("thread/loaded/list", {})).data.includes(threadId)) return
+      const { thread: t } = await rpc("thread/read", { threadId, includeTurns: false })
+      if (
+        !interactive(t, threadId) ||
+        t.status?.type !== "idle" ||
+        !Number.isFinite(t.updatedAt) ||
+        t.updatedAt * 1000 > Date.parse(reply.decided_at) ||
+        basename(t.cwd).replace(/\.git$/i, "") !== reply.project ||
+        !current(reply, enabledAt, Date.now())
+      )
+        return
+      return { cwd: t.cwd, updatedAt: t.updatedAt }
+    }
+    const before = await idleTarget()
+    if (!before || !claim(reply.id, Date.parse(reply.decided_at))) continue
     const text = await pickUp(rpc, threadId, reply)
-    if (!text) continue
-    // The person might have returned while the pickup was in flight.
-    if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) continue
-    if (all && !(await rpc("thread/loaded/list", {})).data.includes(threadId)) continue
-    const { thread: latest } = await rpc("thread/read", { threadId, includeTurns: false })
-    if (
-      !interactive(latest, threadId) ||
-      latest.status?.type !== "idle" ||
-      latest.updatedAt !== t.updatedAt ||
-      latest.cwd !== t.cwd ||
-      !current(reply, enabledAt, Date.now())
-    )
+    if (!text) {
+      onSkipped?.("Tee could not collect a matching reply. No turn started.")
       continue
+    }
+    const after = await idleTarget()
+    if (!after || after.updatedAt !== before.updatedAt || after.cwd !== before.cwd) {
+      onSkipped?.(
+        "The session changed during pickup. Check the original session before replying again.",
+      )
+      continue
+    }
     const response = await rpc("turn/start", {
       threadId,
       input: [
@@ -533,6 +537,7 @@ export async function codexReplies(
             all,
             listener,
             sources,
+            err,
           )
           if (!enabled) {
             out(

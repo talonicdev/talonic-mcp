@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-19T01:18:29.794Z",
+  "fetched_at": "2026-12-19T10:25:15.320Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -8348,6 +8348,12 @@
       "uuid_params": []
     },
     "/v1/thread/work/session": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/thread/work/session/reply": {
       "methods": [
         "POST"
       ],
