@@ -235,6 +235,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         continue-on-error: true
 
+      # npm may already list the version while its package download returns
+      # 404. Give the archive time to reach the CDN before either docs sync.
+      - name: Check npm package availability before rebuilding docs
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          URL="https://registry.npmjs.org/@talonic/mcp/-/mcp-${VERSION}.tgz"
+          for attempt in $(seq 1 16); do
+            if [[ "$(curl --silent --head --max-time 5 --output /dev/null --write-out '%{http_code}' "$URL")" == 200 ]]; then
+              echo "npm package is downloadable (attempt ${attempt})"
+              exit 0
+            fi
+            if [[ "$attempt" != 16 ]]; then sleep 15; fi
+          done
+          echo "::warning::Could not confirm npm package availability. Continuing with best-effort docs sync."
+
       - name: Trigger website rebuild
         if: success()
         run: |
