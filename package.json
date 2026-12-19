@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.158",
+  "version": "0.1.159",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "MCP data registry. Search tables and documents. Run npm view @talonic/mcp examples --json for six synthetic examples. Compare CSV files, reconcile records, inspect MCP requests and build drafts for internal apps.",
   "examples": {
