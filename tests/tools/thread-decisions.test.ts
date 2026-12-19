@@ -82,6 +82,53 @@ describe("thread decision delivery", () => {
   const pending = () => Response.json({ id: "same", status: "pending" })
   const denied = () => Response.json({ id: "same", status: "decided", decision: "deny" })
 
+  it("collects a polled permission once before returning allow", async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(pending())
+      .mockResolvedValueOnce(Response.json({ id: "same", status: "decided", decision: "allow" }))
+      .mockResolvedValueOnce(Response.json({ id: "same", claimed: true }))
+    vi.stubGlobal("fetch", send)
+    expect((await request()).hookSpecificOutput.decision.behavior).toBe("allow")
+    expect(send.mock.calls.map(([url, init]) => [init.method, new URL(url).pathname])).toEqual([
+      ["POST", "/v1/thread/decisions/permission"],
+      ["GET", "/v1/thread/decisions/same"],
+      ["POST", "/v1/thread/decisions/same/claim"],
+    ])
+  })
+
+  it.each(["lost", "taken", "different", "unsupported", "malformed"])(
+    "asks locally without replaying a claim when the receipt is %s",
+    async (issue) => {
+      const send = vi
+        .fn()
+        .mockResolvedValueOnce(pending())
+        .mockResolvedValueOnce(Response.json({ id: "same", status: "decided", decision: "allow" }))
+        .mockImplementationOnce(async () => {
+          if (issue === "lost") throw new TypeError("fetch failed")
+          if (issue === "unsupported") return new Response(null, { status: 404 })
+          return Response.json({
+            id: issue === "different" ? "other" : "same",
+            claimed: issue === "malformed" ? "false" : issue !== "taken",
+          })
+        })
+      vi.stubGlobal("fetch", send)
+      expect(await request()).toEqual({})
+      expect(send).toHaveBeenCalledTimes(3)
+    },
+  )
+
+  it.each(["rule", "person"])("does not claim an immediate approval again (%s)", async (by) => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ id: "same", status: "decided", decision: "allow", decided_by: by }),
+      )
+    vi.stubGlobal("fetch", send)
+    expect((await request()).hookSpecificOutput.decision.behavior).toBe("allow")
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   it.each(["disconnect", "503"])(
     "recovers a reply after %s without repeating the POST",
     async (failure) => {
@@ -197,6 +244,30 @@ describe("bounded and cancellable replies", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it.each(["timeout", "disconnect"])("discards a successful receipt after %s", async (cause) => {
+    const client = new AbortController()
+    const now = vi.spyOn(Date, "now").mockReturnValue(1000)
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ id: "a", status: "pending" }))
+      .mockResolvedValueOnce(Response.json({ id: "a", status: "decided", decision: "allow" }))
+      .mockImplementationOnce(async () => {
+        if (cause === "timeout") now.mockReturnValue(11000)
+        else client.abort()
+        return Response.json({ id: "a", claimed: true })
+      })
+    vi.stubGlobal("fetch", send)
+    const result = await handlePermission(
+      () => "t",
+      undefined,
+      { tool: "Bash", command: "ls", wait_seconds: 10 },
+      undefined,
+      client.signal,
+    )
+    expect(result.structuredContent).toEqual({})
+    expect(send).toHaveBeenCalledTimes(3)
   })
 
   it("does not apply an approval returned after the caller's deadline", async () => {

@@ -395,7 +395,7 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     task: "thread",
     seoTitle: "talonic_thread_permission — Ask Permission in the Thread",
     description:
-      "MCP tool behind Claude Code's permission hook: a tool call comes to the person's thread as a card while they are away, and only their own press decides it.",
+      "Approve one action from Codex or Claude Code in Talonic, Slack or Telegram while away. An unused approval can follow the same session through a reconnect.",
     related: [
       { label: "talonic_thread_away", slug: "talonic-thread-away" },
       { label: "talonic_thread_decision_rules", slug: "talonic-thread-decision-rules" },
