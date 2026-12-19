@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Connect before slow workspace reports finish. Keep full tool discovery and permission checks on their regular requests.
+- Shorten terminal fallback notices and explain session cards, quiet time and confirmed permissions.
+
 ## [0.1.150] - 2026-12-19
 
 - Use “Allow once” for one request across reconnects and simultaneous sessions. If delivery cannot be confirmed, the terminal asks locally.

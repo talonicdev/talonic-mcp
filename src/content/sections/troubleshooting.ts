@@ -43,7 +43,12 @@ export const sections: RawSection[] = [
       ...issue(
         "hook-fallback",
         "A request appears in my terminal but no card arrives",
-        "A message you send in that session starts two quiet minutes unless you enabled Away mode. If Talonic cannot confirm access in time, decide in the terminal. Check the original action before trying again. A connection error alone cannot tell you whether it ran.",
+        "A message you type starts two quiet minutes across connected sessions unless you enabled Away mode. If Talonic cannot confirm access in time, decide in the terminal. Check the original action before trying again. A connection error alone cannot tell you whether it ran.",
+      ),
+      ...issue(
+        "codex-continuation",
+        "Codex says “Blocked by hook” after my reply",
+        "When the next line contains your Talonic reply and the session continues, Codex has used your answer as your next instruction. You can leave the session running. If it says “Hook failed” instead, check the connection in that window.",
       ),
       ...issue(
         "local-return",

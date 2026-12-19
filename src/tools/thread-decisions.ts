@@ -148,8 +148,7 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
   }
   if (view.status === "pending") {
     return {
-      systemMessage:
-        "Please decide here in the terminal. A later approval in Talonic can still apply if this session asks again for the same action.",
+      systemMessage: "Decide here. A late approval can apply to one exact retry.",
     }
   }
   return {}
@@ -158,7 +157,7 @@ export function hookOutput(view: DecisionView): Record<string, unknown> {
 export const PERMISSION_DESCRIPTION = [
   "Ask the person in Talonic whether their coding assistant may make one tool call.",
   "USE WHEN: the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
-  "A matching standing rule decides immediately. New requests stay in the terminal unless the person is away or enabled cards for unattended sessions. A recent message from the person keeps that session quiet unless the person is away. They can answer a card in Talonic, Slack or Telegram.",
+  "A matching standing rule decides immediately. New requests stay in the terminal unless the person is away or enabled cards for unattended sessions. Local activity can keep session alerts quiet unless the person enabled Away mode. They can answer a card in Talonic, Slack or Telegram.",
   "Allow once covers one call. If the connection drops before delivery, the same session can pick up an unused approval for the exact call for up to one hour. If delivery cannot be confirmed, the terminal asks locally.",
   "",
   "ARGS: `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
@@ -377,7 +376,7 @@ export const AWAY_DESCRIPTION = [
   "USE WHEN: the person says they are leaving, stepping away, going to a meeting, or that you should ask them in Talonic/Slack/on their phone (away true); or that they are back (away false). Without `away`, it only reads the setting.",
   "",
   "ARGS: optional `away` (true or false), `hours` (how long, 0.25-72, default 12), `everywhere` (true for cards from unattended sessions even when back, false for Away mode only).",
-  "With `everywhere` enabled, a message from the person keeps that session quiet for two minutes by default. After two minutes, each new permission request, session question or end of turn goes straight to the thread until the person types again. Other sessions have their own timers. Away mode overrides this window.",
+  "With `everywhere` enabled, a message you type starts two quiet minutes by default. Afterward, new permission requests, questions and turn endings can reach the thread immediately. Away mode overrides the quiet window.",
   "RETURNS: { away, until, everywhere }.",
 ].join("\n")
 
@@ -412,7 +411,7 @@ export function handleAway(
 }
 
 export const RULES_DESCRIPTION = [
-  "List the person's standing permissions for Claude Code ('Always allow git push'), each with how often it was used. They set these by pressing Always allow on a card in their thread.",
+  "List the person's confirmed rules for session permissions and how often each has been used. Only the person can set a rule in their thread.",
   "USE WHEN: the person asks what Claude Code may do without asking, or wants to take one back.",
   "",
   "ARGS: none.",
