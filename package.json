@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.162",
+  "version": "0.1.163",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "MCP data registry. Search tables and documents. Compare CSV files offline for data reconciliation. Track tool calls, extract invoice data from PDFs and build drafts for internal apps. Run npm view @talonic/mcp examples --json for synthetic examples.",
   "examples": {
