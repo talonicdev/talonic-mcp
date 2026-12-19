@@ -98,6 +98,40 @@ const localIndex = {
 for (const prefix of ["", "plugins/talonic-sample/"]) {
   emit(prefix + "skills/talonic-registry/tasks.json", localIndex)
 }
+// A registry client can choose an example before installing the package or opening
+// the website. Publish references only. The full index carries the sample
+// arguments, which must never become defaults on a connected workspace.
+const pkg = read("package.json")
+const server = read("server.json")
+const publisher = "io.modelcontextprotocol.registry/publisher-provided"
+const publicFile = ({ url, sha256 }) => ({ url, sha256 })
+const examples = {
+  synthetic: true,
+  ...publicFile(pkg.examples),
+  usage:
+    "Choose a task below. Read example.url for the result and source.url when present for the original rows. The full index at url includes sample inputs.",
+  verification: index.verification,
+  boundary: index.boundary,
+  tasks: entries.map(({ id, task, tool, example, source }) => ({
+    id,
+    task,
+    tool,
+    example: publicFile(example),
+    ...(source ? { source: publicFile(source) } : {}),
+  })),
+}
+server._meta ??= {}
+const metadata = { ...server._meta[publisher], examples }
+// The official registry limits the whole publisher extension to 4096 bytes.
+// Count the escaped JSON bytes as the Go publisher does.
+const wire = JSON.stringify(metadata).replace(
+  /[<>&\u2028\u2029]/g,
+  (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
+)
+assert.ok(Buffer.byteLength(wire) <= 4096, "MCP Registry publisher metadata exceeds 4096 bytes")
+server._meta[publisher] = metadata
+emit("server.json", server)
+
 // A README may be read outside GitHub, where relative links lose their base.
 // Check the public entry point separately from the evidence revision it lists.
 function indexLink(file) {
@@ -108,7 +142,15 @@ function indexLink(file) {
   return link[1]
 }
 if (process.argv.includes("--check") || process.argv.includes("--verify-links")) {
-  assert.equal(indexLink("README.md"), indexLink("llms.txt"), "Task index links disagree")
+  assert.equal(server.name, pkg.mcpName)
+  assert.equal(pkg.examples.synthetic, true)
+  assert.equal(indexLink("README.md"), pkg.examples.url, "README and registry index links disagree")
+  assert.equal(indexLink("llms.txt"), pkg.examples.url, "Agent and registry index links disagree")
+  assert.equal(
+    createHash("sha256").update(readFileSync("tasks.json")).digest("hex"),
+    pkg.examples.sha256,
+    "The public index pin does not match tasks.json",
+  )
 }
 if (process.argv.includes("--verify-links")) {
   const response = await fetch(indexLink("README.md"), {
@@ -116,7 +158,13 @@ if (process.argv.includes("--verify-links")) {
     signal: AbortSignal.timeout(15000),
   })
   assert.equal(response.status, 200, "Public task index")
-  assert.deepEqual(await response.json(), index, "Public and packaged task indexes disagree")
+  const bytes = Buffer.from(await response.arrayBuffer())
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), pkg.examples.sha256)
+  assert.deepEqual(
+    JSON.parse(bytes.toString("utf8")),
+    index,
+    "Public and packaged task indexes disagree",
+  )
   console.log("Verified public task index against the package")
   for (const { example, source } of entries) {
     for (const item of [example, source].filter(Boolean)) {
