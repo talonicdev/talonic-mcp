@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.156] - 2026-12-19
+
 - Verify reply access separately in each terminal, show whether the local Tee listener is running and rotate checks across signed-in workspaces.
 - Claude Code plugin 0.4.6 keeps the hosted connection settings stable when the plugin version changes. An existing versioned connection may need one final sign-in.
 
