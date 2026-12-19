@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.148] - 2026-12-19
+
 - Keep Codex turn endings compatible with servers that accept only an explicit opt-in for workspace notes.
 - Share simultaneous account checks for the same credential. Session and permission hooks check thread access without waiting for unrelated apps or activity reporting.
 - Retry a dropped reply read once within the existing wait, without creating a second card. Ignore replies for a different request and explain when a card has expired.
