@@ -61,6 +61,7 @@ export async function waitFor(
   seconds: number,
   keepAlive?: KeepAlive,
   signal?: AbortSignal,
+  mode: "standard" | "stop" = "standard",
 ): Promise<DecisionView> {
   signal?.throwIfAborted()
   let view = first
@@ -97,8 +98,22 @@ export async function waitFor(
     }
     signal?.throwIfAborted()
     if (next?.id !== view.id) throw new Error("Unexpected Talonic decision ID")
-    // A reply after the caller's wait window cannot authorize an action.
-    if (Date.now() >= until) return view
+    // A stopped session may still have its final read in flight when the
+    // polling window closes. The platform returns "expired" for replies it
+    // queued for a later prompt. Only accept an actual live text reply here.
+    // Do not start another read, extend a permission or ignore cancellation.
+    const remaining = until - Date.now()
+    if (remaining <= 0) {
+      if (
+        mode === "stop" &&
+        remaining >= -1500 &&
+        next.status === "decided" &&
+        typeof next.choice === "string" &&
+        next.decision === undefined
+      )
+        return next
+      return view
+    }
     view = next
     if (view.status !== "pending") return view
     // A proxy or an older API may return pending without actually waiting.

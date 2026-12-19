@@ -847,7 +847,7 @@ export function registerThreadTools(
   server: McpServer,
   getToken: () => string,
   baseUrl?: string,
-  opts: { localFiles?: boolean } = {},
+  opts: { localFiles?: boolean; hookReceivedAt?: number } = {},
 ): void {
   const tools: Array<
     [
@@ -1033,7 +1033,8 @@ export function registerThreadTools(
       WORK_SESSION_DESCRIPTION,
       workSessionInputSchema,
       write(false),
-      (a, keepAlive, signal) => handleWorkSession(getToken, baseUrl, a, keepAlive, signal),
+      (a, keepAlive, signal) =>
+        handleWorkSession(getToken, baseUrl, a, keepAlive, signal, opts.hookReceivedAt),
     ],
     [
       "talonic_thread_work_read",

@@ -155,6 +155,41 @@ describe("activity hook transport", () => {
     expect(paths).toEqual(["/v1/thread/drafts", "/v1/thread/drafts"])
   })
 
+  it("delivers a queued reply on a slow prompt without replaying the session POST", async () => {
+    const send = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2100))
+      return Response.json({ context: "Compare the two options" })
+    })
+    vi.stubGlobal("fetch", send)
+    h = await startHarness({ threadAccess: async () => true })
+    const res = await call(1)
+    expect(await res.text()).toContain("Compare the two options")
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it("counts preflight time against each prompt's own deadline", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(10000)
+    const timeout = vi.spyOn(AbortSignal, "timeout")
+    const send = vi.fn(async () => Response.json({}))
+    vi.stubGlobal("fetch", send)
+    try {
+      h = await startHarness({
+        threadAccess: async () => {
+          now.mockReturnValue(13250)
+          return true
+        },
+      })
+      await (await call(1)).text()
+      expect(timeout).toHaveBeenCalledWith(2750)
+      await (await call(2)).text()
+      expect(timeout).toHaveBeenCalledWith(6000)
+      expect(send).toHaveBeenCalledTimes(2)
+    } finally {
+      now.mockRestore()
+      timeout.mockRestore()
+    }
+  })
+
   it("leaves a slow shared check running but never posts a late hook", async () => {
     const now = vi.spyOn(Date, "now")
     const send = vi.fn(async () => Response.json({}))

@@ -288,6 +288,7 @@ export async function handleWorkSession(
   args: Record<string, unknown>,
   keepAlive?: KeepAlive,
   client?: AbortSignal,
+  receivedAt = Date.now(),
 ): Promise<ToolResult> {
   const hook = given(args.hook, 40)
   const fromHook = hook !== undefined
@@ -308,14 +309,14 @@ export async function handleWorkSession(
         : undefined
     const hookModel = hook === "Stop" ? given(args.model, 80) : undefined
     const seconds = Math.min(Math.max(Number(args.wait_seconds) || 0, 0), 570)
-    // Bound the entire call, including card creation and polling. Passive events
-    // should return quietly before the host's synchronous hook times out.
-    const signal = fromHook
-      ? requestDeadline(
-          hook === "Stop" && seconds > 0 ? Math.ceil(seconds * 1000) + 8000 : 2000,
-          client,
-        )
-      : client
+    // A prompt can collect a one-time instruction. Give it the unused portion
+    // of six seconds, reserving two of the host's eight for network overhead.
+    // Never start a write after the budget runs out or replay it on timeout.
+    let budget = 2000
+    if (hook === "UserPromptSubmit") budget = 6000 - Math.max(0, Date.now() - receivedAt)
+    if (hook === "Stop" && seconds > 0) budget = Math.ceil(seconds * 1000) + 8000
+    if (budget <= 0) return jsonOk({})
+    const signal = fromHook ? requestDeadline(budget, client) : client
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
@@ -351,7 +352,7 @@ export async function handleWorkSession(
       const first: DecisionView = { id: out.next.id, status: "pending" }
       return jsonOk(
         nextStepOutput(
-          await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal),
+          await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal, "stop"),
           stopOutput,
         ),
       )
