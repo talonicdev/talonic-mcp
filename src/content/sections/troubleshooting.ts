@@ -38,7 +38,12 @@ export const sections: RawSection[] = [
       ...issue(
         "codex-reconnect",
         "One Codex session says “MCP authentication required”",
-        "If Talonic works in a new session, reconnect Talonic from `/mcp` in the affected window first. An older session can keep a stale connection after sign-in. If the error persists, finish the current turn and resume that session. If every session fails, run `codex mcp login talonic` once and wait for confirmation in the terminal.",
+        "Check `/mcp verbose` in the affected window. If a new session works, refresh the connection in the affected window if available, or finish the turn and resume that session. An older window can keep a stale connection. If Codex reports an expired sign-in across sessions, run `codex mcp login talonic` once and wait for confirmation in the terminal.",
+      ),
+      ...issue(
+        "hook-fallback",
+        "A request appears in my terminal but no card arrives",
+        "A message you send in that session starts two quiet minutes unless you enabled Away mode. If Talonic cannot confirm access in time, decide in the terminal. Check the original action before trying again. A connection error alone cannot tell you whether it ran.",
       ),
       ...issue(
         "local-return",

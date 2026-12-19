@@ -136,6 +136,147 @@ describe("activity hook transport", () => {
     expect(sessions.sort()).toEqual(["s1", "s2", "s3", "s4", "s5", "s6"])
   })
 
+  it("answers a cold outage quietly without creating a card or fabricating a permission", async () => {
+    const paths: string[] = []
+    vi.stubGlobal("fetch", async (url: string) => {
+      paths.push(new URL(url).pathname)
+      return new Response(null, { status: 503 })
+    })
+    h = await startHarness()
+    for (const id of [0, 1]) {
+      const res = await call(id, "cold-connection")
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({
+        jsonrpc: "2.0",
+        id,
+        result: { content: [{ type: "text", text: "{}" }] },
+      })
+    }
+    expect(paths).toEqual(["/v1/thread/drafts", "/v1/thread/drafts"])
+  })
+
+  it("leaves a slow shared check running but never posts a late hook", async () => {
+    const now = vi.spyOn(Date, "now")
+    const send = vi.fn(async () => Response.json({}))
+    vi.stubGlobal("fetch", send)
+    let release!: (ok: boolean) => void
+    const threadAccess = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          release = resolve
+        }),
+    )
+    try {
+      now.mockReturnValue(10000)
+      h = await startHarness({
+        tokenAccepted: async () => {
+          now.mockReturnValue(13980)
+          return true
+        },
+        threadAccess,
+      })
+      const res = await call(0, "delayed-access")
+      expect((await res.json()).result.content[0].text).toBe("{}")
+      expect(threadAccess).toHaveBeenCalledOnce()
+      release(true)
+      await Promise.resolve()
+      expect(send).not.toHaveBeenCalled()
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it("sends a fresh authentication challenge before a cached connection can lose a hook at expiry", async () => {
+    const token = `h.${Buffer.from(JSON.stringify({ exp: 100 })).toString("base64url")}.expired-hook`
+    const now = vi.spyOn(Date, "now").mockReturnValue(99_000)
+    const paths: string[] = []
+    vi.stubGlobal("fetch", async (url: string) => {
+      const path = new URL(url).pathname
+      paths.push(path)
+      return path === "/v1/account" && Date.now() >= 100_000
+        ? new Response(null, { status: 401 })
+        : Response.json({})
+    })
+    try {
+      h = await startHarness({ tokenAccepted: undefined, threadAccess: async () => true })
+      const before = await call(1, token)
+      expect(before.status).toBe(200)
+      await before.text()
+      now.mockReturnValue(100_000)
+      const after = await call(2, token)
+      expect(after.status).toBe(401)
+      expect(after.headers.get("www-authenticate")).toContain('error="invalid_token"')
+      expect(paths).toEqual(["/v1/account", "/v1/thread/work/session", "/v1/account"])
+    } finally {
+      now.mockRestore()
+    }
+  })
+
+  it("stops a permission poll when its HTTP client disconnects", async () => {
+    const client = new AbortController()
+    let started!: (signal: AbortSignal) => void
+    const polling = new Promise<AbortSignal>((resolve) => {
+      started = resolve
+    })
+    const send = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === "POST") return Response.json({ id: "card", status: "pending" })
+      const signal = init.signal!
+      started(signal)
+      return new Promise<Response>((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+      })
+    })
+    vi.stubGlobal("fetch", send)
+    h = await startHarness({ threadAccess: async () => true })
+    const result = localFetch(`${h.baseUrl}/mcp`, {
+      method: "POST",
+      headers: MCP_HEADERS,
+      signal: client.signal,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 7,
+        method: "tools/call",
+        params: { name: "talonic_thread_permission", arguments: { tool: "Bash", command: "ls" } },
+      }),
+    })
+      .then((res) => res.text())
+      .catch(() => undefined)
+    const upstream = await polling
+    client.abort()
+    await result
+    await vi.waitFor(() => expect(upstream.aborted).toBe(true))
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it("shares one recovery read across seven cold windows without repeating writes", async () => {
+    const paths: string[] = []
+    vi.stubGlobal("fetch", async (url: string) => {
+      const path = new URL(url).pathname
+      paths.push(path)
+      if (paths.length === 1) return new Response(null, { status: 502 })
+      return Response.json({})
+    })
+    h = await startHarness()
+    const rows = await Promise.all(
+      Array.from({ length: 7 }, async (_, i) => (await call(i + 1, "cold-recovery")).text()),
+    )
+    for (const row of rows) expect(row).not.toContain('"isError":true')
+    expect(paths).toEqual([
+      "/v1/thread/drafts",
+      "/v1/thread/drafts",
+      ...Array(7).fill("/v1/thread/work/session"),
+    ])
+  })
+
+  it.each([429, 503])("respects retry-after on HTTP %i during startup", async (status) => {
+    const send = vi.fn(async () => new Response(null, { status, headers: { "Retry-After": "30" } }))
+    vi.stubGlobal("fetch", send)
+    h = await startHarness()
+    const res = await call(0, "backoff-" + status)
+    expect((await res.json()).result.content[0].text).toBe("{}")
+    expect(send).toHaveBeenCalledOnce()
+  })
+
   it("still discovers the full authorized tool set after an activity call", async () => {
     vi.stubGlobal("fetch", async () => Response.json({}))
     const adminAccess = vi.fn(async () => true)

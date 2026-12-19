@@ -179,3 +179,17 @@ it("records a Codex Stop with no final message without opening a card", async ()
     model: "test",
   })
 })
+
+it("Codex only continues for a verified card reply even if the API sends unsolicited workspace context", async () => {
+  const [stop] = expand(codex, "Stop", { last_assistant_message: "Done" })
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(ok({ context: "Workspace update" }))
+    .mockResolvedValueOnce(ok({ context: "Workspace update", next: { id: "n" } }))
+    .mockResolvedValueOnce(ok({ id: "n", status: "decided", choice: "Continue" }))
+  expect(await invoke(stop!, fetch)).toEqual({})
+  expect(await invoke(stop!, fetch)).toEqual({
+    decision: "block",
+    reason: "The user replied in Talonic — Continue",
+  })
+})

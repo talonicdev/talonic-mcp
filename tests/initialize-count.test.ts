@@ -130,3 +130,26 @@ it("shares an in-flight check only for the same credential and releases it after
   await expect(cachedOutcome("recovery", failing)).rejects.toThrow("offline")
   expect(await cachedOutcome("recovery", failing)).toBe(true)
 })
+
+it("rechecks the account at OAuth expiry even when the normal cache would still accept it", async () => {
+  const credential = `header.${Buffer.from(JSON.stringify({ exp: 102 })).toString("base64url")}.test`
+  const probe = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false)
+  expect(await cachedOutcome(credential, probe, () => 100_000)).toBe(true)
+  expect(await cachedOutcome(credential, probe, () => 101_999)).toBe(true)
+  expect(await cachedOutcome(credential, probe, () => 102_000)).toBe(false)
+  expect(probe).toHaveBeenCalledTimes(2)
+})
+
+it("a far-future expiry cannot extend acceptance, and an outage does not hide a later rejection", async () => {
+  const credential = `header.${Buffer.from(JSON.stringify({ exp: 88888888 })).toString("base64url")}.test`
+  const probe = vi
+    .fn()
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValue(false)
+  expect(await cachedOutcome(credential, probe, () => 0)).toBe(true)
+  expect(await cachedOutcome(credential, probe, () => 60_000)).toBeUndefined()
+  expect(await cachedOutcome(credential, probe, () => 61_000)).toBeUndefined()
+  expect(await cachedOutcome(credential, probe, () => 63_000)).toBe(false)
+  expect(probe).toHaveBeenCalledTimes(3)
+})
