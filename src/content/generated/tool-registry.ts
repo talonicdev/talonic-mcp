@@ -7600,7 +7600,13 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "replies_only",
         "type": "boolean",
         "required": false,
-        "description": "For the local Codex companion only. Use with sessions alone to check for recent Slack replies without reading message text."
+        "description": "For the local Tee listener. With sessions, check for recent replies without reading message text."
+      },
+      {
+        "name": "wait_for_reply",
+        "type": "boolean",
+        "required": false,
+        "description": "For the local Tee listener. With sessions and replies_only, wait up to eight seconds for a new reply."
       },
       {
         "name": "activity",

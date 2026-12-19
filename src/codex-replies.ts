@@ -84,7 +84,13 @@ async function connect() {
   const rpc: Rpc = (method, params) =>
     new Promise((resolve, reject) => {
       const id = ++seq
-      const timer = setTimeout(fail, 10000)
+      const timer = setTimeout(
+        fail,
+        method === "mcpServer/tool/call" &&
+          (params.arguments as { wait_for_reply?: boolean })?.wait_for_reply
+          ? 13000
+          : 10000,
+      )
       function done() {
         clearTimeout(timer)
         socket.off("message", read)
@@ -162,12 +168,12 @@ function extras(data: any): Signal[] {
   )
 }
 
-async function signals(rpc: Rpc, threadId: string, all: boolean): Promise<Signal[]> {
+async function signals(rpc: Rpc, threadId: string, all: boolean, wait = false): Promise<Signal[]> {
   const result = await rpc("mcpServer/tool/call", {
     threadId,
     server: "talonic",
     tool: "talonic_thread_work_read",
-    arguments: { sessions: true, replies_only: true },
+    arguments: { sessions: true, replies_only: true, ...(wait ? { wait_for_reply: true } : {}) },
   })
   if (result.isError)
     throw new ReadinessError("Talonic could not check replies. Check session tracking and access.")
@@ -299,10 +305,11 @@ export class ReplySources {
   }
 }
 
-// Normal operation uses one read per poll. With many terminals shorten the
-// interval within the daily heartbeat budget. Leave time for confirmation.
-export function replyInterval(count: number) {
-  return Math.max(8000, Math.min(12000, Math.floor(100000 / Math.max(1, count))))
+// The eight-second wait is inside the read. Renew promptly on delivery or
+// timeout. Early empty responses (including older servers) and unclaimed
+// signals must not create a tight loop or exhaust the daily device allowance.
+export function replyDelay(elapsedMs: number, delivered: boolean) {
+  return delivered ? 250 : Math.max(250, 8000 - Math.max(0, elapsedMs))
 }
 
 export async function pollReplies(
@@ -334,7 +341,7 @@ export async function pollReplies(
     // A configured OAuth client can still have an expired sign-in or
     // missing access. A check must read through every terminal itself.
     try {
-      replies = await signals(rpc, id, all)
+      replies = await signals(rpc, id, all, !checking && attempts === 0)
       ready++
       if (!checking) break
     } catch (e) {
@@ -504,11 +511,13 @@ export async function codexReplies(
   const sources = new ReplySources()
   let delay = 12000
   do {
+    const startedAt = performance.now()
     try {
       if (claudeOnlyKey) {
         const rows = extras(
           await apiJson(() => claudeOnlyKey, undefined, "GET", "/v1/thread/work", {
             params: { sessions: true, replies_only: true },
+            ...(enabled ? { headers: { Prefer: "wait=8" } } : {}),
             signal: AbortSignal.timeout(10000),
           }),
         )
@@ -518,14 +527,17 @@ export async function codexReplies(
         }
         if (state !== "ready") out("Connected. Waiting for replies.")
         state = "ready"
+        let woken = false
         for (const row of rows)
           if (
             row.client === "claude" &&
             current(row, since, Date.now()) &&
             listener?.wake(row, claimReply)
-          )
+          ) {
+            woken = true
             out("Signalled an open Claude Code hook. Check the original session for progress.")
-        delay = 12000
+          }
+        delay = replyDelay(performance.now() - startedAt, woken)
       } else {
         const link = await connect()
         try {
@@ -567,7 +579,7 @@ export async function codexReplies(
                 result.started +
                 " turn request(s). Check the original session for progress.",
             )
-          delay = replyInterval(result.open)
+          delay = replyDelay(performance.now() - startedAt, !!(result.started || result.woken))
         } finally {
           link.close()
         }
@@ -583,7 +595,7 @@ export async function codexReplies(
         )
       if (!enabled) return 1
       state = "paused"
-      delay = Math.min(30000, delay * 2)
+      delay = Math.min(30000, Math.max(12000, delay * 2))
     }
     await sleep(delay)
   } while (enabled)
