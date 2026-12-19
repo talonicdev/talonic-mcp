@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.161] - 2026-12-19
+
 - Group simultaneous completions across Talonic, Slack, Telegram and Teams. Support pinned Away and session-scoped continuation in the Codex and Claude Code plugins at 0.4.8.
 - Collect independent replies concurrently and show a verified Codex start or an uncertain handoff on the original card.
 
