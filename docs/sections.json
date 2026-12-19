@@ -35824,7 +35824,7 @@
     "parentSlug": "mcp-tools",
     "title": "talonic_thread_permission",
     "seoTitle": "talonic_thread_permission — Ask Permission in the Thread",
-    "description": "MCP tool behind Claude Code's permission hook: a tool call comes to the person's thread as a card while they are away, and only their own press decides it.",
+    "description": "Approve one action from Codex or Claude Code in Talonic, Slack or Telegram while away. An unused approval can follow the same session through a reconnect.",
     "content": [
       {
         "type": "paragraph",
@@ -35841,6 +35841,7 @@
         "items": [
           "**Use it when:** the Codex or Claude Code PermissionRequest hook runs this. For questions from the assistant, use talonic_thread_ask_me.",
           "A matching standing rule decides immediately. New requests stay in the terminal unless the person is away or enabled cards for unattended sessions. A recent message from the person keeps that session quiet unless the person is away. They can answer a card in Talonic, Slack or Telegram.",
+          "Allow once covers one call. If the connection drops before delivery, the same session can pick up an unused approval for the exact call for up to one hour. If delivery cannot be confirmed, the terminal asks locally.",
           "**Arguments:** `tool` (the tool name), optional `command`, `file_path`, `url`, `description`, `cwd`, `session`; `wait_seconds` (0-570, default 240).",
           "**Returns:** the PermissionRequest hook output: { hookSpecificOutput: { decision: { behavior: \"allow\" | \"deny\" } } } once decided, otherwise {} so the terminal asks."
         ]
