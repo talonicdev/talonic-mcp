@@ -3,7 +3,7 @@ import { randomUUID, createHash } from "node:crypto"
 import { mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
 import { it, expect, vi } from "vitest"
-import { watchClaude } from "../src/claude-replies.js"
+import { watchClaude, listenerStatus } from "../src/claude-replies.js"
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex")
 it.skipIf(process.platform === "win32")(
@@ -56,6 +56,30 @@ it.skipIf(process.platform === "win32")(
     } finally {
       listen.close()
       rmSync(home, { recursive: true, force: true })
+    }
+  },
+)
+
+it.skipIf(process.platform === "win32")(
+  "reports live status separately from connections without registering a wake-up",
+  async () => {
+    const root = mkdtempSync("/tmp/tee-")
+    let state: "tee starting" | "tee ready" | "tee paused" | "claude ready" = "tee starting"
+    const listen = await watchClaude(root, () => state)
+    try {
+      expect(await listenerStatus(root)).toContain("starting")
+      state = "tee ready"
+      expect(await listenerStatus(root)).toContain("Tee is listening")
+      state = "tee paused"
+      expect(await listenerStatus(root)).toContain("paused")
+      state = "claude ready"
+      expect(await listenerStatus(root)).toContain("Claude Code listener")
+      expect(listen.count).toBe(0)
+      listen.close()
+      expect(await listenerStatus(root)).toContain("No Tee listener")
+    } finally {
+      listen.close()
+      rmSync(root, { recursive: true, force: true })
     }
   },
 )

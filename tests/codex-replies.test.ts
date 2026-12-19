@@ -3,7 +3,13 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it, vi } from "vitest"
-import { claimReply, pollReplies } from "../src/codex-replies.js"
+import {
+  claimReply,
+  pollReplies,
+  ReplySources,
+  replyInterval,
+  claudeReadiness,
+} from "../src/codex-replies.js"
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex")
 function fixture() {
@@ -208,5 +214,67 @@ describe("Tee replies", () => {
     await pollReplies(f.rpc, Date.now() - 20000, f.windows, f.claim, true, listener)
     expect(listener.wake).toHaveBeenCalledTimes(1)
     expect(f.start).not.toHaveBeenCalled()
+  })
+})
+
+describe("reply coverage", () => {
+  it("counts successful live reads instead of configured servers and never starts work on a check", async () => {
+    const f = fixture()
+    f.answers.mockImplementationOnce(() => {
+      throw Error("expired")
+    })
+    expect(await f.run(null)).toEqual({ ready: 1, open: 2, started: 0 })
+    expect(f.answers).toHaveBeenCalledTimes(2)
+    expect(f.start).not.toHaveBeenCalled()
+    expect(f.claim).not.toHaveBeenCalled()
+  })
+
+  it("finds replies in the second workspace without leaking the first workspace's result", async () => {
+    const f = fixture(),
+      sources = new ReplySources()
+    const run = () =>
+      pollReplies(f.rpc, Date.now() - 20000, f.windows, f.claim, false, undefined, sources)
+    f.answers.mockReturnValueOnce({ structuredContent: { replies: [] } })
+    expect((await run()).started).toBe(0)
+    expect((await run()).started).toBe(1)
+    expect(
+      f.rpc.mock.calls
+        .filter(([method]) => method === "mcpServer/tool/call")
+        .map(([, p]) => p.threadId),
+    ).toEqual([f.windows()[0], f.thread.id, f.thread.id])
+  })
+
+  it("keeps checking healthy sessions after two failed reads and a list reorder", async () => {
+    const f = fixture(),
+      sources = new ReplySources()
+    const ids = [randomUUID(), randomUUID(), f.thread.id]
+    const call = async (method: string, params: Record<string, unknown>) => {
+      if (method === "thread/loaded/list") return { data: ids }
+      if (method === "mcpServer/tool/call" && params.threadId !== f.thread.id)
+        throw Error("unavailable")
+      return f.rpc(method, params)
+    }
+    const run = () =>
+      pollReplies(call, Date.now() - 20000, () => ids, f.claim, false, undefined, sources)
+    await expect(run()).rejects.toThrow("unavailable")
+    ids.splice(0, 2, ids[1]!, ids[0]!)
+    expect((await run()).started).toBe(1)
+    expect(f.start).toHaveBeenCalledTimes(1)
+    expect(sources.next([f.thread.id])).toEqual([f.thread.id])
+    expect(replyInterval(11) * 11).toBeLessThan(120000)
+    expect(replyInterval(1)).toBe(12000)
+  })
+
+  it("distinguishes an enabled Claude plugin from a connected one", () => {
+    const plugin = (version: string) =>
+      JSON.stringify([{ id: "talonic-agent@talonic-mcp", enabled: true, version }])
+    const check = (status: string, version = "0.4.6") =>
+      claudeReadiness((args) => (args[0] === "plugin" ? plugin(version) : status))
+    const good = "Status: ✔ Connected\nURL: https://mcp.talonic.com/mcp\n"
+    expect(check(good)).toContain("enabled and connected")
+    expect(check(good, "0.4.1")).toContain("update")
+    expect(check(good.replace("talonic.com", "example.org"))).toContain("unverified")
+    expect(check("Status: ! Needs authentication\nprivate")).toContain("sign in")
+    expect(check("private")).not.toContain("private")
   })
 })
