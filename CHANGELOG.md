@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Check the NodeTerm connection and optionally start an idle Codex turn for a new Slack reply to that session’s Talonic card on macOS.
+
 ## [0.1.153] - 2026-12-19
 
 - Speed up Claude Code connections and keep-alive checks by deferring workspace lookups until the client needs them.
