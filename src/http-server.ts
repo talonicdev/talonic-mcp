@@ -1196,23 +1196,30 @@ export function createRequestHandler(
     const method = Array.isArray(parsed)
       ? undefined
       : (parsed as { method?: unknown } | null)?.method
+    // Claude probes server/discover before falling back to initialize. Let
+    // the SDK negotiate the protocol without reading any workspace data.
+    // Ping and the initialized notification also need no tool inventory.
+    // Batches still take the full path because they may include tool calls.
+    const controlOnly =
+      method === "server/discover" || method === "ping" || method === "notifications/initialized"
     const access =
-      gate === undefined
-        ? method === "initialize" || method === "notifications/initialized"
-          ? await handshakeAccess(token)
-          : await toolAccess(token, threadCall?.name)
-        : {
+      controlOnly || gate !== undefined
+        ? {
             includeThreadTools: gate === true,
             includeAgentTaskTools: false,
             includeDecisionTaskTools: false,
           }
+        : method === "initialize"
+          ? await handshakeAccess(token)
+          : await toolAccess(token, threadCall?.name)
     const { includeThreadTools } = access
     // A grant made before the connector requested the thread scopes: list the
     // reconnect tool instead of nothing, and answer a thread tool call with a
     // step-up challenge so a client that supports it re-consents by itself.
-    const threadNeedsConsent = !includeThreadTools && tokenLacksThreadScopes(token)
+    const threadNeedsConsent = !controlOnly && !includeThreadTools && tokenLacksThreadScopes(token)
     // A fixed API key without the thread scopes cannot re-consent: it lists the same tool, which says what to change.
     const threadKeyNeedsScope =
+      !controlOnly &&
       !automatic &&
       !includeThreadTools &&
       token.startsWith("tlnc_") &&
