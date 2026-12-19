@@ -2,11 +2,11 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
-**Why did supplier spend increase?** [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/task.json) using their PDFs and CSVs. No account or install required. In a separate session, [try the April-only task](https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/april-only.json) and flag missing evidence.
+**Why did supplier spend increase?** [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/task.json) using their PDFs and CSVs. No account or install required. In a separate session, [try the April-only task](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/april-only.json) and flag missing evidence.
 
 [Browse the synthetic examples and inspect the records without signing in](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json)
 
-From npm, run `npm view @talonic/mcp examples --json` to get the same index URL and SHA-256 checksum without installing the server. If your version has no `examples` field, use the link above.
+From npm, run `npm view @talonic/mcp examples --json` to get the same index URL and SHA-256 checksum without installing the server. For the two invoice tasks, run `npm view @talonic/mcp examples.supplierSpend --json`. Verify the chosen JSON file against its checksum and use only the files it lists.
 
 Choose a task in the index and open its `example.url`. For the approval review, open `source.url` to check the original rows. The [bundled index](./tasks.json) includes file paths for offline use.
 

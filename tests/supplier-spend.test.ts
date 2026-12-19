@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { expect, it, vi } from "vitest"
+import pkg from "../package.json" with { type: "json" }
 import { main } from "../src/server"
 
 const dir = "examples/supplier-spend"
@@ -13,8 +14,19 @@ const digest = (file: string) =>
     .digest("hex")
 
 it("links to complete and limited invoice exercises from repository entry points", () => {
-  for (const name of ["task.json", "april-only.json"]) {
-    expect(readFileSync("README.md", "utf8")).toContain(remote + name)
+  const spend = pkg.examples.supplierSpend
+  expect(spend.synthetic).toBe(true)
+  for (const [name, entry] of [
+    ["task.json", spend.full],
+    ["april-only.json", spend.aprilOnly],
+  ] as const) {
+    const revision = new URL(entry.url).pathname.split("/")[3]!
+    expect(revision).toMatch(/^[a-f0-9]{40}$/)
+    expect(entry.url).toBe(remote.replace("/main/", "/" + revision + "/") + name)
+    expect(entry.sha256).toBe(digest(name))
+    for (const doc of ["README.md", "llms.txt"]) {
+      expect(readFileSync(doc, "utf8")).toContain("](" + entry.url + ")")
+    }
     for (const entry of ["AGENTS.md", "CLAUDE.md"]) {
       expect(readFileSync(entry, "utf8")).toContain("./" + dir + "/" + name)
     }

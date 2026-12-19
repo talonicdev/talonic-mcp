@@ -2,12 +2,23 @@
   "name": "@talonic/mcp",
   "version": "0.1.162",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "MCP data registry. Search tables and documents. Run npm view @talonic/mcp examples --json for six synthetic examples. Compare CSV files, reconcile records, inspect MCP requests and build drafts for internal apps.",
+  "description": "MCP data registry. Search tables and documents. Compare CSV files offline for data reconciliation. Track tool calls, extract invoice data from PDFs and build drafts for internal apps. Run npm view @talonic/mcp examples --json for synthetic examples.",
   "examples": {
     "synthetic": true,
     "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json",
     "sha256": "edd648a955eccd1339010ee22584dc517979a046a1b3deb11369f29bf5cfdca9",
-    "usage": "Verify the index at url against sha256. Choose a task and open example.url for its result. For invoice reconciliation, check source.url for the original rows. No installation or sign-in required."
+    "usage": "Verify the index at url against sha256. Choose a task and open example.url for its result. For invoice reconciliation, check source.url for the original rows. No installation or sign-in required.",
+    "supplierSpend": {
+      "synthetic": true,
+      "full": {
+        "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/task.json",
+        "sha256": "9c37887c431a2bb68244c2e14f01c524e2b9a170332860932ca4163e44b88724"
+      },
+      "aprilOnly": {
+        "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/april-only.json",
+        "sha256": "4f192141432f6560c4f77a4d5baf426c7c0e863adfb1245ecec16cbc3cf2adfd"
+      }
+    }
   },
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
@@ -28,6 +39,12 @@
     "csv",
     "spreadsheet",
     "offline",
+    "search",
+    "tables",
+    "documents",
+    "registry",
+    "tool-calls",
+    "internal-apps",
     "data-lookup",
     "table-discovery",
     "data-catalog",
