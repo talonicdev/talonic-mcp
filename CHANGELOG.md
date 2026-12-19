@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Connect before slow workspace reports finish. Keep full tool discovery and permission checks on their regular requests.
+- Shorten terminal fallback notices and explain session cards, quiet time and confirmed permissions.
+
 - Use “Allow once” for one request across reconnects and simultaneous sessions. If delivery cannot be confirmed, the terminal asks locally.
 
 - Recheck expiring connections with Talonic. Share one retry of a dropped access check across windows and keep automatic hooks local when the check times out.

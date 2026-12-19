@@ -749,6 +749,32 @@ export interface CreateRequestHandlerOptions {
 export function createRequestHandler(
   options: CreateRequestHandlerOptions = {},
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  // The handshake advertises capabilities and instructions, never a tool list.
+  // Limit it to the flags used by buildServerInstructions. A slow workspace
+  // report must not time out initialize before the first prompt can be seen.
+  const handshakeAccess = async (token: string) => {
+    const [
+      includeThreadTools,
+      includeAgentTaskTools,
+      externalApps,
+      includeAppsToolset,
+      includeMiningDriverTools,
+    ] = await Promise.all([
+      (options.threadAccess ?? threadAccessCached)(token),
+      (options.agentTasksAccess ?? agentTasksAccessCached)(token),
+      (options.decisionTasksAccess ?? decisionTasksAccessCached)(token),
+      (options.appsToolsetAccess ?? appsToolsetAccessCached)(token),
+      (options.miningAccess ?? miningAccessCached)(token),
+    ])
+    return {
+      includeThreadTools,
+      includeAgentTaskTools,
+      includeDecisionTaskTools: externalApps || includeMiningDriverTools,
+      includeAppsToolset,
+      includeMiningDriverTools,
+    }
+  }
+
   // A single call to either hook needs only the thread access check.
   // Keep the full set of checks for discovery, batches and other tools.
   const toolAccess = async (token: string, name?: string) => {
@@ -1162,9 +1188,14 @@ export function createRequestHandler(
       res.end(JSON.stringify({ jsonrpc: "2.0", id: threadCall.id, result: jsonOk({}) }))
       return
     }
+    const method = Array.isArray(parsed)
+      ? undefined
+      : (parsed as { method?: unknown } | null)?.method
     const access =
       gate === undefined
-        ? await toolAccess(token, threadCall?.name)
+        ? method === "initialize" || method === "notifications/initialized"
+          ? await handshakeAccess(token)
+          : await toolAccess(token, threadCall?.name)
         : {
             includeThreadTools: gate === true,
             includeAgentTaskTools: false,
