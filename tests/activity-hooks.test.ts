@@ -161,11 +161,10 @@ for (const [name, host] of [
         ? { decision: "block", reason: text }
         : { hookSpecificOutput: { hookEventName: "Stop", additionalContext: text } },
     )
-    expect(JSON.parse(fetch.mock.calls[0]![1].body)).toMatchObject({
-      news: host === claude,
-      observation: "turn_end",
-      last_message: "Done",
-    })
+    const sent = JSON.parse(fetch.mock.calls[0]![1].body)
+    expect(sent).toMatchObject({ observation: "turn_end", last_message: "Done" })
+    if (host === claude) expect(sent.news).toBe(true)
+    else expect(sent).not.toHaveProperty("news")
   })
 }
 
@@ -177,7 +176,6 @@ it("records a Codex Stop with no final message without opening a card", async ()
     session: "s1",
     project: session.cwd,
     observation: "turn_end",
-    news: false,
     model: "test",
   })
 })

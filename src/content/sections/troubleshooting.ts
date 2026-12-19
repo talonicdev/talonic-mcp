@@ -31,6 +31,16 @@ export const sections: RawSection[] = [
         'For a local install, `command` must be `npx` and `args` exactly `["-y", "@talonic/mcp@latest"]`. Run `npx -y @talonic/mcp@latest --version` in a terminal: it should print a version. Node.js 18 or later is required.',
       ),
       ...issue(
+        "codex-hook-client",
+        "Codex says “Hook failed” and “failed to get client”",
+        "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for the terminal to confirm sign-in, then reconnect from /mcp or resume the session. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns.",
+      ),
+      ...issue(
+        "local-return",
+        "I see a plain local page after approving access",
+        "Your assistant controls that page. In Codex, close the “Authentication complete” tab and check the terminal. If the command failed, run `codex mcp login talonic` again. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat.",
+      ),
+      ...issue(
         "sign-in",
         "Connector sign-in does not return to the chat",
         "Sign in at app.talonic.com with the account that owns the workspace, allow third-party cookies for app.talonic.com and your chat client, then start the connector again. With several Talonic accounts, sign out first so the right one is used. Last resort: remove the connector and add `https://mcp.talonic.com/mcp` again.",

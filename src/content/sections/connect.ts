@@ -239,6 +239,24 @@ const verify: DocBlock[] = [
     type: "paragraph",
     text: `Ask your agent: "List my Talonic schemas." It calls ${tool("talonic_list_schemas")}, which is free and changes nothing. A list (or an empty list in a new workspace) means you are connected. An authentication error means the key or sign-in is wrong; see ${link("common-issues", "Troubleshooting")}.`,
   },
+  {
+    type: "heading",
+    level: 2,
+    id: "track-across-sessions",
+    text: "Keep track of a topic across sessions",
+  },
+  {
+    type: "paragraph",
+    text: "Tell your personal agent in Talonic what you want to remember. Try “Keep track of books people recommend across my sessions, including who recommended each one and why.” Talonic creates a private source. You can ask questions about the records, search them or use them in an app.",
+  },
+  {
+    type: "paragraph",
+    text: "Connected assistants receive the topic and field names on their next prompt when session tracking is on and they have access to read sources and add records. In Codex, enable Talonic Activity for automatic prompts. The assistant contributes relevant facts it can verify. Past sessions are not scanned. Ask “Stop tracking book recommendations” to end collection and keep the records.",
+  },
+  {
+    type: "paragraph",
+    text: "With automatic alerts enabled, a message you type in a session gives you two quiet minutes there. After that, a permission request, question or finished turn can reach your personal agent right away. Your next prompt restarts the quiet window for that session. Explicit Away mode sends alerts immediately.",
+  },
 ]
 
 const choosing: DocBlock[] = [
