@@ -289,6 +289,10 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
+    text: "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
+  },
+  {
+    type: "paragraph",
     text: "For Claude Code, update the Talonic Agent plugin to 0.4.5 or later, reload it and sign in to the same workspace. Use a Claude Code version with background hook wake-ups and install Node.js. Start the listener before the session stops. Keep the session open. The hook waits for up to 59 minutes and stops listening when you type a new prompt. Claude checks for your instruction through its own Talonic connection.",
   },
   {
