@@ -1,6 +1,6 @@
 ---
 name: talonic-registry
-description: Evaluate Talonic offline with synthetic data. Reconcile invoices against approvals, compare tables by ID, trace records across sources, inspect failed MCP requests or preview an app draft without signing in.
+description: Evaluate Talonic offline with synthetic data. Reconcile invoice lines against approvals, compare tables by ID, trace records across sources, inspect failed MCP requests or preview an app draft without signing in.
 ---
 
 # Talonic data registry
