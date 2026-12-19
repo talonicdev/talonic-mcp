@@ -112,6 +112,60 @@ describe("thread work: a working session", () => {
   afterEach(() => vi.unstubAllGlobals())
   const hook = { session: "s1", project: "/x/importer", hook: "UserPromptSubmit" }
 
+  it("does not consume a queued reply when no prompt time remains", async () => {
+    const send = vi.fn()
+    vi.stubGlobal("fetch", send)
+    const result = await handleWorkSession(
+      () => "t",
+      undefined,
+      hook,
+      undefined,
+      undefined,
+      Date.now() - 6001,
+    )
+    expect(out(result)).toEqual({})
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [40100, "decided", "n", true],
+    [40100, "expired", "n", false],
+    [40100, "decided", "another", false],
+    [41750, "decided", "n", false],
+  ] as const)(
+    "checks the final Stop read at %i ms (%s, %s)",
+    async (elapsed, status, id, deliver) => {
+      const now = vi.spyOn(Date, "now").mockReturnValue(10000)
+      try {
+        const send = vi
+          .fn()
+          .mockResolvedValueOnce(ok({ next: { id: "n" } }))
+          .mockImplementationOnce(async () => {
+            now.mockReturnValue(10000 + elapsed)
+            return ok({ id, status, choice: "Compare hotels" })
+          })
+        vi.stubGlobal("fetch", send)
+        const result = out(
+          await handleWorkSession(() => "t", undefined, {
+            ...hook,
+            hook: "Stop",
+            last_message: "Which next step?",
+            stop_output: "replyOnly",
+            wait_seconds: 40,
+          }),
+        )
+        expect(result).toEqual(
+          deliver
+            ? { decision: "block", reason: "The user replied in Talonic — Compare hotels" }
+            : {},
+        )
+        expect(send.mock.calls.map(([, init]) => init.method)).toEqual(["POST", "GET"])
+      } finally {
+        now.mockRestore()
+      }
+    },
+  )
+
   it.each([
     ["PostToolUse", "edit"],
     ["Stop", "turn_end"],
