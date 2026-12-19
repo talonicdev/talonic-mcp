@@ -7513,6 +7513,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "notForOpenAi": false,
     "params": [
       {
+        "name": "pickup",
+        "type": "object",
+        "required": false,
+        "description": "Reserved for the enabled Tee listener. Never request pickup from a model turn."
+      },
+      {
         "name": "private",
         "type": "true",
         "required": false,

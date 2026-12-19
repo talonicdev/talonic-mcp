@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+- Send your actual Tee reply as Codex input so it stays in the conversation through compaction. Skip the turn if the reply is missing or the session has moved on.
+
 ## [0.1.156] - 2026-12-19
 
 - Verify reply access separately in each terminal, show whether the local Tee listener is running and rotate checks across signed-in workspaces.
