@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-16T13:06:30.267Z",
+  "fetched_at": "2026-12-19T01:18:29.794Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -569,6 +569,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/reference-data/inspect": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/reference-data/{id}": {
       "methods": [
         "GET",
@@ -1001,6 +1007,12 @@
     "/v1/sandbox": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/sandbox/handoff": {
+      "methods": [
+        "POST"
       ],
       "uuid_params": []
     },
@@ -7452,6 +7464,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/catalog/{name}/reader-page": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/lists": {
       "methods": [
         "GET",
@@ -8065,6 +8083,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/billing/pending-change/cancel": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/billing/invoices": {
       "methods": [
         "GET"
@@ -8128,6 +8152,12 @@
     "/v1/thread/history": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": []
+    },
+    "/v1/thread/nodeterm/poll": {
+      "methods": [
+        "POST"
       ],
       "uuid_params": []
     },
@@ -8268,6 +8298,14 @@
     "/v1/thread/decisions/{id}": {
       "methods": [
         "GET"
+      ],
+      "uuid_params": [
+        "id"
+      ]
+    },
+    "/v1/thread/decisions/{id}/claim": {
+      "methods": [
+        "POST"
       ],
       "uuid_params": [
         "id"
