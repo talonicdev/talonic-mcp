@@ -112,6 +112,36 @@ describe("thread work: a working session", () => {
   afterEach(() => vi.unstubAllGlobals())
   const hook = { session: "s1", project: "/x/importer", hook: "UserPromptSubmit" }
 
+  it("isolates direct reply pickup from prompt processing and workspace context", async () => {
+    const pickup = {
+      session: "019b4a0b-8523-705c-9671-531c38fdabfe",
+      project: "Travel",
+      reply_id: "11111111-2222-4333-8444-555555555555",
+      channel: "teams",
+    }
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        ok({ reply_id: pickup.reply_id, text: "Compare dates", context: "shared note" }),
+      )
+      .mockResolvedValueOnce(ok({ reply_id: "different", text: "other answer" }))
+    vi.stubGlobal("fetch", fetch)
+    const call = async (args: Record<string, unknown>) =>
+      out(await handleWorkSession(() => "t", "https://api.example", args))
+    expect(await call({ hook: "TeePickup" })).toEqual({})
+    expect(await call({ pickup })).toEqual({})
+    expect(await call({ ...hook, pickup })).toEqual({})
+    expect(await call({ hook: "TeePickup", pickup: { ...pickup, channel: "api" } })).toEqual({})
+    expect(fetch).not.toHaveBeenCalled()
+    expect(await call({ hook: "TeePickup", pickup })).toEqual({
+      reply_id: pickup.reply_id,
+      text: "Compare dates",
+    })
+    expect(String(fetch.mock.calls[0][0])).toBe("https://api.example/v1/thread/work/session/reply")
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(pickup)
+    expect(await call({ hook: "TeePickup", pickup })).toEqual({})
+  })
+
   it("does not consume a queued reply when no prompt time remains", async () => {
     const send = vi.fn()
     vi.stubGlobal("fetch", send)
@@ -302,8 +332,12 @@ describe("thread work: reading", () => {
       handleWorkRead(() => "t", "https://api.example", { sessions, replies_only: true })
     expect((await read(false)).isError).toBe(true)
     expect(fetch).not.toHaveBeenCalled()
-    expect(out(await read())).toEqual({ replies: [] })
-    expect(out(await read())).toEqual({ replies: [], other_replies: [{ client: "claude" }] })
+    expect(out(await read())).toEqual({ direct_input: true, replies: [] })
+    expect(out(await read())).toEqual({
+      direct_input: true,
+      replies: [],
+      other_replies: [{ client: "claude" }],
+    })
     const params = new URL(fetch.mock.calls[0][0]).searchParams
     expect(Object.fromEntries(params)).toEqual({ sessions: "true", replies_only: "true" })
     const legacy = await read()

@@ -284,7 +284,7 @@ export async function handlePermission(
 
 export const ASK_ME_DESCRIPTION = [
   "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.",
-  "USE WHEN: you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question; put what they need to decide in `detail`.",
+  "USE WHEN: you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question. Start it with one emoji representing the session’s current task. Put what they need to decide in `detail`.",
   "NOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).",
   "",
   "ARGS: `question`, `choices` (2-4, each at most 40 characters), optional `session`, `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",

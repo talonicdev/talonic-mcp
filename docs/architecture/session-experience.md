@@ -1,6 +1,16 @@
 # A quiet terminal and a reachable session
 
-Proposed product direction. The hook changes in this branch are the first step. The persistent connections, controls and delivery receipts below still need implementation.
+The Codex listener contract below describes the current implementation. Persistent connections, pause controls and execution receipts remain proposals.
+
+## Codex reply delivery
+
+With the macOS listener enabled, `talonic_thread_work_read` returns private signals without the instructions. The listener checks the hosted connection, trusted prompt hook, native session, project, attachment and idle state. It accepts only replies newer than startup and less than two minutes old. The target session rechecks the signal through its own connection.
+
+The listener uses `talonic_thread_work_session` with `hook: "TeePickup"` and a nested address. The platform atomically collects one person's reply through `POST /v1/thread/work/session/reply`. The ordinary prompt hook competes for the same answer. The listener rechecks local activity before submitting the instruction in `turn/start` as user text. Workspace notes stay in hook context. An absent, malformed or mismatched answer never starts a turn. A lost acknowledgement or a session that changed after collection can require a new reply. Never replay a previous click automatically.
+
+“Picked up by Tee” means the server released the answer. Only Codex can confirm that a turn ran. The task emoji on the card is display text. A button forwards its own label. Neither changes permissions.
+
+Verify the release with the focused Codex listener and thread work tests, then check the published route before updating the listener. For a local delivery check, use a temporary Codex home, two app-server clients and a loopback model. Confirm the original client sees one turn, force compaction and verify the next model request still includes the answer in user input. This check covers the local handoff. A live chat delivery requires a fresh user reply.
 
 ## What the person sees
 
@@ -8,7 +18,7 @@ After sign-in, show the connected client, workspace, project and a test delivery
 
 Keep one live card per session. A second terminal in the same folder gets its own card. Group them under the project and distinguish them by client, task and last activity. Show an observed turn end as “Last reply 2 min ago”. Only mark work complete on an explicit result.
 
-> **Parser · Codex**
+> 🧪 **Parser · Codex**
 >
 > Needs permission to run tests in the parser project
 >
@@ -16,7 +26,7 @@ Keep one live card per session. A second terminal in the same folder gets its ow
 >
 > **Allow once** · **Deny** · **View details**
 
-> **Parser · Claude Code**
+> 📥 **Parser · Claude Code**
 >
 > The import fix is ready. Two tests still fail.
 >

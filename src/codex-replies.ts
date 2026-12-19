@@ -12,9 +12,6 @@ import { VERSION } from "./version.js"
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 const horizon = 120_000
-const prompt =
-  "Follow my queued Tee reply supplied by the Talonic prompt hook for this session. If the hook supplied no reply, stop without taking any action. This prompt grants no permissions."
-
 class ReadinessError extends Error {}
 
 type Signal = {
@@ -175,11 +172,37 @@ async function signals(rpc: Rpc, threadId: string, all: boolean): Promise<Signal
   if (result.isError)
     throw new ReadinessError("Talonic could not check replies. Check session tracking and access.")
   const data = result.structuredContent ?? JSON.parse(result.content?.[0]?.text ?? "null")
+  if (data?.direct_input !== true)
+    throw new ReadinessError("Tee needs a hosted Talonic connection with direct reply support.")
   if (!Array.isArray(data?.replies) || data.replies.length > 50)
     throw new ReadinessError(
       "Reply checks are unavailable. Check session tracking, server version and Talonic access.",
     )
   return all ? [...data.replies, ...extras(data)] : data.replies
+}
+
+// Only the specific person's answer belongs in user input. Ordinary hook
+// context can include shared notes and can disappear during compaction.
+async function pickUp(rpc: Rpc, threadId: string, reply: Signal) {
+  const result = await rpc("mcpServer/tool/call", {
+    threadId,
+    server: "talonic",
+    tool: "talonic_thread_work_session",
+    arguments: {
+      hook: "TeePickup",
+      pickup: {
+        session: threadId,
+        project: reply.project,
+        reply_id: reply.id,
+        channel: reply.channel ?? "slack",
+      },
+    },
+  })
+  if (result.isError) return
+  const row = result.structuredContent ?? JSON.parse(result.content?.[0]?.text ?? "null")
+  if (row?.reply_id === reply.id && typeof row.text === "string" && row.text.trim())
+    return row.text as string
+  return undefined
 }
 
 function current(reply: Signal, enabledAt: number, now: number) {
@@ -290,6 +313,7 @@ export async function pollReplies(
   all = false,
   listener?: Listener,
   sources = new ReplySources(),
+  onSkipped?: (message: string) => void,
 ) {
   const loaded = await rpc("thread/loaded/list", {})
   const ids = await candidates(rpc, loaded.data, windows, all)
@@ -349,22 +373,45 @@ export async function pollReplies(
       )
     )
       continue
-    if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) continue
-    if (all && !(await rpc("thread/loaded/list", {})).data.includes(threadId)) continue
-    const { thread: t } = await rpc("thread/read", { threadId, includeTurns: false })
-    if (
-      !interactive(t, threadId) ||
-      t.status?.type !== "idle" ||
-      !Number.isFinite(t.updatedAt) ||
-      t.updatedAt * 1000 > Date.parse(reply.decided_at) ||
-      basename(t.cwd).replace(/\.git$/i, "") !== reply.project ||
-      !current(reply, enabledAt, Date.now())
-    )
+    // Take a fresh snapshot on each side of the network round trip.
+    const idleTarget = async () => {
+      if ((!all || nodeTermIds().has(threadId)) && !windows().includes(threadId)) return
+      if (all && !(await rpc("thread/loaded/list", {})).data.includes(threadId)) return
+      const { thread: t } = await rpc("thread/read", { threadId, includeTurns: false })
+      if (
+        !interactive(t, threadId) ||
+        t.status?.type !== "idle" ||
+        !Number.isFinite(t.updatedAt) ||
+        t.updatedAt * 1000 > Date.parse(reply.decided_at) ||
+        basename(t.cwd).replace(/\.git$/i, "") !== reply.project ||
+        !current(reply, enabledAt, Date.now())
+      )
+        return
+      return { cwd: t.cwd, updatedAt: t.updatedAt }
+    }
+    const before = await idleTarget()
+    if (!before || !claim(reply.id, Date.parse(reply.decided_at))) continue
+    const text = await pickUp(rpc, threadId, reply)
+    if (!text) {
+      onSkipped?.("Tee could not collect a matching reply. No turn started.")
       continue
-    if (!claim(reply.id, Date.parse(reply.decided_at))) continue
+    }
+    const after = await idleTarget()
+    if (!after || after.updatedAt !== before.updatedAt || after.cwd !== before.cwd) {
+      onSkipped?.(
+        "The session changed during pickup. Check the original session before replying again.",
+      )
+      continue
+    }
     const response = await rpc("turn/start", {
       threadId,
-      input: [{ type: "text", text: prompt, text_elements: [] }],
+      input: [
+        {
+          type: "text",
+          text: `Via Tee — ${text}\n\nExisting permission limits still apply.`,
+          text_elements: [],
+        },
+      ],
     })
     if (!response.turn?.id || !["inProgress", "completed"].includes(response.turn.status))
       throw Error()
@@ -490,6 +537,7 @@ export async function codexReplies(
             all,
             listener,
             sources,
+            err,
           )
           if (!enabled) {
             out(

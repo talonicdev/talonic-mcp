@@ -7305,7 +7305,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_thread_ask_me",
     "group": "thread",
     "title": "Put a decision to the person",
-    "description": "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.\nUSE WHEN: you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question; put what they need to decide in `detail`.\nNOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).\n\nARGS: `question`, `choices` (2-4, each at most 40 characters), optional `session`, `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).\nRETURNS: { id, status ask_here|pending|decided|expired, choice, decided_by }. For ask_here, ask locally. Never retry without the session to bypass that result. For pending, not answered yet; check again later with talonic_thread_decision.",
+    "description": "Put a decision to the person in their Talonic thread, as a card with two to four answers they press on the web, in Slack or in Telegram, and wait for their answer. Only the person decides it.\nUSE WHEN: you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question. Start it with one emoji representing the session’s current task. Put what they need to decide in `detail`.\nNOT FOR: telling them something (talonic_thread_send); tool permissions (the permission hook handles those).\n\nARGS: `question`, `choices` (2-4, each at most 40 characters), optional `session`, `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).\nRETURNS: { id, status ask_here|pending|decided|expired, choice, decided_by }. For ask_here, ask locally. Never retry without the session to bypass that result. For pending, not answered yet; check again later with talonic_thread_decision.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -7512,6 +7512,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "openWorld": false,
     "notForOpenAi": false,
     "params": [
+      {
+        "name": "pickup",
+        "type": "object",
+        "required": false,
+        "description": "Reserved for the enabled Tee listener. Never request pickup from a model turn."
+      },
       {
         "name": "private",
         "type": "true",

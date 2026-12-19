@@ -35,7 +35,10 @@ function fixture() {
     status: { type: "idle" },
   }
   const start = vi.fn(async (_params: unknown) => ({ turn: { id: "turn", status: "inProgress" } }))
-  const answers = vi.fn(() => ({ structuredContent: { replies: [reply] } }))
+  const answers = vi.fn(() => ({ structuredContent: { direct_input: true, replies: [reply] } }))
+  const pickup = vi.fn((): any => ({
+    structuredContent: { reply_id: key, text: "Compare the two itineraries" },
+  }))
   const hook = {
     enabled: true,
     trustStatus: "trusted",
@@ -63,6 +66,7 @@ function fixture() {
       case "turn/start":
         return start(params)
       case "mcpServer/tool/call":
+        if (params.tool === "talonic_thread_work_session") return pickup()
         return answers()
       default:
         throw Error(method)
@@ -80,31 +84,96 @@ function fixture() {
     rpc,
     windows,
     answers,
+    pickup,
     run: (at: number | null = since) => pollReplies(rpc, at, windows, claim),
   }
 }
 
 describe("NodeTerm Slack pickup", () => {
-  it("checks the target again, sends a fixed prompt and preserves Codex permissions", async () => {
+  it("checks the target again, sends only the exact reply in durable user input and preserves Codex permissions", async () => {
     const f = fixture()
     expect((await f.run()).started).toBe(1)
     expect(
       f.rpc.mock.calls
-        .filter(([method]) => method === "mcpServer/tool/call")
+        .filter(
+          ([method, p]) =>
+            method === "mcpServer/tool/call" && p.tool === "talonic_thread_work_read",
+        )
         .map(([, p]) => p.threadId),
     ).toEqual([f.windows()[0], f.thread.id])
+    expect(f.rpc).toHaveBeenCalledWith("mcpServer/tool/call", {
+      threadId: f.thread.id,
+      server: "talonic",
+      tool: "talonic_thread_work_session",
+      arguments: {
+        hook: "TeePickup",
+        pickup: { session: f.thread.id, reply_id: f.reply.id, channel: "slack", project: "notes" },
+      },
+    })
     expect(f.start).toHaveBeenCalledWith({
       threadId: f.thread.id,
       input: [
         {
           type: "text",
-          text: expect.stringContaining("If the hook supplied no reply"),
+          text: "Via Tee — Compare the two itineraries\n\nExisting permission limits still apply.",
           text_elements: [],
         },
       ],
     })
     expect(f.start).toHaveBeenCalledTimes(1)
   })
+  it.each([
+    {},
+    { context: "workspace note" },
+    { text: "missing id" },
+    { reply_id: randomUUID(), text: "wrong reply" },
+  ])("never starts on a missing or mismatched answer %o", async (row) => {
+    const f = fixture()
+    f.pickup.mockReturnValue({ structuredContent: row })
+    expect((await f.run()).started).toBe(0)
+    expect(f.start).not.toHaveBeenCalled()
+  })
+  it("skips empty, failed and legacy pickup", async () => {
+    const f = fixture()
+    f.pickup.mockReturnValueOnce({ structuredContent: { reply_id: f.reply.id, text: "  " } })
+    f.pickup.mockReturnValueOnce({
+      isError: true,
+      structuredContent: { reply_id: f.reply.id, text: "error" },
+    })
+    await f.run()
+    await f.run()
+    f.answers.mockReturnValue({ structuredContent: { direct_input: false, replies: [f.reply] } })
+    await expect(f.run()).rejects.toThrow("direct reply support")
+    expect(f.start).not.toHaveBeenCalled()
+  })
+  it.each([{ status: { type: "active" } }, { updatedAt: 0 }, { cwd: "/different/notes" }])(
+    "leaves a changed session alone during pickup %o",
+    async (change) => {
+      const f = fixture()
+      f.pickup.mockImplementation(() => {
+        Object.assign(f.thread, change)
+        return { structuredContent: { reply_id: f.reply.id, text: "Continue" } }
+      })
+      const skipped = vi.fn()
+      expect(
+        (
+          await pollReplies(
+            f.rpc,
+            Date.now() - 30000,
+            f.windows,
+            f.claim,
+            false,
+            undefined,
+            undefined,
+            skipped,
+          )
+        ).started,
+      ).toBe(0)
+      expect(skipped).toHaveBeenCalledWith(expect.stringContaining("session changed"))
+      expect(JSON.stringify(skipped.mock.calls)).not.toContain("Continue")
+      expect(f.start).not.toHaveBeenCalled()
+    },
+  )
   it("never claims or starts a turn when checking", async () => {
     const f = fixture()
     expect(await f.run(null)).toEqual({ open: 2, ready: 2, started: 0 })
@@ -143,8 +212,8 @@ describe("NodeTerm Slack pickup", () => {
   it("leaves a collected reply and a closed window alone", async () => {
     const f = fixture()
     f.answers
-      .mockReturnValueOnce({ structuredContent: { replies: [f.reply] } })
-      .mockReturnValueOnce({ structuredContent: { replies: [] } })
+      .mockReturnValueOnce({ structuredContent: { direct_input: true, replies: [f.reply] } })
+      .mockReturnValueOnce({ structuredContent: { direct_input: true, replies: [] } })
     await f.run()
     f.windows.mockReturnValueOnce([f.thread.id]).mockReturnValueOnce([])
     await f.run()
@@ -183,6 +252,7 @@ describe("Tee replies", () => {
       const f = fixture()
       f.answers.mockReturnValue({
         structuredContent: {
+          direct_input: true,
           replies: [],
           other_replies: [{ ...f.reply, channel, client: "codex" }],
         },
@@ -202,6 +272,7 @@ describe("Tee replies", () => {
     const listener = { wake: vi.fn(() => true), close: vi.fn(), count: 1 }
     f.answers.mockReturnValue({
       structuredContent: {
+        direct_input: true,
         replies: [],
         other_replies: [
           { ...f.reply, client: "claude", channel: "slack" },
@@ -234,12 +305,15 @@ describe("reply coverage", () => {
       sources = new ReplySources()
     const run = () =>
       pollReplies(f.rpc, Date.now() - 20000, f.windows, f.claim, false, undefined, sources)
-    f.answers.mockReturnValueOnce({ structuredContent: { replies: [] } })
+    f.answers.mockReturnValueOnce({ structuredContent: { direct_input: true, replies: [] } })
     expect((await run()).started).toBe(0)
     expect((await run()).started).toBe(1)
     expect(
       f.rpc.mock.calls
-        .filter(([method]) => method === "mcpServer/tool/call")
+        .filter(
+          ([method, p]) =>
+            method === "mcpServer/tool/call" && p.tool === "talonic_thread_work_read",
+        )
         .map(([, p]) => p.threadId),
     ).toEqual([f.windows()[0], f.thread.id, f.thread.id])
   })

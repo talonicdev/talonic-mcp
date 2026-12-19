@@ -292,7 +292,7 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it.",
+    text: "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it.",
   },
   {
     type: "paragraph",
@@ -309,6 +309,10 @@ const verify: DocBlock[] = [
     language: "bash",
     title: "Listen for new personal replies",
     code: "npx -y @talonic/mcp@latest --tee-replies",
+  },
+  {
+    type: "paragraph",
+    text: "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically.",
   },
   {
     type: "paragraph",

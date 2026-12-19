@@ -569,7 +569,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -586,6 +586,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -745,7 +749,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -762,6 +766,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -889,7 +897,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -906,6 +914,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1033,7 +1045,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -1050,6 +1062,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1173,7 +1189,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -1190,6 +1206,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -1317,7 +1337,7 @@
       },
       {
         "type": "paragraph",
-        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Look for the task, the session and a short result. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
+        "text": "When you step away, Tee can bring the outcome of a session to Talonic, Slack, Telegram or Teams. Each session message starts with one emoji for the task, followed by the session and a short update. The emoji helps you recognize the work and never grants approval. Pick the next action or reply in your own words. You can ask for an issue to be resolved while keeping a separate decision on hold. A queued reply waits for that session to collect it."
       },
       {
         "type": "paragraph",
@@ -1334,6 +1354,10 @@
         "language": "bash",
         "title": "Listen for new personal replies",
         "code": "npx -y @talonic/mcp@latest --tee-replies"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Codex, look for your actual instruction under “Via Tee” in the original conversation. Tee starts a turn only when it can collect your reply for that idle session. “Picked up by Tee” confirms collection. Check the session for progress. To update an older listener, stop it with Control-C and run the listen command again. Earlier replies are never replayed automatically."
       },
       {
         "type": "paragraph",
@@ -36397,7 +36421,7 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question; put what they need to decide in `detail`.",
+          "**Use it when:** you need the person's decision to continue. Pass the session from the activity hook for automatic routing. Omit it only for an explicitly requested Talonic question or when the person is explicitly away. Ask one clear question. Start it with one emoji representing the session’s current task. Put what they need to decide in `detail`.",
           "**Not for:** telling them something (talonic_thread_send); tool permissions (the permission hook handles those).",
           "**Arguments:** `question`, `choices` (2-4, each at most 40 characters), optional `session`, `detail`, `wait_seconds` (0-570, default 120), `idempotency_key` (repeat it on a retry: one card).",
           "**Returns:** { id, status ask_here|pending|decided|expired, choice, decided_by }. For ask_here, ask locally. Never retry without the session to bypass that result. For pending, not answered yet; check again later with talonic_thread_decision."
@@ -37120,6 +37144,12 @@
       {
         "type": "param-table",
         "params": [
+          {
+            "name": "pickup",
+            "type": "object",
+            "required": false,
+            "description": "Reserved for the enabled Tee listener. Never request pickup from a model turn."
+          },
           {
             "name": "private",
             "type": "true",
