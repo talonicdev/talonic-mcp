@@ -856,7 +856,7 @@ export function registerThreadTools(
       string,
       Record<string, z.ZodTypeAny>,
       Record<string, boolean>,
-      (a: any, keepAlive: () => Promise<void>) => Promise<ToolResult>,
+      (a: any, keepAlive: () => Promise<void>, signal?: AbortSignal) => Promise<ToolResult>,
     ]
   > = [
     [
@@ -977,7 +977,7 @@ export function registerThreadTools(
       PERMISSION_DESCRIPTION,
       permissionInputSchema,
       write(false),
-      (a, keepAlive) => handlePermission(getToken, baseUrl, a, keepAlive),
+      (a, keepAlive, signal) => handlePermission(getToken, baseUrl, a, keepAlive, signal),
     ],
     [
       "talonic_thread_ask_me",
@@ -985,7 +985,7 @@ export function registerThreadTools(
       ASK_ME_DESCRIPTION,
       askMeInputSchema,
       write(false),
-      (a, keepAlive) => handleAskMe(getToken, baseUrl, a, keepAlive),
+      (a, keepAlive, signal) => handleAskMe(getToken, baseUrl, a, keepAlive, signal),
     ],
     [
       "talonic_thread_decision",
@@ -993,7 +993,7 @@ export function registerThreadTools(
       DECISION_DESCRIPTION,
       decisionInputSchema,
       readOnly,
-      (a, keepAlive) => handleDecision(getToken, baseUrl, a, keepAlive),
+      (a, keepAlive, signal) => handleDecision(getToken, baseUrl, a, keepAlive, signal),
     ],
     [
       "talonic_thread_away",
@@ -1033,7 +1033,7 @@ export function registerThreadTools(
       WORK_SESSION_DESCRIPTION,
       workSessionInputSchema,
       write(false),
-      (a, keepAlive) => handleWorkSession(getToken, baseUrl, a, keepAlive),
+      (a, keepAlive, signal) => handleWorkSession(getToken, baseUrl, a, keepAlive, signal),
     ],
     [
       "talonic_thread_work_read",
@@ -1049,13 +1049,17 @@ export function registerThreadTools(
       name,
       { title, description, inputSchema, annotations: { title, ...annotations } },
       async (args: unknown, extra: any) =>
-        handler(args, async () => {
-          // A line in the call's own stream while the person decides: keeps every proxy on the way from closing it.
-          await extra?.sendNotification?.({
-            method: "notifications/message",
-            params: { level: "debug", logger: "talonic", data: "waiting for the person" },
-          })
-        }),
+        handler(
+          args,
+          async () => {
+            // A line in the call's own stream while the person decides: keeps every proxy on the way from closing it.
+            await extra?.sendNotification?.({
+              method: "notifications/message",
+              params: { level: "debug", logger: "talonic", data: "waiting for the person" },
+            })
+          },
+          extra?.signal,
+        ),
     )
   }
 }

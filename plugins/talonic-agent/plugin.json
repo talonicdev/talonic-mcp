@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-agent",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic.",
   "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
   "homepage": "https://talonic.com/docs/mcp",

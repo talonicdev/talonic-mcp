@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { apiJson, runTool } from "./_http.js"
-import { waitFor, type DecisionView, type KeepAlive } from "./thread-decisions.js"
+import { requestDeadline, waitFor, type DecisionView, type KeepAlive } from "./thread-decisions.js"
 
 /**
  * Where the person's projects outside Talonic stand, kept current by the
@@ -287,11 +287,13 @@ export async function handleWorkSession(
   baseUrl: string | undefined,
   args: Record<string, unknown>,
   keepAlive?: KeepAlive,
+  client?: AbortSignal,
 ): Promise<ToolResult> {
   const hook = given(args.hook, 40)
   const fromHook = hook !== undefined
   const observation = hook === "PostToolUse" ? "edit" : hook === "Stop" ? "turn_end" : undefined
   try {
+    client?.throwIfAborted()
     const supplied = given(args.session, 200)
     // A hook must always carry its native identity. A fresh ID per prompt would
     // manufacture sessions. Only an explicit start can allocate an ID.
@@ -309,10 +311,11 @@ export async function handleWorkSession(
     // Bound the entire call, including card creation and polling. Passive events
     // should return quietly before the host's synchronous hook times out.
     const signal = fromHook
-      ? AbortSignal.timeout(
+      ? requestDeadline(
           hook === "Stop" && seconds > 0 ? Math.ceil(seconds * 1000) + 8000 : 2000,
+          client,
         )
-      : undefined
+      : client
     const out = await apiJson<WorkSessionAnswer>(
       getToken,
       baseUrl,
@@ -337,11 +340,12 @@ export async function handleWorkSession(
         },
       },
     )
+    signal?.throwIfAborted()
     if (
       hook === "Stop" &&
       lastMessage &&
       out.next?.id &&
-      !(out.context ?? "").trim() &&
+      (stopOutput === "replyOnly" || !(out.context ?? "").trim()) &&
       seconds > 0
     ) {
       const first: DecisionView = { id: out.next.id, status: "pending" }
@@ -352,6 +356,8 @@ export async function handleWorkSession(
         ),
       )
     }
+    // A workspace note must never impersonate a person's explicit Stop reply.
+    if (hook === "Stop" && stopOutput === "replyOnly") return jsonOk({})
     if (observation) return jsonOk(betweenPromptsOutput(hook, out.context, stopOutput))
     if (fromHook) return jsonOk(sessionHookOutput(out, session))
     return jsonOk(!supplied && out.new_session ? { ...out, session } : out)

@@ -36,6 +36,23 @@ export interface DecisionView {
 /** Keeps a long call's stream alive; a client that ignores it loses nothing. */
 export type KeepAlive = () => Promise<void>
 
+/** Bound the upstream request and also stop it when the MCP client disconnects. */
+export function requestDeadline(ms: number, client?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(ms)
+  if (!client) return timeout
+  if (client.aborted) return client
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([client, timeout])
+  // Early Node 18 releases predate AbortSignal.any.
+  const controller = new AbortController()
+  for (const signal of [client, timeout]) {
+    signal.addEventListener("abort", () => controller.abort(signal.reason), {
+      once: true,
+      signal: controller.signal,
+    })
+  }
+  return controller.signal
+}
+
 /** Waits on one request in platform-sized steps until it is decided or `seconds` are up. */
 export async function waitFor(
   getToken: () => string,
@@ -45,12 +62,14 @@ export async function waitFor(
   keepAlive?: KeepAlive,
   signal?: AbortSignal,
 ): Promise<DecisionView> {
+  signal?.throwIfAborted()
   let view = first
   const until = Date.now() + seconds * 1000
   let lastBeat = Date.now()
   let retried = false
   while (view.status === "pending" && view.id && Date.now() < until) {
-    const left = Math.ceil((until - Date.now()) / 1000)
+    const pollStarted = Date.now()
+    const left = Math.ceil((until - pollStarted) / 1000)
     const step = Math.min(PLATFORM_WAIT_MAX, Math.max(1, left), Math.ceil(KEEP_ALIVE_MS / 1000))
     let next: DecisionView
     try {
@@ -76,8 +95,16 @@ export async function waitFor(
       await delay(POLL_RETRY_MS, undefined, { signal })
       continue
     }
+    signal?.throwIfAborted()
     if (next?.id !== view.id) throw new Error("Unexpected Talonic decision ID")
+    // A reply after the caller's wait window cannot authorize an action.
+    if (Date.now() >= until) return view
     view = next
+    if (view.status !== "pending") return view
+    // A proxy or an older API may return pending without actually waiting.
+    // Avoid a tight loop even then.
+    const pause = Math.min(until, pollStarted + POLL_RETRY_MS) - Date.now()
+    if (pause > 0) await delay(pause, undefined, { signal })
     if (keepAlive && Date.now() - lastBeat >= KEEP_ALIVE_MS) {
       lastBeat = Date.now()
       await keepAlive().catch(() => undefined)
@@ -163,8 +190,10 @@ export async function handlePermission(
   baseUrl: string | undefined,
   args: Record<string, unknown>,
   keepAlive?: KeepAlive,
+  client?: AbortSignal,
 ): Promise<ToolResult> {
   try {
+    client?.throwIfAborted()
     // Never ask the person or match a standing rule on a truncated target.
     if (typeof args.command === "string" && args.command.length > 8000) return jsonOk({})
     for (const key of ["file_path", "url", "cwd"]) {
@@ -196,7 +225,7 @@ export async function handlePermission(
       return jsonOk({})
     if (call.tool === "WebFetch" && !call.url) return jsonOk({})
     const seconds = waitSeconds(args.wait_seconds, DEFAULT_PERMISSION_WAIT)
-    const signal = AbortSignal.timeout(Math.ceil(seconds * 1000) + 8000)
+    const signal = requestDeadline(Math.ceil(seconds * 1000) + 8000, client)
     const first = await apiJson<DecisionView>(
       getToken,
       baseUrl,
@@ -205,7 +234,7 @@ export async function handlePermission(
       {
         // Start the card immediately. Only the polling loop spends the reply budget.
         body: { ...call, wait_seconds: 0 },
-        signal: AbortSignal.timeout(5000),
+        signal: requestDeadline(5000, signal),
       },
     )
     return jsonOk(hookOutput(await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal)))
@@ -258,20 +287,25 @@ export async function handleAskMe(
     idempotency_key?: string
   },
   keepAlive?: KeepAlive,
+  client?: AbortSignal,
 ): Promise<ToolResult> {
   try {
+    client?.throwIfAborted()
     const seconds = waitSeconds(args.wait_seconds, DEFAULT_QUESTION_WAIT)
+    const signal = requestDeadline(Math.ceil(seconds * 1000) + 8000, client)
     const first = await apiJson<DecisionView>(getToken, baseUrl, "POST", "/v1/thread/decisions", {
       body: {
         session: args.session,
         question: args.question,
         choices: args.choices,
         detail: args.detail,
-        wait_seconds: Math.min(seconds, PLATFORM_WAIT_MAX, 20),
+        // Spending the wait here and again in waitFor extended questions by up to 20s.
+        wait_seconds: 0,
       },
+      signal: requestDeadline(8000, signal),
       ...(args.idempotency_key ? { headers: { "Idempotency-Key": args.idempotency_key } } : {}),
     })
-    return jsonOk(await waitFor(getToken, baseUrl, first, seconds, keepAlive))
+    return jsonOk(await waitFor(getToken, baseUrl, first, seconds, keepAlive, signal))
   } catch (err) {
     return toolError(err)
   }
@@ -296,15 +330,21 @@ export async function handleDecision(
   baseUrl: string | undefined,
   args: { id: string; wait_seconds?: number },
   keepAlive?: KeepAlive,
+  client?: AbortSignal,
 ): Promise<ToolResult> {
   return runTool(async () => {
+    client?.throwIfAborted()
+    const seconds = waitSeconds(args.wait_seconds, 0)
+    const signal = requestDeadline(Math.ceil(seconds * 1000) + 8000, client)
     const first = await apiJson<DecisionView>(
       getToken,
       baseUrl,
       "GET",
       `/v1/thread/decisions/${args.id}`,
+      { signal: requestDeadline(8000, signal) },
     )
-    return waitFor(getToken, baseUrl, first, waitSeconds(args.wait_seconds, 0), keepAlive)
+    if (first?.id !== args.id) throw new Error("Unexpected Talonic decision ID")
+    return waitFor(getToken, baseUrl, first, seconds, keepAlive, signal)
   })
 }
 
