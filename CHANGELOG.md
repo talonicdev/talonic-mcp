@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Speed up Claude Code connections and keep-alive checks by deferring workspace lookups until the client needs them.
+
 - Give queued instructions more time to reach the next prompt. Keep live replies that arrive with the last in-flight read when a session finishes. Permission deadlines stay unchanged.
 
 - Connect before slow workspace reports finish. Keep full tool discovery and permission checks on their regular requests.
