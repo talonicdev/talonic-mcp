@@ -427,7 +427,13 @@ export const workReadInputSchema = {
     .boolean()
     .optional()
     .describe(
-      "For the local Codex companion only. Use with sessions alone to check for recent Slack replies without reading message text.",
+      "For the local Tee listener. With sessions, check for recent replies without reading message text.",
+    ),
+  wait_for_reply: z
+    .boolean()
+    .optional()
+    .describe(
+      "For the local Tee listener. With sessions and replies_only, wait up to eight seconds for a new reply.",
     ),
   activity: z.boolean().optional().describe("Read only my private MCP tool counts by UTC day."),
   person: z.string().max(120).optional().describe("A colleague's name."),
@@ -444,12 +450,16 @@ export function handleWorkRead(
     project?: string
     days?: number
     replies_only?: boolean
+    wait_for_reply?: boolean
     sessions?: boolean
     activity?: boolean
     offset?: number
   } = {},
+  signal?: AbortSignal,
 ): Promise<ToolResult> {
   return runTool(async () => {
+    if (args.wait_for_reply && !args.replies_only)
+      throw new Error("Wait only when checking for replies.")
     if (
       args.replies_only &&
       (!args.sessions || args.offset !== undefined || args.days !== undefined)
@@ -465,6 +475,9 @@ export function handleWorkRead(
       "GET",
       "/v1/thread/work",
       {
+        ...(args.wait_for_reply
+          ? { headers: { Prefer: "wait=8" }, signal: requestDeadline(10000, signal) }
+          : {}),
         params: {
           ...(args.offset !== undefined ? { offset: args.offset } : {}),
           ...(args.replies_only === true ? { replies_only: true } : {}),

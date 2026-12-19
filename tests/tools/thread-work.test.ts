@@ -345,6 +345,30 @@ describe("thread work: reading", () => {
     expect(JSON.stringify(legacy)).not.toContain("private")
   })
 
+  it("requests a bounded wait only for reply discovery and propagates cancellation", async () => {
+    const fetch = vi.fn().mockImplementation(async () => ok({ replies: [], other_replies: [] }))
+    vi.stubGlobal("fetch", fetch)
+    const abort = new AbortController()
+    const check = (args: Parameters<typeof handleWorkRead>[2]) =>
+      handleWorkRead(() => "t", "https://api.example", args, abort.signal)
+    expect((await check({ wait_for_reply: true, sessions: true })).isError).toBe(true)
+    expect((await check({ wait_for_reply: true, replies_only: true })).isError).toBe(true)
+    expect(fetch).not.toHaveBeenCalled()
+    const flags = { sessions: true, replies_only: true }
+    await check(flags)
+    await check({ ...flags, wait_for_reply: true })
+    expect(fetch.mock.calls[0][1].headers.Prefer).toBeUndefined()
+    const [url, opts] = fetch.mock.calls[1]
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+      sessions: "true",
+      replies_only: "true",
+    })
+    expect(opts.headers.Prefer).toBe("wait=8")
+    expect(opts.signal.aborted).toBe(false)
+    abort.abort()
+    expect(opts.signal.aborted).toBe(true)
+  })
+
   it("requests only private sessions and refuses a legacy workspace fallback", async () => {
     const fetch = vi
       .fn()
