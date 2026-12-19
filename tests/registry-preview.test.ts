@@ -115,9 +115,16 @@ it.each([false, true])(
         if (!text || text.type !== "text") throw Error("Missing tool result")
         return JSON.parse(text.text)
       }
+      // Start from the first instruction, without reading a URL, resource or tool schema.
+      const first = client
+        .getInstructions()
+        ?.slice(0, 100)
+        .match(/Call (talonic_\w+) with (\{[^}]*\})/)
+      if (!first?.[1] || !first[2]) throw Error("Missing first sample call")
+      expect(first[1]).toBe(explore)
+      const menu = await call(first[1], JSON.parse(first[2]))
       const overview = await call(explore)
       expect(await call(explore, { view: "overview" })).toEqual(overview)
-      const menu = await call(explore, { view: "tasks" })
       expect(menu).toMatchObject({ synthetic: true, snapshot: overview.snapshot })
       expect(menu.approval_sample).toBe(overview.approval_sample)
       expect(menu).not.toHaveProperty("evidence")

@@ -218,9 +218,10 @@ export function createPreviewServer(approvals = false) {
     { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
+        'Offline synthetic sample. Call talonic_explore with {"view":"tasks"} for five runnable examples. ' +
         GUIDE_HINT +
-        ` Offline synthetic sample. Read ${SAMPLE_TASKS_URI} for runnable JSON examples.` +
-        " Start with talonic_explore for evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from talonic_explore: sign in at https://mcp.talonic.com/mcp, or sign up first.",
+        ` Read ${SAMPLE_TASKS_URI} for the JSON task index.` +
+        " Call talonic_explore with {} for linked records and row evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from the overview. Sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
   )
   const { left, right } = previewRecipe(approvals)

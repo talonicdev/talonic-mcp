@@ -30,6 +30,9 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
       expect(listed.resources.filter((item) => item.uri === uri)).toHaveLength(1)
       const tasksUri = "talonic://docs/registry/tasks.json"
       const sample = mode === "sample" || mode === "approvals"
+      expect(client.getInstructions()?.includes('talonic_explore with {"view":"tasks"}')).toBe(
+        sample,
+      )
       const resources = listed.resources.filter((item) => item.uri === tasksUri)
       expect(resources).toHaveLength(sample ? 1 : 0)
       expect(client.getInstructions()?.includes(tasksUri)).toBe(sample)
