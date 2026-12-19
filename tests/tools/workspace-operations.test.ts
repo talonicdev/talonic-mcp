@@ -1,3 +1,4 @@
+import { offlineAccess } from "../fixtures/http-access"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createServer as createHttpServer } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -622,22 +623,8 @@ describe("probes", () => {
   it("the hosted tools/list shows only the families the probe passed", async () => {
     const server = createHttpServer(
       createRequestHandler({
-        growthAccess: async () => false,
-        adminAgentTaskAccess: async () => false,
-        contractsAccess: async () => false,
-        apAccess: async () => false,
-        docGenAccess: async () => false,
-        partiesAccess: async () => false,
-        masterRecordsAccess: async () => false,
-        submissionsAccess: async () => false,
-        priceBaselineAccess: async () => false,
-        portfolioAccess: async () => false,
-        processesAccess: async () => false,
-        agentTasksAccess: async () => false,
-        decisionTasksAccess: async () => false,
+        ...offlineAccess,
         operationsAccess: async () => ["document_types"],
-        toolGroupsAccess: async () => [],
-        tokenAccepted: async () => true,
       }),
     )
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r))
