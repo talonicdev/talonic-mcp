@@ -1,5 +1,7 @@
 # CLAUDE.md — Claude Code entry point for `talonic-mcp`
 
+For a self-contained invoice comparison, start with [the two-month task](./examples/supplier-spend/task.json) or [the April-only task](./examples/supplier-spend/april-only.json) in separate sessions. Use only the files listed for the chosen task. The synthetic examples need no account or upload.
+
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 **Full agent orientation lives in [`AGENTS.md`](AGENTS.md).** Read it first — it covers the repo map, the tool groups and their counts (generated from `tools/list`), the browser-handoff upload architecture, the CI/publish chain, and the common workflows. This file repeats only the two things you must not get wrong, plus the commands you'll use every session.

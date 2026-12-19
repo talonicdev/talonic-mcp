@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "requires_authentication": false,
+  "question": "Which invoices explain the increase in net spend from April to May? Cite each invoice and flag missing records.",
+  "scope": "Alder Sample Supply, April and May 2026. Compare net EUR before tax. Use only the files listed here. Do not upload them or change permissions.",
+  "evidence": "Check each CSV row against the invoice PDF. Cite invoice ID, page and item ID. A missing month is unknown, never zero.",
+  "files": [
+    {
+      "invoice": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/april.pdf",
+      "lines": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/april.csv",
+      "invoice_sha256": "10cbd01327f2be8b5f28999b5477f01cb6cd0d3d48a20c07b729e4639f5bcda4",
+      "lines_sha256": "6bfdcf875c27dd1d36f36088a8edc43c59cd3f28ae2eb12a26f4858b6cbf69f5"
+    },
+    {
+      "invoice": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/may.pdf",
+      "lines": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/may.csv",
+      "invoice_sha256": "2831b7909720893936f7561603b08f5805be213397eea5e6e7171d86ddbff52c",
+      "lines_sha256": "3cde88f370b4e8710210dec7d03924bb1b8d51a2b21f8704d2f465af6fb7a1c7"
+    }
+  ],
+  "compare": "Match by ItemID. Subtract April NetEUR from May NetEUR. Separate quantity changes from price changes.",
+  "check": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/main/examples/supplier-spend/README.md"
+}
