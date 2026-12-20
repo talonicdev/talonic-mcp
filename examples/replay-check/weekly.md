@@ -41,3 +41,9 @@ Only the approvals file changed. A now matches. B is still 15 below approval. It
 - Exit 1, missing output or an unexpected exit code means stop. Never carry forward a previous result.
 
 Use distinct UTF-8 comma-separated files with unique nonblank headers. The limit per file is 2,000 data records and 8 MiB, with up to 1 MiB per record. These examples use ungrouped amounts with decimal points in a common unit. If the columns or amount format change, review the new mapping and save a new recipe.
+
+## Handle currency and empty reports
+
+For exports that both use amounts like `"£1,025.25"`, add `--locale en-GB --currency "£"` after the two amount headers when saving the rules. Every amount must carry that symbol. A euro amount in a pound check is invalid and prevents totals. If currency lives in a separate column, confirm the unit independently before comparing. The plain numeric exercise above needs neither flag.
+
+The `--review` flag prints plain text. When both exports contain only headers, it says “Empty input. No agreement established.” For automation, omit `--review` to read JSON. On exit 2, inspect `status` for `empty` or `review`. The `--recipe-only` output contains settings and fingerprints, so use a separate comparison to inspect the outcome.
