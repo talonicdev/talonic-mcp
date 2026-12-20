@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Try a weekly approval check with the packaged CSVs and guide in `examples/replay-check/`. The standalone CLI also exposes the guide and files as `weekly_csv` in `--guide --json`, separately from the six synthetic MCP tasks.
 
+### Fixed
+
+- The offline preview now carries the comparison task into signup for the standard and approvals samples and for `--try talonic_reconcile_records`. The link includes no sample records or workspace details.
+
 ## [0.1.165] - 2026-12-20
 
 ### Changed

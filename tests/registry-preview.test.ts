@@ -46,6 +46,8 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     expect(signUp.origin + signUp.pathname).toBe("https://app.talonic.com/signup")
     expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
     expect(signUp.searchParams.get("utm_source")).toBe("mcp_preview")
+    expect(signUp.searchParams.get("task")).toBe("reconcile")
+    expect([...signUp.searchParams.keys()].sort()).toEqual(["landing_page", "task", "utm_source"])
     // The sample is already registered as "talonic", so the workspace server needs a name of its own.
     expect(first.own_data.has_account.claude_code).toContain(" talonic-workspace https://")
     expect(first.own_data.has_account.connect).toBe("https://mcp.talonic.com/mcp")
@@ -192,6 +194,9 @@ it("exposes the approval comparison from discovery through both evidence pages",
     }
     const { comparison, snapshot, own_data } = await call("talonic_explore")
     expect(own_data.has_account.claude_code).toContain(" talonic-workspace ")
+    expect(own_data.no_account.sign_up).toBe(
+      "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview&task=approvals",
+    )
     expect(own_data.no_account.note).toContain("wait")
     const first = await call(comparison.tool, comparison.arguments)
     expect(first).toMatchObject({

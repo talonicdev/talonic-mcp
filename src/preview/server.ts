@@ -194,7 +194,7 @@ const annotations = {
 }
 // The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
 // Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
-export const ownData = {
+const ownData = {
   when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
   has_account: {
     connect: "https://mcp.talonic.com/mcp",
@@ -210,6 +210,14 @@ export const ownData = {
     note: "Free plan, no card. The person signs up themselves. A new workspace may have to wait before it opens.",
   },
 }
+// Signup can resume the sample comparison. Pass only a known task, never its inputs.
+export function previewHandoff(task?: "approvals" | "reconcile") {
+  if (!task) return ownData
+  const signUp = new URL(ownData.no_account.sign_up)
+  signUp.searchParams.set("task", task)
+  return { ...ownData, no_account: { ...ownData.no_account, sign_up: signUp.href } }
+}
+
 export function createPreviewServer(approvals = false) {
   const { sample, snapshot, catalog, links, trace, result, page, offset, all } = approvals
     ? approval
@@ -259,7 +267,7 @@ export function createPreviewServer(approvals = false) {
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
-        own_data: ownData,
+        own_data: previewHandoff(approvals ? "approvals" : "reconcile"),
       })
     },
   )

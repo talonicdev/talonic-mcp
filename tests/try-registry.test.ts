@@ -39,6 +39,16 @@ it("runs the shipped task list without using workspace credentials or network ac
   })
   expect(own_data.has_account.codex).toContain("talonic-workspace")
 })
+it("only resumes a specifically requested comparison at signup", async () => {
+  const base = "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview"
+  for (const task of ["talonic_reconcile_records", "talonic_monitor_mcp", undefined]) {
+    const out = vi.fn()
+    expect(await main(task ? ["--try", task] : ["--try"], {}, out)).toBe(0)
+    expect(JSON.parse(out.mock.calls[0]![0]).own_data.no_account.sign_up).toBe(
+      task === "talonic_reconcile_records" ? base + "&task=reconcile" : base,
+    )
+  }
+})
 it("selects just one task and rejects arbitrary tools and extra inputs", async () => {
   const out = vi.fn(),
     err = vi.fn()
