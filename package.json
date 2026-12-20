@@ -2,7 +2,7 @@
   "name": "@talonic/mcp",
   "version": "0.1.163",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "MCP data registry. Search tables and documents. Compare CSV files offline for data reconciliation. Track tool calls, extract invoice data from PDFs and build drafts for internal apps. Run npm view @talonic/mcp examples --json for synthetic examples.",
+  "description": "MCP data registry for AI agents. With Talonic MCP, search tables, documents and apps in a shared data layer. Use MCP data reconciliation to compare CSV files. Extract invoice lines from PDFs. Run npm view @talonic/mcp examples --json for samples.",
   "examples": {
     "synthetic": true,
     "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json",
@@ -20,6 +20,50 @@
       }
     }
   },
+  "guides": {
+    "database": {
+      "question": "Which records explain this number?",
+      "url": "https://talonic.com/docs/workflows/database-for-ai-agents",
+      "tool": "talonic_ask",
+      "check": "Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database."
+    },
+    "permissions": {
+      "question": "Which tables can this agent read for this user?",
+      "url": "https://talonic.com/docs/workflows/govern-agent-data-access",
+      "tool": "talonic_discover_data",
+      "check": "Check actual row visibility as the intended reader. Leave grants unchanged."
+    },
+    "search": {
+      "question": "Which tables and documents mention this reference?",
+      "url": "https://talonic.com/docs/data-registry/search-tables-and-documents",
+      "tool": "talonic_search_across_sources",
+      "check": "Cite record identifiers. Check the original document before treating a match as evidence."
+    },
+    "capture": {
+      "question": "How can I extract structured data from an invoice PDF?",
+      "url": "https://talonic.com/docs/workflows/extract-invoice-pdf",
+      "tool": "talonic_extract",
+      "check": "Verify each line against the original page. Flag missing citations."
+    },
+    "reconciliation": {
+      "question": "Which records differ between two tables?",
+      "url": "https://talonic.com/docs/data-registry/compare-two-tables",
+      "tool": "talonic_reconcile_records",
+      "check": "Check duplicates and missing keys. Compare amounts separately when matching by ID."
+    },
+    "apps": {
+      "question": "Which of my Talonic apps and screens share data?",
+      "url": "https://talonic.com/docs/workflows/internal-app-data-layer",
+      "tool": "talonic_list_apps",
+      "check": "Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions."
+    },
+    "draft": {
+      "question": "How do I build an internal app from two tables?",
+      "url": "https://talonic.com/docs/workflows/internal-app-data-layer",
+      "tool": "talonic_build_app_draft",
+      "check": "Verify the input bindings and worker permissions. A draft installs nothing."
+    }
+  },
   "license": "MIT",
   "author": "Talonic GmbH <info@talonic.ai> (https://talonic.com)",
   "homepage": "https://talonic.com/docs/data-registry",
@@ -35,6 +79,16 @@
     "mcp",
     "model-context-protocol",
     "mcp-server",
+    "database",
+    "mcp database",
+    "query",
+    "data",
+    "data-governance",
+    "permissions",
+    "document-processing",
+    "invoice-extraction",
+    "apps",
+    "app-management",
     "compare",
     "csv",
     "spreadsheet",
@@ -45,16 +99,12 @@
     "registry",
     "tool-calls",
     "internal-apps",
-    "data-lookup",
-    "table-discovery",
     "data-catalog",
     "cross-source-search",
     "data-reconciliation",
     "internal-tools",
     "mcp-monitoring",
     "data-layer",
-    "ai",
-    "agent",
     "claude",
     "data-registry",
     "data-integration",
@@ -63,15 +113,9 @@
     "document-extraction",
     "ocr",
     "structured-data",
-    "anthropic",
     "pdf",
     "invoice",
-    "form",
-    "contract",
-    "scan",
     "unstructured-data",
-    "enterprise",
-    "document-ai",
     "schema"
   ],
   "type": "module",

@@ -28,6 +28,26 @@ for (const path of ["README.md", "llms.txt"]) {
     path,
   )
 }
+const guideTools = {
+  database: "talonic_ask",
+  permissions: "talonic_discover_data",
+  search: "talonic_search_across_sources",
+  capture: "talonic_extract",
+  reconciliation: "talonic_reconcile_records",
+  apps: "talonic_list_apps",
+  draft: "talonic_build_app_draft",
+}
+for (const [key, tool] of Object.entries(guideTools)) {
+  const entry = manifest.guides[key]
+  assert.equal(entry.tool, tool)
+  assert.match(entry.url, /^https:\/\/talonic\.com\/docs\/(workflows|data-registry)\/[a-z-]+$/)
+  assert(entry.question.endsWith("?") && entry.check.length > 10)
+  for (const file of ["README.md", "llms.txt"]) {
+    const doc = read(file).toString()
+    assert(doc.includes("npm view @talonic/mcp guides --json"))
+    assert(doc.includes("](" + entry.url + ")"), key)
+  }
+}
 const cli = (...args) =>
   execFileSync(
     process.execPath,

@@ -46,6 +46,18 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
           "Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths and MCP startup flags. Run `npx -y @talonic/mcp@latest --try` for JSON evidence from the five default tasks. No sign-in or MCP client setup. The package uses synthetic data offline after installation.",
           "For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.",
         ]),
+    ...(approvalPair
+      ? []
+      : [
+          "## Choose a workspace task",
+          "Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.",
+          Object.values(pkg.guides)
+            .map(
+              ({ question, url, tool, check }) =>
+                "- [" + question + "](" + url + ") `" + tool + "` — " + check,
+            )
+            .join("\n"),
+        ]),
     ...guideTasks(approvalPair)
       .filter((job) => hasHistory || job.name !== "talonic_monitor_mcp")
       .map((job) =>
