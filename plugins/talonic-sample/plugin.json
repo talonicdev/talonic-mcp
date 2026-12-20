@@ -12,7 +12,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Talonic Sample",
-        "shortDescription": "Explore six data tasks offline with synthetic evidence.",
+        "shortDescription": "Explore six offline examples",
+        "longDescription": "Explore six fictional results offline, including an approval check where two differences cancel in the total. Trace each exception to its source rows. The sample reads bundled files and needs no account. Use the separate Talonic CLI to compare your own CSV files.",
         "developerName": "Talonic GmbH",
         "category": "Productivity",
         "capabilities": [

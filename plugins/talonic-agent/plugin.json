@@ -9,7 +9,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Talonic Agent",
-        "shortDescription": "Find tables, reconcile data and reuse checks.",
+        "shortDescription": "Find and compare data",
+        "longDescription": "For teams using Talonic, find tables you can access, search documents and compare records by ID. Inspect the source rows behind an amount difference. Check which apps point to the same data. Sign in to your workspace first. Available tools depend on your permissions and enabled apps. Calls may cost credits.",
         "developerName": "Talonic GmbH",
         "category": "Productivity",
         "brandColor": "#512DA8",
@@ -18,7 +19,9 @@
         "composerIcon": "./assets/tee.svg",
         "capabilities": ["Read", "Write"],
         "websiteURL": "https://talonic.com",
-        "privacyPolicyURL": "https://talonic.com/privacy"
+        "supportURL": "https://talonic.com/docs/mcp/troubleshooting",
+        "privacyPolicyURL": "https://talonic.com/privacy",
+        "termsOfServiceURL": "https://talonic.com/terms"
       }
     }
   }
