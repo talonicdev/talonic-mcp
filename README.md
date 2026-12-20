@@ -139,6 +139,8 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 
 ## Compare two local CSV files
 
+**Prefer a browser?** Open `dist/talonic-csv.html` in the installed package. You can copy that single file to a private folder and use it offline. Try **Apply correction**, then use **My CSVs** for your own exports. Save the rules to repeat the comparison in the browser or with `--check-csv`. Keep reports and rules private. For a source checkout, [build the HTML file](./offline/csv/README.md) first.
+
 ```sh
 npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference
 ```

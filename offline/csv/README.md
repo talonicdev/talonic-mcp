@@ -9,7 +9,7 @@ npm ci --ignore-scripts
 npm run build:csv
 ```
 
-The output is `dist/talonic-csv.html`. Build the browser artifact after any normal package build that cleans `dist`. Distribute the reviewed, byte-identical file. The script hash in the embedded content security policy depends on the bundle. Disable transformations or script injection by intermediaries. The artifact has no production tracking code. There is no hosted link or automatic data transfer.
+The output is `dist/talonic-csv.html`. A normal package build cleans `dist`. The npm prepack step rebuilds this file after that cleanup, including during publication. If lifecycle scripts are disabled, run `npm run build:csv` after the package build and before packing. Distribute the reviewed, byte-identical file. The script hash in the embedded content security policy depends on the bundle. Disable transformations or script injection by intermediaries. The artifact has no production tracking code. There is no hosted link or automatic data transfer.
 
 ## Data contract
 

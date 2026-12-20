@@ -148,6 +148,7 @@
     "skills/talonic-registry",
     "skills/talonic-invoice-reconciliation",
     "scripts/offline",
+    "offline/csv/README.md",
     "examples/replay-check",
     "LICENSE",
     "CHANGELOG.md"
@@ -171,6 +172,7 @@
     "start:http": "node dist/http-server.js",
     "preflight:chatgpt": "node scripts/chatgpt-preflight.mjs",
     "smoke:live": "node scripts/live-smoke.mjs",
+    "prepack": "npm run build:csv",
     "prepublishOnly": "npm run typecheck && npm run build && npm test",
     "build:csv": "tsc -p offline/csv/tsconfig.json && node offline/csv/build.mjs"
   },

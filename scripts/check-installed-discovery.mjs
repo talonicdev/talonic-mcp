@@ -8,6 +8,20 @@ const require = createRequire(import.meta.url)
 const index = require("@talonic/mcp/tasks.json")
 const root = dirname(require.resolve("@talonic/mcp/tasks.json"))
 const read = (p) => readFileSync(join(root, p))
+// Source builds may clear dist/. The npm tarball must still carry the standalone checker.
+const browser = read("dist/talonic-csv.html").toString()
+const [, inline] = browser.match(/<script>([\s\S]+?)<\/script>/) ?? []
+assert(inline)
+assert(
+  browser.includes(
+    "script-src 'sha256-" + createHash("sha256").update(inline).digest("base64") + "'",
+  ),
+)
+assert(browser.includes("connect-src 'none'"))
+assert.doesNotMatch(browser, /@@[A-Z]+@@|<script[^>]+src=/i)
+assert(read("README.md").toString().includes("dist/talonic-csv.html"))
+assert(read("offline/csv/README.md").toString().includes("build:csv"))
+console.log("Packed offline browser file matches its embedded script hash")
 // npm view reads the published manifest, independently of CLI installation.
 const manifest = JSON.parse(read("package.json"))
 const { examples: preview } = manifest
