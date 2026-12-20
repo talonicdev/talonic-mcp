@@ -16,7 +16,7 @@ npx -y @talonic/mcp@0.1.165 --check-approvals
 
 Expect **exit 2** and JSON status `review`. Inspect the two `different_amount` entries in `evidence`. Exit 2 with `empty` means there is no evidence to compare. Exit 1 means the check failed.
 
-Try a correction in the separate [two-row exercise](./examples/replay-check/README.md). If reading from npm, open `examples/replay-check/` in the [GitHub repository](https://github.com/talonicdev/talonic-mcp).
+Try a correction in the separate [two-row exercise](./examples/replay-check/README.md). The installed package includes both guides and the three fictional CSVs under `examples/replay-check/`. To inspect them from the CLI, run `talonic-mcp --guide --json` and open `weekly_csv`. Copy the files into a fresh private directory before running the commands.
 
 [Compare your own CSV files locally](#compare-two-local-csv-files) with up to 2,000 data records and 8 MiB per file, and 1 MiB per record.
 

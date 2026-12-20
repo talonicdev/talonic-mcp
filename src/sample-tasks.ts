@@ -27,6 +27,22 @@ export function sampleTaskMenu(
   }
 }
 
+// This local CLI exercise is independent of the pinned MCP task index.
+// Read only the packaged synthetic files, never paths from the current directory.
+export function weeklyCsvExample() {
+  const read = (file: string) =>
+    readFileSync(new URL("../examples/replay-check/" + file, import.meta.url), "utf8")
+  return {
+    synthetic: true,
+    guide: read("weekly.md"),
+    files: {
+      "invoiced.csv": read("invoiced.csv"),
+      "approved.csv": read("approved.csv"),
+      "revised.csv": read("revised.csv"),
+    },
+  }
+}
+
 export function runnableTasks() {
   // Resolve from the installed executable even when called outside the repository.
   const index: typeof import("../tasks.json") = JSON.parse(

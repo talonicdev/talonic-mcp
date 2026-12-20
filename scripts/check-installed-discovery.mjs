@@ -73,6 +73,18 @@ for (const entry of index.tasks)
   }
 console.log("Verified both indexes, examples and approval source")
 const runnable = JSON.parse(cli("--guide", "--json"))
+const weekly = runnable.weekly_csv
+assert.equal(weekly.synthetic, true)
+assert.equal(weekly.guide, read("examples/replay-check/weekly.md").toString())
+assert.deepEqual(Object.keys(weekly.files).sort(), ["approved.csv", "invoiced.csv", "revised.csv"])
+for (const [file, contents] of Object.entries(weekly.files)) {
+  assert.equal(contents, read("examples/replay-check/" + file).toString())
+}
+for (const file of ["README.md", "llms.txt"]) {
+  assert(read(file).toString().includes("examples/replay-check/weekly.md"))
+}
+console.log("Weekly guide and three local inputs match the installed CLI")
+
 assert.deepEqual(
   runnable.tasks.map(({ cli, mcp, ...task }) => task),
   index.tasks,

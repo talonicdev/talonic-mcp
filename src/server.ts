@@ -16,7 +16,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { runRecipe, workspaceRegistry } from "./tools/registry-jobs.js"
 import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/server.js"
 import { checkCsv } from "./local-csv.js"
-import { runnableTasks } from "./sample-tasks.js"
+import { runnableTasks, weeklyCsvExample } from "./sample-tasks.js"
 import { registryGuideText } from "./registry-docs.js"
 import { tryRegistry } from "./preview/try.js"
 import { createServer } from "./server-factory.js"
@@ -58,7 +58,7 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 
 USAGE
   talonic-mcp --guide                  Read the offline guide
-  talonic-mcp --guide --json           List six synthetic tasks with CLI and MCP instructions
+  talonic-mcp --guide --json           List six synthetic tasks and a separate weekly CSV exercise
   talonic-mcp --try [tool]             Run five default examples or one named tool
   talonic-mcp --check-approvals        Compare invoiced and approved amounts (exit 2 for review)
   talonic-mcp                          Start the server on stdio (default)
@@ -151,10 +151,10 @@ export async function main(
       return 1
     }
     try {
-      out(JSON.stringify(runnableTasks()))
+      out(JSON.stringify({ ...runnableTasks(), weekly_csv: weeklyCsvExample() }))
       return 0
     } catch {
-      err("The bundled task index is unavailable. Use --guide for the offline guide.")
+      err("The bundled examples are unavailable. Use --guide for the offline guide.")
       return 1
     }
   }

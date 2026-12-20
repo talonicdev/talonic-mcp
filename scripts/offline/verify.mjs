@@ -49,6 +49,24 @@ try {
   const later = JSON.parse(run(0, ...replay))
   assert.deepEqual(later.changed_since_baseline, { left: false, right: true })
   assert.equal(later.counts.matched, 2)
+  const weekly = JSON.parse(run(0, cli, "--guide", "--json")).weekly_csv
+  for (const name of ["invoiced.csv", "approved.csv", "revised.csv"]) write(name, weekly.files[name])
+  // Follow the three documented commands without invoking a shell or downloading anything.
+  const commands = [...weekly.guide.matchAll(/^npx -y @talonic\/mcp@[\d.]+ (.+)$/gm)]
+  assert.equal(commands.length, 3)
+  const args = (i) => commands[i][1].split(" ")
+  const save = args(0)
+  assert.deepEqual(save.splice(-2), [">", "rules.json"])
+  write("rules.json", run(2, cli, ...save))
+  const original = run(2, cli, ...args(1))
+  assert.match(original, /Left total 170 +Right total 170/)
+  assert.match(original, /"A".*difference \+15/)
+  assert.match(original, /"B".*difference -15/)
+  const revised = run(2, cli, ...args(2))
+  assert.match(revised, /Left total 170 +Right total 185/)
+  assert.doesNotMatch(revised, /"A"/)
+  assert.match(revised, /"B" +left 2 +right 1 .*difference -15/)
+  console.log("Weekly CSV replay kept only B for review after the correction")
   assert.equal(JSON.parse(run(0, cli, "--try")).examples.length, 5)
   console.log(
     "Passed with Node fetch, socket connect, datagram send and DNS lookup blocked. Five samples, two offsetting differences and two corrected matches.",

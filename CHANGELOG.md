@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Try a weekly approval check with the packaged CSVs and guide in `examples/replay-check/`. The standalone CLI also exposes the guide and files as `weekly_csv` in `--guide --json`, separately from the six synthetic MCP tasks.
+
 ## [0.1.165] - 2026-12-20
 
 ### Changed
