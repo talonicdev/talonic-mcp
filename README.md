@@ -2,6 +2,8 @@
 
 Talonic is an MCP data registry for AI agents. Search tables and documents, trace business records to their sources and check which apps share the data.
 
+**Compare two CSV exports locally, then rerun the check next week.** [Save the rules and print a review report](./examples/replay-check/weekly.md) with the standalone CLI. No Talonic account, file upload or custom script is required. npm may download the package.
+
 **Both reports total £2,767. Which two lines disagree?** [Inspect the fictional approval result](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approvals.json) and [check the source rows](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approval_source.json) without installing anything.
 
 Match `IssueId` to `MaintenanceRef`. All 32 IDs pair up. Only 30 amounts agree. `FX-101842` was billed at £85 against £70 approved, and `FX-102352` at £85 against £100 approved. The two £15 differences cancel.

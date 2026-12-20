@@ -1,5 +1,7 @@
 # Which approval still needs review?
 
+For a plain text report without writing code, [follow the weekly check](./weekly.md). The steps below show how to read the JSON evidence.
+
 Both files total 170. Each invoice is for 85, but A was approved for 70 and B for 100. Save the check and run it again after a correction. These two fictional records are separate from the [sample with 32 matched IDs](../../README.md).
 
 Copy [invoiced.csv](./invoiced.csv), [approved.csv](./approved.csv) and [revised.csv](./revised.csv) into a new directory. Open a terminal there with Node.js and npm. `npx` runs the pinned package and may download it from npm. The comparison runs locally without a Talonic account or upload.
