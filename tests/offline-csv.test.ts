@@ -1,0 +1,113 @@
+import { File } from "node:buffer"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { tmpdir } from "node:os"
+import { webcrypto } from "node:crypto"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { checkCsv } from "../src/local-csv.js"
+import { execute } from "../offline/csv/engine.js"
+
+const file = (name: string, body: string) => new File([body], name)
+const rules = {
+  version: 1,
+  mode: "csv",
+  left: { key: "ID", amount: "Net" },
+  right: { key: "Ref", amount: "Approved" },
+} as const
+const compare = async (left: string, right: string) =>
+  execute({
+    kind: "compare",
+    left: file("a", left),
+    right: file("b", right),
+    rules,
+  })
+
+beforeEach(() => vi.stubGlobal("crypto", webcrypto))
+afterEach(() => vi.unstubAllGlobals())
+
+it("round-trips an offline rules file and repeats with the same evidence as the installed command", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "browser-csv-"))
+  const p = (base: string) => join(folder, base)
+  try {
+    const a = '\ufeffID,Net,Note\r\n001,85,"Line 1\r\nLine 2"\r\n002,85,Other\r\n'
+    const b = "Ref,Approved\n001,70\n002,100\n"
+    const corrected = "Ref,Approved\n002,100\n001,85\n"
+    const one = await compare(a, b)
+    if (one.kind !== "report") throw Error()
+    expect(one.report.counts.different_amount).toBe(2)
+    expect(one.report.comparison.amounts?.totals?.left_minus_right).toBe("0")
+    const json = JSON.stringify(one.report.recipe)
+    expect(json).not.toContain("Line 2")
+    const loaded = await execute({ kind: "rules", file: file("rules.json", json) })
+    if (loaded.kind !== "rules") throw Error()
+    const second = await execute({
+      kind: "compare",
+      left: file("a.csv", a),
+      right: file("b.csv", corrected),
+      rules: loaded.rules,
+    })
+    if (second.kind !== "report") throw Error()
+    writeFileSync(p("rules.json"), json)
+    writeFileSync(p("a.csv"), a)
+    writeFileSync(p("b.csv"), corrected)
+    const output = vi.fn()
+    expect(
+      checkCsv(["--check-csv", p("rules.json"), p("a.csv"), p("b.csv")], output, vi.fn()),
+    ).toBe(2)
+    expect(second.report).toEqual(JSON.parse(output.mock.calls[0]![0]))
+    expect(second.text).toContain('"002"   left 2   right 1')
+    expect(second.report.changed_since_baseline).toEqual({ left: false, right: true })
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+it("distinguishes an empty export or a duplicate from an explicit zero", async () => {
+  const base = "ID,Net\n",
+    other = "Ref,Approved\n"
+  for (const [left, right, status, total] of [
+    ["", "", "empty", null],
+    ["A,0", "", "review", null],
+    ["A,0", "A,0\nA,0", "review", null],
+    ["A,0", "A,0", "matched", "0"],
+  ] as const) {
+    const v = await compare(base + left, other + right)
+    if (v.kind !== "report") throw Error()
+    expect(v.report.status).toBe(status)
+    expect(v.report.comparison.amounts?.totals?.left_minus_right ?? null).toBe(total)
+  }
+})
+
+it("compares formatted currency and withholds a total for a different unit", async () => {
+  for (const currency of ["£", "€"]) {
+    const result = await execute({
+      kind: "compare",
+      rules: { ...rules, locale: "en-GB", currency: "£" },
+      left: file("a", 'ID,Net\nA,"£1,025.25"'),
+      right: file("b", 'Ref,Approved\nA,"' + currency + '1,025.24"'),
+    })
+    if (result.kind !== "report") throw Error()
+    expect(result.report.comparison.amounts?.totals?.left_minus_right ?? null).toBe(
+      currency === "£" ? "0.01" : null,
+    )
+  }
+})
+
+it("rejects malformed or oversized inputs and path-bearing rules before comparing", async () => {
+  const inspect = (blob: File) => execute({ kind: "inspect", side: "left", file: blob })
+  await expect(inspect(file("a", "ID\n" + "1\n".repeat(2001)))).rejects.toThrow("2,000")
+  await expect(inspect(file("a", "ID,ID\n"))).rejects.toThrow("header")
+  await expect(inspect(file("a", ",".repeat(400001)))).rejects.toThrow("commas")
+  await expect(inspect(new File([new Uint8Array([0xff])], "private.csv"))).rejects.toThrow("UTF-8")
+  await expect(
+    execute({ kind: "rules", file: file("x", JSON.stringify({ ...rules, path: "ignored" })) }),
+  ).rejects.toThrow("rules file")
+  await expect(
+    execute({
+      kind: "compare",
+      left: file("a", "ID,Net\nA,0"),
+      right: file("a", "ID,Net\nA,0"),
+      rules,
+    }),
+  ).rejects.toThrow("same name")
+})

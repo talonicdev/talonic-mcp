@@ -171,7 +171,8 @@
     "start:http": "node dist/http-server.js",
     "preflight:chatgpt": "node scripts/chatgpt-preflight.mjs",
     "smoke:live": "node scripts/live-smoke.mjs",
-    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "build:csv": "tsc -p offline/csv/tsconfig.json && node offline/csv/build.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -183,6 +184,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "@types/ws": "8.18.2",
+    "esbuild": "0.27.7",
     "jsdom": "^26.1.0",
     "prettier": "^3.4.0",
     "tsup": "^8.3.0",

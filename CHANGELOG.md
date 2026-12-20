@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Build a standalone browser CSV checker with `npm run build:csv`. It shares the CLI's comparison rules and saved recipe format. Use it without a workspace or terminal after download.
 - Try a weekly approval check with the packaged CSVs and guide in `examples/replay-check/`. The standalone CLI also exposes the guide and files as `weekly_csv` in `--guide --json`, separately from the six synthetic MCP tasks.
 
 ### Fixed
