@@ -3,9 +3,11 @@ name: talonic-reusable-check
 description: Turn a verified Talonic lookup into a rerunnable report, application check or reconciliation using current permitted records. Use when someone wants to repeat or hand off a check.
 ---
 
-When available, verify the one-to-one comparison with talonic_reconcile_records, then call talonic_build_app_draft with a lowercase name and the same left and right arguments. Check synthetic, validated and saved. Replace sample paths with permitted IDs before use. The external-mode manifest needs an external decision worker. Do not save, publish or enable without authorization.
+For a weekly comparison of local CSV exports, the separate Talonic CLI can save a private recipe without a workspace or upload. With permission to run the installed CLI, inspect `weekly_csv` in `talonic-mcp --guide --json` for the fictional exercise. If unavailable, check `talonic-mcp --help` for `--compare-csv` and `--check-csv`. Keep local files out of connected tools. A recipe schedules nothing.
 
-Choose a verified source relationship. Discover supported read tools with talonic_list_agent_tools. For a table lookup, call talonic_invoke_agent_tool with name workspace_overview. Confirm its input schema supports table_id, match, column and fields. If only sample tools exist, keep the prototype synthetic and explain which workspace bindings remain unverified.
+For authorized workspace tables, verify the one-to-one comparison with talonic_reconcile_records when available. Only if the person wants an app and talonic_build_app_draft is available, call it with a lowercase name and the same left and right arguments. Check synthetic, validated and saved. Replace sample paths with permitted IDs before use. The external-mode manifest needs an external decision worker. Do not save, publish or enable without authorization.
+
+Choose a verified source relationship. When talonic_list_agent_tools lists workspace_overview and talonic_invoke_agent_tool is available, check the lookup schema for table_id, match, column and fields before invoking it. Otherwise use available direct tools such as talonic_discover_data and talonic_reconcile_records. State which inputs or operations you could not verify. If only sample tools exist, keep the prototype synthetic and explain which workspace bindings remain unverified.
 
 Save the operation, source selectors, identifier field, join columns, expected cardinality, units and failure conditions. Read the match value from the current input. Keep credentials, private rows and cached answers out of the recipe. Resolve source IDs again when moving workspaces. Reuse existing records without uploading or extracting them again.
 

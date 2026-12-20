@@ -28,9 +28,11 @@ To reproduce with Node.js 18 or newer, run `npx -y @talonic/mcp@latest --try` or
 
 ## Compare two local exports
 
-With the person's permission to read both CSVs and run the CLI, use `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey` with the actual paths and headers. For comparable decimal amounts append `--amount leftAmount rightAmount`. These local files stay on the machine. Keep stdout private.
+The sample plugin only reads bundled examples. For a weekly check, the separate CLI may provide a guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Keep these separate from the 32 paired IDs in the approval snapshot. If the installed CLI lacks this guide, check `--help` for the CSV commands. With permission to download and execute the package, substitute `npx -y @talonic/mcp@latest` for `talonic-mcp`.
 
-Use up to 2,000 records per file. Treat case and padding suggestions as possible matches only. Cite one-based data record numbers per side. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 means review or empty input. Exit 1 means no result. To repeat the check, save only the recipe and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on the next exports.
+With permission to read the files and run the CLI, use `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` with exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 records and 8 MiB each, and 1 MiB per record. These comparisons run locally without sign-in or upload. Append `--amount leftAmount rightAmount` for comparable amounts. If specifying `--locale de-DE --currency EUR`, require EUR on every amount. Verify separate currency columns independently. Never infer conversion.
+
+Save the JSON recipe or use `--recipe-only` for settings and baseline fingerprints. Keep files and output private. Repeat with `talonic-mcp --check-csv rules.json left.csv right.csv` in the same roles. Append `--review` for a text report. Exit 0 confirms the selected fields match. On exit 2, check JSON status without output flags. Investigate `review` and withhold conclusions for `empty` or incomplete coverage. Cite one-based data records, treating case and padding suggestions as possible matches only. Reordering alone can change `changed_since_baseline`. On failure (exit 1) or missing output, stop and discard partial results.
 
 ## Continue in a workspace
 

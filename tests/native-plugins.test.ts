@@ -85,3 +85,13 @@ it.each(["talonic-agent", "talonic-sample"])("includes listing metadata for %s",
   expect(width).toBeGreaterThanOrEqual(48)
   expect(width).toBe(height)
 })
+
+it("ships the same investigation and weekly check instructions in both clients", () => {
+  for (const skill of ["talonic-investigate", "talonic-reusable-check"]) {
+    const file = `skills/${skill}/SKILL.md`
+    const text = readFileSync(`${base}/${file}`, "utf8")
+    expect(readFileSync(`claude-code/talonic-agent/${file}`, "utf8")).toBe(text)
+    expect(text).toContain("direct tools")
+    if (skill === "talonic-reusable-check") expect(text).toContain("weekly_csv")
+  }
+})
