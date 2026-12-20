@@ -8,6 +8,18 @@ Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths 
 
 For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.
 
+## Choose a workspace task
+
+Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.
+
+- [Which records explain this number?](https://talonic.com/docs/workflows/database-for-ai-agents) `talonic_ask` — Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database.
+- [Which tables can this agent read for this user?](https://talonic.com/docs/workflows/govern-agent-data-access) `talonic_discover_data` — Check actual row visibility as the intended reader. Leave grants unchanged.
+- [Which tables and documents mention this reference?](https://talonic.com/docs/data-registry/search-tables-and-documents) `talonic_search_across_sources` — Cite record identifiers. Check the original document before treating a match as evidence.
+- [How can I extract structured data from an invoice PDF?](https://talonic.com/docs/workflows/extract-invoice-pdf) `talonic_extract` — Verify each line against the original page. Flag missing citations.
+- [Which records differ between two tables?](https://talonic.com/docs/data-registry/compare-two-tables) `talonic_reconcile_records` — Check duplicates and missing keys. Compare amounts separately when matching by ID.
+- [Which of my Talonic apps and screens share data?](https://talonic.com/docs/workflows/internal-app-data-layer) `talonic_list_apps` — Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions.
+- [How do I build an internal app from two tables?](https://talonic.com/docs/workflows/internal-app-data-layer) `talonic_build_app_draft` — Verify the input bindings and worker permissions. A draft installs nothing.
+
 ## [Discover connected tables and permissions with MCP](https://talonic.com/docs/data-registry#inventory)
 Run `npx -y @talonic/mcp@latest --try talonic_discover_data` for this example alone.
 Tool: `talonic_discover_data`

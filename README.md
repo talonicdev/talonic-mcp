@@ -2,6 +2,15 @@
 
 **Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
+**Choose a task without installing anything.** Run `npm view @talonic/mcp guides --json` for questions, guide URLs, MCP tools and checks. Request the chosen URL with `Accept: text/markdown`. For workspace data, confirm the tool is available to the intended reader before calling it. Calls may cost credits.
+
+| What do you need? | Start here |
+| --- | --- |
+| Query a database for AI agents | [Ask a question and check its sources](https://talonic.com/docs/workflows/database-for-ai-agents). [Check per-user data access](https://talonic.com/docs/workflows/govern-agent-data-access) before sharing results. |
+| Search tables and documents | [Find a reference across sources](https://talonic.com/docs/data-registry/search-tables-and-documents) and [compare the records](https://talonic.com/docs/data-registry/compare-two-tables). |
+| Convert unstructured data to JSON | [Extract invoice lines from a PDF or scan](https://talonic.com/docs/workflows/extract-invoice-pdf) and verify the amounts on the original pages. |
+| Manage multiple internal apps | [List accessible apps and screens](https://talonic.com/docs/workflows/internal-app-data-layer) and check which share data before drafting a change. |
+
 **Why did supplier spend increase?** [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/task.json) using their PDFs and CSVs. No account or install required. In a separate session, [try the April-only task](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/april-only.json) and flag missing evidence.
 
 [Browse the synthetic examples and inspect the records without signing in](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json)
@@ -39,6 +48,14 @@ Use an authorized workspace. Calls may cost credits. For REST, poll `GET /v1/ask
 | Build an internal app from connected data | [Inspect a draft and its input bindings](./skills/talonic-registry/references/talonic_build_app_draft.json) | A separate worker needs current permission to read the data. A draft installs nothing. |
 
 The registry examples run offline after installation. Workspace calls require permission and can cost credits.
+
+## Which apps share the same data?
+
+When you have several vibe-coded apps, start with a read-only inventory. This covers apps and screens visible in Talonic. Check external projects separately.
+
+1. If available, call `talonic_list_apps` with `{"enabled_only":false}` to include disabled apps and completed screens. When `partial` is true, report `unavailable` and leave coverage open.
+2. Pass each relevant `id` as `app_id` and its returned `app_kind` to `talonic_get_app`. Compare screen `list_keys` and inspect classic app manifests separately. Similar names alone cannot prove a shared source.
+3. Record the source, evidence and unresolved links per app. Confirm access as each reader before sharing. Leave grants, deployments and data unchanged.
 
 ## Inspect a result before installing
 
