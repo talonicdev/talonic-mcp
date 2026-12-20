@@ -1,15 +1,34 @@
 # @talonic/mcp — MCP server for a shared data registry
 
-**Talonic is an MCP data layer for AI agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
+Talonic is an MCP data registry for AI agents. Search tables and documents, trace business records to their sources and check which apps share the data.
 
-**Choose a task without installing anything.** Run `npm view @talonic/mcp guides --json` for questions, guide URLs, MCP tools and checks. Request the chosen URL with `Accept: text/markdown`. For workspace data, confirm the tool is available to the intended reader before calling it. Calls may cost credits.
+**Both reports total £2,767. Which two lines disagree?** [Inspect the fictional approval result](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approvals.json) and [check the source rows](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approval_source.json) without installing anything.
 
-| What do you need? | Start here |
+Match `IssueId` to `MaintenanceRef`. All 32 IDs pair up. Only 30 amounts agree. `FX-101842` was billed at £85 against £70 approved, and `FX-102352` at £85 against £100 approved. The two £15 differences cancel.
+
+To reproduce the result, use Node.js and npm. `npx` runs the pinned package and may download it from npm. This sample needs no account or workspace key.
+
+```sh
+npx -y @talonic/mcp@0.1.165 --check-approvals
+```
+
+Expect **exit 2** and JSON status `review`. Inspect the two `different_amount` entries in `evidence`. Exit 2 with `empty` means there is no evidence to compare. Exit 1 means the check failed.
+
+Try a correction in the separate [two-row exercise](./examples/replay-check/README.md). If reading from npm, open `examples/replay-check/` in the [GitHub repository](https://github.com/talonicdev/talonic-mcp).
+
+[Compare your own CSV files locally](#compare-two-local-csv-files) with up to 2,000 data records and 8 MiB per file, and 1 MiB per record.
+
+## Choose a workspace task
+
+[Connect a workspace](https://talonic.com/docs/data-registry) and confirm the intended reader can access the tools and records. Calls may [cost credits](https://talonic.com/pricing). For all seven guides, run `npm view @talonic/mcp guides --json` without installing the server. Request a guide with `Accept: text/markdown`.
+
+| Task | Where to start |
 | --- | --- |
-| Query a database for AI agents | [Ask a question and check its sources](https://talonic.com/docs/workflows/database-for-ai-agents). [Check per-user data access](https://talonic.com/docs/workflows/govern-agent-data-access) before sharing results. |
+| Manage business records | [Find an open case](https://talonic.com/docs/mcp/tools/cases-list) and [inspect its evidence](https://talonic.com/docs/mcp/tools/cases-get). Only [resolve or reopen a case](https://talonic.com/docs/mcp/tools/cases-update) with edit permission and explicit approval. |
+| Check shared app data | [List apps and screens](https://talonic.com/docs/workflows/internal-app-data-layer). Compare source IDs in purchasing and finance, flag partial results and [verify each reader’s access](https://talonic.com/docs/workflows/govern-agent-data-access). |
+| How fast are database queries? | [Ask which records explain a total](https://talonic.com/docs/workflows/database-for-ai-agents). The guide’s local count benchmark excludes setup. Time hosted answers separately, including polling and citation checks after a correction. |
 | Search tables and documents | [Find a reference across sources](https://talonic.com/docs/data-registry/search-tables-and-documents) and [compare the records](https://talonic.com/docs/data-registry/compare-two-tables). |
 | Convert unstructured data to JSON | [Extract invoice lines from a PDF or scan](https://talonic.com/docs/workflows/extract-invoice-pdf) and verify the amounts on the original pages. |
-| Manage multiple internal apps | [List accessible apps and screens](https://talonic.com/docs/workflows/internal-app-data-layer) and check which share data before drafting a change. |
 
 ## MCP database tools for AI agents
 
@@ -128,11 +147,11 @@ Supply each file followed by its exact key header. To compare amounts in the sam
 - Cite the side and one-based data record number. The header and empty lines are excluded. Quoted newlines stay inside a record. Each source has a SHA-256 digest.
 - Append `--review` to print a private text report with row numbers and signed differences. Append `--recipe-only` instead to print just the settings and baseline. Both preserve the comparison exit code.
 - Save only the returned `recipe` object as `check.json`. It contains column selections, format options and SHA-256 file fingerprints. Keep it private. On replay, `changed_since_baseline` compares each file with its original bytes. A null value means no prior baseline. Use `record_sha256` to trace unchanged rows after reordering. Identical records share a fingerprint. Rerun with `npx -y @talonic/mcp@latest --check-csv check.json orders.csv invoices.csv` using the same left and right roles.
-- Exit 0 means every key matched one to one and any requested amounts agreed. Exit 2 means review or empty input. Exit 1 means no result. Two empty files never count as a match.
+- Exit 0 means every key matched one to one and any requested amounts agreed. For exit 2, inspect `status`. A `review` result has exceptions. An `empty` result means both inputs have headers but no data records. Exit 1 means no result. Stop if the expected JSON is missing or invalid.
 
 Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. By default amounts use a decimal point without grouping. For German numbers such as `"1.234,56 €"`, append `--locale de-DE --currency €` after the amount columns. Both files must use the chosen conventions and Latin digits. A specified currency symbol or three-letter code must appear on every amount. There is no conversion. Invalid amounts prevent totals. This local command does not grant MCP clients access to files.
 
-For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
+For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. In 0.1.165, connected reconciliation refuses tables with more than 2,000 rows or any column named exactly `id`, even when comparing other columns. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
 
 ## Find the right tool
 
@@ -168,7 +187,7 @@ Run `npx -y @talonic/mcp@latest --check-approvals` for a second synthetic case. 
 
 Save just the `recipe` object returned by `talonic_reconcile_records` or `talonic_build_app_draft` as `check.json`. Run `npx -y @talonic/mcp@latest --check check.json` to repeat the comparison. Omit TALONIC_API_KEY for sample recipes. For workspace recipes, use the current reader's key. Both tables are read again under current permissions. A workspace recipe cannot silently run on a sample.
 
-Exit 0 means all keys matched. Exit 2 means the result has exceptions or both inputs were empty. Exit 1 means the check could not run. Discard previous results when a run fails. Recipes contain table IDs and column names. Treat the full output as private workspace data. This local command does not create, enable or schedule an app.
+Exit 0 (`matched`) means all keys paired one to one and any requested amounts agreed. Exit 2 means `review` for exceptions or `empty` when both inputs have no rows. Exit 1 means the check could not run. Discard previous results when a run fails. Recipes contain table IDs and column names. Treat the full output as private workspace data. This local command does not create, enable or schedule an app.
 
 ## Five tasks to try locally or in a connected workspace
 
