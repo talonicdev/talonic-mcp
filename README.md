@@ -1,6 +1,6 @@
 # @talonic/mcp — MCP server for a shared data registry
 
-**Talonic is a data layer for agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
+**Talonic is an MCP data layer for AI agents.** Discover tables and connected sources, trace records back to documents, reconcile discrepancies and reuse the verified lookup in an app.
 
 **Choose a task without installing anything.** Run `npm view @talonic/mcp guides --json` for questions, guide URLs, MCP tools and checks. Request the chosen URL with `Accept: text/markdown`. For workspace data, confirm the tool is available to the intended reader before calling it. Calls may cost credits.
 
@@ -10,6 +10,18 @@
 | Search tables and documents | [Find a reference across sources](https://talonic.com/docs/data-registry/search-tables-and-documents) and [compare the records](https://talonic.com/docs/data-registry/compare-two-tables). |
 | Convert unstructured data to JSON | [Extract invoice lines from a PDF or scan](https://talonic.com/docs/workflows/extract-invoice-pdf) and verify the amounts on the original pages. |
 | Manage multiple internal apps | [List accessible apps and screens](https://talonic.com/docs/workflows/internal-app-data-layer) and check which share data before drafting a change. |
+
+## MCP database tools for AI agents
+
+Considering TalonicDB for your agents? Try a question about your own documents with [talonic_ask](https://talonic.com/docs/mcp/tools/ask) or send the same JSON body to `POST https://api.talonic.com/v1/ask` with bearer authentication.
+
+```json
+{"question":"Which invoices explain the increase in net spend from April to May? Cite each invoice and flag missing records."}
+```
+
+Use an authorized workspace. Calls may cost credits. For REST, poll `GET /v1/ask/{id}` with the returned `ask_id` after HTTP 202. Review the citations before sharing the answer. Confirm TalonicDB availability for your workspace with Talonic.
+
+## Try a synthetic example
 
 **Why did supplier spend increase?** [Compare two synthetic invoices](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/task.json) using their PDFs and CSVs. No account or install required. In a separate session, [try the April-only task](https://raw.githubusercontent.com/talonicdev/talonic-mcp/e7cfcbb5faca00b88443fdbcc25502ef046b43be/examples/supplier-spend/april-only.json) and flag missing evidence.
 
@@ -30,15 +42,7 @@ If `talonic-mcp --help` lists `--guide --json`, run `talonic-mcp --guide --json`
 
 [Agent guide](./llms.txt) · [MCP setup](https://talonic.com/docs/data-registry)
 
-## Choose a data layer for AI agents
-
-Considering TalonicDB for your agents? Try a question about your own documents with [talonic_ask](https://talonic.com/docs/mcp/tools/ask) or send the same JSON body to `POST https://api.talonic.com/v1/ask` with bearer authentication.
-
-```json
-{"question":"Which invoices explain the increase in net spend from April to May? Cite each invoice and flag missing records."}
-```
-
-Use an authorized workspace. Calls may cost credits. For REST, poll `GET /v1/ask/{id}` with the returned `ask_id` after HTTP 202. Review the citations before sharing the answer. Confirm TalonicDB availability for your workspace with Talonic.
+## Check workspace results
 
 | Task | Start here | Check before using the result |
 | --- | --- | --- |
