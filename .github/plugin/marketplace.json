@@ -7,14 +7,14 @@
     {
       "name": "talonic-agent",
       "description": "Discover connected tables, search documents, reconcile records and reuse data checks across projects with Talonic.",
-      "version": "0.4.8",
+      "version": "0.4.9",
       "source": "./plugins/talonic-agent"
     },
     {
       "name": "talonic-sample",
       "source": "./plugins/talonic-sample",
       "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required.",
-      "version": "0.1.1"
+      "version": "0.1.2"
     }
   ]
 }

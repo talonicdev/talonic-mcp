@@ -1,5 +1,5 @@
 import { amountTotals } from "./tools/amount-totals.js"
-import type { CsvReport } from "./local-csv.js"
+import type { CsvReport } from "./csv-check.js"
 
 // Treat user-controlled cells as data, including newlines, terminal controls
 // and bidi overrides. Never print file paths or build commands from headers.

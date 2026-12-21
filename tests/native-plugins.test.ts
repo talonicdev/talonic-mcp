@@ -62,3 +62,36 @@ it.each(["talonic-agent", "talonic-activity"])("ships self-contained branding fo
     expect(svg).not.toMatch(/<script|href=|url\(/i)
   }
 })
+
+it.each(["talonic-agent", "talonic-sample"])("includes listing metadata for %s", (name) => {
+  const root = `./plugins/${name}/`
+  const listing = read(root + "plugin.json").extensions["com.openai"].interface
+  for (const [field, limit] of [
+    ["displayName", 30],
+    ["shortDescription", 30],
+    ["longDescription", 4000],
+  ] as const) {
+    expect(listing[field].trim().length).toBeGreaterThan(0)
+    expect(listing[field].length).toBeLessThanOrEqual(limit)
+  }
+  if (name === "talonic-agent") {
+    for (const key of ["websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
+      expect(new URL(listing[key]).origin).toBe("https://talonic.com")
+    }
+  }
+  const svg = readFileSync(root + listing.composerIcon, "utf8")
+  const width = Number(svg.match(/\bwidth="(\d+)"/)?.[1])
+  const height = Number(svg.match(/\bheight="(\d+)"/)?.[1])
+  expect(width).toBeGreaterThanOrEqual(48)
+  expect(width).toBe(height)
+})
+
+it("ships the same investigation and weekly check instructions in both clients", () => {
+  for (const skill of ["talonic-investigate", "talonic-reusable-check"]) {
+    const file = `skills/${skill}/SKILL.md`
+    const text = readFileSync(`${base}/${file}`, "utf8")
+    expect(readFileSync(`claude-code/talonic-agent/${file}`, "utf8")).toBe(text)
+    expect(text).toContain("direct tools")
+    if (skill === "talonic-reusable-check") expect(text).toContain("weekly_csv")
+  }
+})

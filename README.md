@@ -16,7 +16,7 @@ npx -y @talonic/mcp@0.1.165 --check-approvals
 
 Expect **exit 2** and JSON status `review`. Inspect the two `different_amount` entries in `evidence`. Exit 2 with `empty` means there is no evidence to compare. Exit 1 means the check failed.
 
-Try a correction in the separate [two-row exercise](./examples/replay-check/README.md). If reading from npm, open `examples/replay-check/` in the [GitHub repository](https://github.com/talonicdev/talonic-mcp).
+Try a correction in the separate [two-row exercise](./examples/replay-check/README.md). The installed package includes both guides and the three fictional CSVs under `examples/replay-check/`. To inspect them from the CLI, run `talonic-mcp --guide --json` and open `weekly_csv`. Copy the files into a fresh private directory before running the commands.
 
 [Compare your own CSV files locally](#compare-two-local-csv-files) with up to 2,000 data records and 8 MiB per file, and 1 MiB per record.
 
@@ -138,6 +138,8 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 ## Compare two local CSV files
+
+**Prefer a browser?** Open `dist/talonic-csv.html` in the installed package. You can copy that single file to a private folder and use it offline. Try **Apply correction**, then use **My CSVs** for your own exports. Save the rules to repeat the comparison in the browser or with `--check-csv`. Keep reports and rules private. For a source checkout, [build the HTML file](./offline/csv/README.md) first.
 
 ```sh
 npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference

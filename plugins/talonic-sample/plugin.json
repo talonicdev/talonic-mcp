@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-sample",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required.",
   "author": {
     "name": "Talonic GmbH",
@@ -12,7 +12,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Talonic Sample",
-        "shortDescription": "Explore six data tasks offline with synthetic evidence.",
+        "shortDescription": "Explore six offline examples",
+        "longDescription": "Explore six fictional results offline, including an approval check where two differences cancel in the total. Trace each exception to its source rows. The sample reads bundled files and needs no account. Use the separate Talonic CLI to compare your own CSV files.",
         "developerName": "Talonic GmbH",
         "category": "Productivity",
         "capabilities": [

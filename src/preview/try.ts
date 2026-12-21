@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { z } from "zod"
 import tasks from "./registry-guide.json" with { type: "json" }
-import { createPreviewServer, ownData } from "./server.js"
+import { createPreviewServer, previewHandoff } from "./server.js"
 import { VERSION } from "../version.js"
 
 // The allowlist and arguments come exclusively from the shipped guide. No workspace
@@ -21,7 +21,12 @@ export async function tryRegistry(name?: string) {
       const result = await runExample(client, task)
       examples.push({ ...task, result })
     }
-    return { synthetic: true, version: VERSION, examples, own_data: ownData }
+    return {
+      synthetic: true,
+      version: VERSION,
+      examples,
+      own_data: previewHandoff(name === "talonic_reconcile_records" ? "reconcile" : undefined),
+    }
   } finally {
     await client.close()
     await server.close()

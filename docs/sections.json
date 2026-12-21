@@ -8,7 +8,15 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Compare local CSV exports with npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey. Supply the actual file paths and key headers. The CLI works offline after installation and returns record citations without uploading either file. Use up to 2,000 records per file. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 means review or empty input. Save the recipe object to repeat the check with --check-csv check.json left.csv right.csv."
+        "text": "Compare two CSV exports again next week. Open `examples/replay-check/weekly.md` in the installed package or read `weekly_csv` from `talonic-mcp --guide --json`. Copy the three fictional files into a fresh private folder. The standalone CLI works offline after installation without sign-in or uploads."
+      },
+      {
+        "type": "paragraph",
+        "text": "Run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` with exact headers. Use distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Append `--amount leftAmount rightAmount` for amounts in the same unit. With `--locale en-GB --currency £` every amount must include £. Invalid amounts prevent totals. Check separate currency columns and period coverage independently."
+      },
+      {
+        "type": "paragraph",
+        "text": "Append `--recipe-only` and save the settings and baseline fingerprints in a new private file. Run `talonic-mcp --check-csv rules.json left.csv right.csv --review` for a text report. Exit 0 means the selected fields agree. On exit 2, omit the output flags to check JSON status. Investigate `review` and withhold conclusions for `empty` or incomplete inputs. Exit 1 means the check failed. Discard partial results."
       },
       {
         "type": "paragraph",

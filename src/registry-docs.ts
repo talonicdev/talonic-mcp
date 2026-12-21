@@ -39,6 +39,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
     "[Read the task index](" +
       pkg.examples.url +
       ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
+    "For a weekly CSV comparison, open `examples/replay-check/weekly.md` in the installed package. The standalone CLI returns that guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Use a fresh private directory. No sign-in or upload is needed.",
     ...(approvalPair
       ? [approvalIntro]
       : [
@@ -75,8 +76,10 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
         ].join("\n"),
       ),
     "## Compare local CSV files without an account",
-    "With permission to read the files, run `npx -y @talonic/mcp@latest --compare-csv left.csv leftKey right.csv rightKey`. Optionally append `--amount leftAmount rightAmount` for amounts in the same unit. Use exact headers and up to 2,000 data records per file.",
-    "Review duplicate, missing and possible matches. Cite one-based data record numbers. Keep the output private. Save only recipe as check.json and run `npx -y @talonic/mcp@latest --check-csv check.json left.csv right.csv` on new exports. Append --review for a private text report or --recipe-only for settings and baseline hashes without rows or paths. For formatted amounts specify the same conventions on both sides after --amount, for example --locale de-DE --currency EUR. Check changed_since_baseline for file changes on replay. Exit 2 requires review, exit 1 means no result.",
+    "With permission, run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` using exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Cite one-based data records after the header.",
+    'For amounts in the same unit, append `--amount leftAmount rightAmount`. If both exports use formatted values like `"£1,025.25"`, also append `--locale en-GB --currency "£"`. Every amount must carry that symbol. Invalid amounts prevent totals. Verify separate currency columns and period coverage independently.',
+    "Save the JSON `recipe` or append `--recipe-only` for settings and baseline fingerprints. Keep it private. Run `talonic-mcp --check-csv rules.json left.csv right.csv` with new exports in the same roles. Reordering alone can change `changed_since_baseline`. Append `--review` for a private text report. Nothing is scheduled.",
+    "Exit 0 means the supplied keys and requested amounts agree. For exit 2, inspect JSON `status` without output flags. Investigate `review` for differences, duplicate or missing keys. Withhold a conclusion for `empty` or incomplete coverage. Exit 1, missing output or an unexpected status means stop and discard the result.",
     "## Review differences hidden by equal totals",
     approvalPair
       ? "Run npx -y @talonic/mcp@latest --check-approvals for all rows in one command. Exit 2 means review."

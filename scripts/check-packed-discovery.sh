@@ -4,6 +4,8 @@
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+# Exercise the release prepack step explicitly while keeping other scripts disabled.
+npm run prepack
 npm pack --silent --ignore-scripts --pack-destination "$tmp"
 cp scripts/check-installed-discovery.mjs "$tmp/"
 cd "$tmp"
