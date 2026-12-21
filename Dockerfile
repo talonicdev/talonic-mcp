@@ -14,8 +14,9 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist/ dist/
-# The stdio task resource and CLI resolve this file next to dist/.
+# The CLI resolves the task index and the weekly CSV files next to dist/.
 COPY --from=build /app/tasks.json ./
+COPY examples/replay-check/weekly.md examples/replay-check/invoiced.csv examples/replay-check/approved.csv examples/replay-check/revised.csv ./examples/replay-check/
 RUN node dist/server.js --guide --json > /dev/null
 
 EXPOSE 3000
