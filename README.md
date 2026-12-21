@@ -2,7 +2,7 @@
 
 Talonic is an MCP data registry for AI agents. Search tables and documents, trace business records to their sources and check which apps share the data.
 
-**Compare two CSV exports locally, then rerun the check next week.** [Save the rules and print a review report](./examples/replay-check/weekly.md) with the standalone CLI. No Talonic account, file upload or custom script is required. npm may download the package.
+**Compare two CSVs by ID and amount on your laptop.** Find mismatches even when totals agree, cite both records and [save the rules for next week](./examples/replay-check/weekly.md). No upload, account or custom code required. Node.js and npm run the standalone CLI. npm may download the package. Each file can contain up to 2,000 data records and 8 MiB.
 
 **Both reports total £2,767. Which two lines disagree?** [Inspect the fictional approval result](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approvals.json) and [check the source rows](https://raw.githubusercontent.com/talonicdev/talonic-mcp/103fee4e49c4f78a93cb91d8d50ffdee22d1572b/skills/talonic-registry/references/approval_source.json) without installing anything.
 
