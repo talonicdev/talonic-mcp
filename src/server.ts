@@ -208,7 +208,7 @@ export async function main(
       return result.status === "matched" ? 0 : 2
     } catch {
       err(
-        "Check unavailable. Verify recipe version, sample or workspace mode, credentials, permissions, table readiness and columns. No result was produced.",
+        "Check unavailable. Verify recipe version, sample or workspace mode, credentials, permissions, table readiness and columns. Workspace checks require API support for row_format=nested. No result was produced.",
       )
       return 1
     }

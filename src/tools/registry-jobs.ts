@@ -12,6 +12,7 @@ export type Table = {
   status: string
   row_count: number
   source_type: string
+  updated_at?: string | undefined
 }
 export interface Registry {
   sample?: string
@@ -39,7 +40,10 @@ const metadata = z
   })
   .transform((t) => ({ ...t, columns: t.columns.map((c) => c.name) }))
 const pageSchema = z.object({
-  data: z.array(z.record(z.string(), z.unknown())),
+  row_format: z.literal("nested"),
+  data: z.array(
+    z.object({ id: z.string().uuid(), cells: z.record(z.string(), z.unknown()) }).strict(),
+  ),
   pagination: z.object({ total: z.number(), page: z.number(), limit: z.number() }),
 })
 const limit = 500
@@ -70,16 +74,23 @@ export function workspaceRegistry(
     },
     table: getTable,
     async read(t) {
-      if (t.columns.includes("id"))
-        throw Error("A source column named id masks row evidence. Rename it before checking.")
+      if (t.row_count > maximum) throw Error("Use up to 2000 rows per table.")
+      if (!t.updated_at) throw Error("Cannot verify table freshness. Refresh the table metadata.")
       const seen = new Set<string>()
       const rows: RecordRow[] = []
       for (let page = 1; page === 1 || rows.length < t.row_count; page++) {
-        const result = pageSchema.parse(
+        // A sparse source id can be absent from the schema. Older APIs ignore
+        // row_format, so check the page marker before trusting any citation.
+        const parsed = pageSchema.safeParse(
           await apiJson(token, base, "GET", `/v1/reference-data/${encodeURIComponent(t.id)}/rows`, {
-            params: { page, limit },
+            params: { page, limit, row_format: "nested" },
           }),
         )
+        if (!parsed.success)
+          throw Error(
+            "Cannot verify source row IDs. Check that the API supports row_format=nested on every page.",
+          )
+        const result = parsed.data
         const p = result.pagination
         if (
           p.page !== page ||
@@ -88,15 +99,12 @@ export function workspaceRegistry(
           result.data.length !== Math.min(limit, t.row_count - rows.length)
         )
           throw Error("Table changed or incomplete page. Retry the whole check.")
-        for (const { id, ...cells } of result.data) {
-          if (typeof id !== "string" || !id || seen.has(id))
-            throw Error("Missing or repeated source row ID.")
+        for (const { id, cells } of result.data) {
+          if (seen.has(id)) throw Error("Repeated source row ID.")
           seen.add(id)
           rows.push({ id, cells })
         }
       }
-      if (fingerprint(await getTable(t.id)) !== fingerprint(t))
-        throw Error("Table changed. Retry the whole check.")
       return rows
     },
     documents: (q) => apiJson(token, base, "GET", "/v1/search", { params: { q, limit: 10 } }),
@@ -161,13 +169,22 @@ async function tables(registry: Registry, left: Side, right: Side) {
     [left, right].map(async (s) => {
       const t = await registry.table(s.table_id)
       if (t.status !== "ready") throw Error("Table not ready. No conclusion can be drawn.")
-      if (t.row_count > maximum || t.columns.includes("id"))
-        throw Error(
-          "Use up to 2000 rows with no source column named id so row evidence is available.",
-        )
+      if (t.row_count > maximum) throw Error("Use up to 2000 rows per table.")
       if (!t.columns.includes(s.key) || (s.amount && !t.columns.includes(s.amount)))
         throw Error("Unknown column. Refresh the inventory.")
       return t
+    }),
+  )
+}
+
+// Recheck all selected tables together after the last remote read. Otherwise
+// the first one can change while we wait for the other table or documents.
+async function assertCurrent(registry: Registry, selected: Table[]) {
+  if (registry.sample) return
+  await Promise.all(
+    selected.map(async (t) => {
+      if (fingerprint(await registry.table(t.id)) !== fingerprint(t))
+        throw Error("Table changed. Retry the whole check.")
     }),
   )
 }
@@ -185,6 +202,7 @@ function recipe(registry: Registry, left: Side, right: Side) {
 async function reconcile(registry: Registry, left: Side, right: Side) {
   const [a, b] = await tables(registry, left, right)
   const result = compare(left, right, await registry.read(a!), await registry.read(b!))
+  await assertCurrent(registry, [a!, b!])
   const matched = result.counts.matched ?? 0
   return {
     ...result,
@@ -335,11 +353,12 @@ export function registerRegistryJobs(
     },
     async ({ name, left, right }) =>
       action(async () => {
-        await tables(registry, left, right)
+        const selected = await tables(registry, left, right)
         const content = draft(name, left, right)
         const validation = registry.validate ? await registry.validate(content) : null
         if (validation && !validation.valid)
           throw Error("App manifest rejected: " + JSON.stringify(validation.violations))
+        await assertCurrent(registry, selected)
         return {
           content,
           validated: validation?.valid === true,
@@ -402,9 +421,11 @@ export function registerRegistryJobs(
     async ({ query, table_ids, offset, digest }) =>
       action(async () => {
         const matches = []
+        const selected: Table[] = []
         for (const id of new Set(table_ids)) {
           const t = await registry.table(id)
           if (t.status !== "ready") throw Error("A selected table is not ready.")
+          selected.push(t)
           for (const row of await rows(t)) {
             const columns = t.columns.filter((c) =>
               value(row, c)?.toLowerCase().includes(query.toLowerCase()),
@@ -418,6 +439,7 @@ export function registerRegistryJobs(
           }
         }
         const documents = await registry.documents(query)
+        await assertCurrent(registry, selected)
         return {
           query,
           table_ids,
