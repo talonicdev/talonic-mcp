@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Compare and search source columns named `id` separately from the row UUIDs used for citations. Connected comparisons, saved checks and table searches now require API support for `row_format=nested` on every page. Upgrade the API first. The client rechecks all selected tables after reading the last input.
+
 - Open `dist/talonic-csv.html` from the installed package or build the standalone browser CSV checker with `npm run build:csv`. It shares the CLI's comparison rules and saved recipe format. Use it without a workspace or terminal after download.
 - Try a weekly approval check with the packaged CSVs and guide in `examples/replay-check/`. The standalone CLI also exposes the guide and files as `weekly_csv` in `--guide --json`, separately from the six synthetic MCP tasks.
 

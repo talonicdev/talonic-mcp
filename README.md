@@ -155,7 +155,11 @@ Supply each file followed by its exact key header. To compare amounts in the sam
 
 Use UTF-8 comma-separated files with unique nonblank headers and at most 2,000 data records per file, 8 MiB per file and 1 MiB per record. By default amounts use a decimal point without grouping. For German numbers such as `"1.234,56 €"`, append `--locale de-DE --currency €` after the amount columns. Both files must use the chosen conventions and Latin digits. A specified currency symbol or three-letter code must appear on every amount. There is no conversion. Invalid amounts prevent totals. This local command does not grant MCP clients access to files.
 
-For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find the corresponding ready tables. In 0.1.165, connected reconciliation refuses tables with more than 2,000 rows or any column named exactly `id`, even when comparing other columns. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
+For shared or synced sources, ask permission to connect a workspace. Use `talonic_discover_data` to find two ready tables of up to 2,000 rows each. Confirm the current column names, then call `talonic_reconcile_records` with those table IDs and selections. Keep the new workspace recipe separate.
+
+**Source IDs and citations.** With this build and a compatible API you can select a source column called `id`. The business ID is the comparison key. Cite the Talonic row UUIDs in the left and right evidence arrays with their table IDs. For searches, `fields.id` is a source value and `row_id` is the citation. Published version 0.1.165 refuses connected checks on tables with a declared `id` column.
+
+**API requirement.** Deploy support for `GET /v1/reference-data/{id}/rows?row_format=nested` before updating this client. Each connected comparison or table search requires the top-level `row_format` marker on every page, even for tables without an `id` column. A late row can contain a field missing from the schema. Older servers can silently return flat rows. If verification fails, stop and check the API version. You can compare permitted local exports separately. A CSV row number cannot substitute for a workspace citation.
 
 ## Find the right tool
 

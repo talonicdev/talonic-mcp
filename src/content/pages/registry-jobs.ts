@@ -33,6 +33,11 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     examples: demo(join),
     faq: [
       {
+        question: "Can I compare two source columns called id?",
+        answer:
+          "Yes, with a workspace API that returns nested rows. Choose id as the key on each side. The key comes from the source. The left and right evidence arrays contain Talonic row UUIDs. The check stops if any page lacks verified row IDs. If your API is older, compare authorized CSV exports locally or update the API.",
+      },
+      {
         question: "How do I reproduce the check?",
         answer:
           "Use the example to match work orders to issues. Expect 32 unique matches. To check amounts, run `npx -y @talonic/mcp@latest --check-approvals` offline. Expect 30 matches and two differences despite equal totals. For MCP, launch with `--sample-approvals` without a key and use the comparison arguments from talonic_explore. Save just the returned recipe as check.json. Run `npx -y @talonic/mcp@latest --check check.json` to read both tables again and return all evidence. Exit 0 means matched, 2 means review or empty, and 1 means unavailable. Pass next as offset with the same digest until next is null. Use counts once. For live records, replace both sample paths with IDs from talonic_discover_data and confirm both amount columns use the same units.",
@@ -74,6 +79,11 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
       "Look up a business reference in selected tables and documents. Get matching cells and source row IDs alongside document candidates to verify in Talonic MCP.",
     examples: demo({ query: "AHG-04401", table_ids: ["Maintenance/jobs"] }),
     faq: [
+      {
+        question: "Which ID should I cite?",
+        answer:
+          "Cite the table and row_id together. A value in fields.id belongs to the source. Connected searches require the API to return nested rows. Table access and metadata are checked again after the document lookup. Reopen a citation before acting on it.",
+      },
       {
         question: "Does matching text prove agreement?",
         answer:
