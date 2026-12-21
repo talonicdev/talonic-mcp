@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.167] - 2026-12-21
+
 ### Added
 
 - Compare and search source columns named `id` separately from the row UUIDs used for citations. Connected comparisons, saved checks and table searches now require API support for `row_format=nested` on every page. Upgrade the API first. The client rechecks all selected tables after reading the last input.
