@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-sample",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Explore the Talonic data registry offline. Search across sources, reconcile records, trace failed MCP requests and inspect an app draft in six synthetic examples. No account required.",
   "author": {
     "name": "Talonic GmbH",
