@@ -136,6 +136,9 @@ async function checkMcp(task, expected) {
   }
   try {
     await client.connect(transport)
+    // The sample handshake is compiled by tsup. An old build can otherwise
+    // disagree with the tarball after a release version change.
+    assert.equal(client.getServerVersion()?.version, manifest.version, task.id)
     const uri = "talonic://docs/registry/tasks.json"
     assert(client.getInstructions().includes(uri))
     const { resources } = await client.listResources()
