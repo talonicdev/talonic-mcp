@@ -2,7 +2,8 @@
 // skills/talonic-schema-discovery/SKILL.md with npm run docs:gen.
 export const MCP_SCHEMA_DISCOVERY_SKILL = {
   name: "talonic-schema-discovery",
-  description: "Discover the schema of connected tables in Talonic. Use when an agent needs a data catalog, column names, join keys or a check of what the current reader can access before writing a query.",
+  description:
+    "Discover the schema of connected tables in Talonic. Use when an agent needs a data catalog, column names, join keys or a check of what the current reader can access before writing a query.",
   license: "MIT" as const,
   body: `# Which tables can answer the question?
 
