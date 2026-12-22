@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" }
 import { readFileSync } from "node:fs"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 
@@ -34,6 +35,7 @@ export function weeklyCsvExample() {
     readFileSync(new URL("../examples/replay-check/" + file, import.meta.url), "utf8")
   return {
     synthetic: true,
+    integration: pkg.examples.csv,
     guide: read("weekly.md"),
     files: {
       "invoiced.csv": read("invoiced.csv"),

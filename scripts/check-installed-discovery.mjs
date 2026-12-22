@@ -171,6 +171,12 @@ console.log("Verified both indexes, examples and approval source")
 const runnable = JSON.parse(cli("--guide", "--json"))
 const weekly = runnable.weekly_csv
 assert.equal(weekly.synthetic, true)
+for (const path of ["README.md", "llms.txt"]) {
+  const instructions = read(path).toString()
+  assert(instructions.includes("A new workspace may need approval."), path)
+  assert.doesNotMatch(instructions, /50 extractions\/day|Get an API key \(30 seconds\)/i)
+}
+assert.deepEqual(weekly.integration, preview.csv)
 assert.equal(weekly.guide, read("examples/replay-check/weekly.md").toString())
 assert.deepEqual(Object.keys(weekly.files).sort(), ["approved.csv", "invoiced.csv", "revised.csv"])
 for (const [file, contents] of Object.entries(weekly.files)) {
@@ -181,17 +187,23 @@ for (const file of ["README.md", "llms.txt"]) {
 }
 console.log("Weekly guide and three local inputs match the installed CLI")
 
-// Run the installed example through each export condition, without network access.
+// Verify the command and import in npm metadata from outside the source checkout.
 const csvExample = "examples/replay-check/import.mjs"
+assert.equal(preview.csv.run, "node node_modules/@talonic/mcp/" + csvExample)
+assert.equal(preview.csv.import, "import { compareCsv } from '@talonic/mcp/csv'")
+for (const path of ["README.md", "llms.txt", "examples/replay-check/weekly.md"]) {
+  const copy = read(path).toString()
+  assert(copy.includes("@talonic/mcp/csv") && copy.includes(preview.csv.run), path)
+}
 const runImport = (args) =>
   execFileSync(
     process.execPath,
     ["--require", join(root, "scripts/offline/block.cjs"), ...args, join(root, csvExample)],
     { env: {}, encoding: "utf8", timeout: 15000 },
   )
-const pair = runImport([])
-assert.equal(runImport(["--conditions=browser"]), pair)
-const [original, corrected] = pair
+const firstRun = runImport([])
+assert.equal(runImport(["--conditions=browser"]), firstRun)
+const [original, corrected] = firstRun
   .trim()
   .split("\n")
   .map((line) => JSON.parse(line))
@@ -204,6 +216,31 @@ assert.deepEqual(corrected.review, [
   { key: "B", state: "different_amount", left: ["2"], right: ["1"], amounts: ["85", "100"] },
 ])
 console.log("Packed JavaScript example agrees across Node and browser exports offline")
+
+// SQLite is optional. Only the shared-view exercise needs Node 22.13+.
+const [major, minor] = process.versions.node.split(".").map(Number)
+if ((major === 22 && minor >= 13) || major >= 24) {
+  const jobs = "examples/replay-check/jobs/shared.mjs"
+  assert.equal(preview.csv.jobs, "node node_modules/@talonic/mcp/" + jobs)
+  for (const path of ["README.md", "llms.txt", "examples/replay-check/jobs/README.md"])
+    assert(read(path).toString().includes(preview.csv.jobs), path)
+  const output = execFileSync(
+    process.execPath,
+    ["--require", join(root, "scripts/offline/block.cjs"), join(root, jobs), "--json"],
+    { env: {}, encoding: "utf8", timeout: 15000 },
+  )
+  const { snapshots } = JSON.parse(output)
+  assert.deepEqual(
+    snapshots.map(({ finance }) => finance.length),
+    [2, 1, 1, 1, 1, 0],
+  )
+  assert.deepEqual(snapshots[1].operations.records, {
+    log: ["2"],
+    approvals: ["1"],
+    invoices: ["2"],
+  })
+  console.log("Both SQLite views use the same revision across six offline scenarios")
+}
 
 assert.deepEqual(
   runnable.tasks.map(({ cli, mcp, ...task }) => task),

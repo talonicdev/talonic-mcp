@@ -1,5 +1,7 @@
 # Give a colleague a weekly CSV check
 
+## Run the command-line example
+
 You can compare invoices with approvals on a laptop without maintaining a script or opening a Talonic account. The same saved settings work when next week’s files arrive. A person still needs to confirm that both exports cover the intended period and currency.
 
 Use Node.js 22 and npm. Copy [invoiced.csv](./invoiced.csv), [approved.csv](./approved.csv) and [revised.csv](./revised.csv) into a fresh private folder. Open a terminal there. npm may download the pinned package. The comparison runs locally and sends neither file to Talonic. If you already installed the CLI, replace `npx -y @talonic/mcp@0.1.165` with `talonic-mcp` to run offline. On Windows, use Command Prompt for the redirection step.
@@ -47,3 +49,9 @@ Use distinct UTF-8 comma-separated files with unique nonblank headers. The limit
 For exports that both use amounts like `"£1,025.25"`, add `--locale en-GB --currency "£"` after the two amount headers when saving the rules. Every amount must carry that symbol. A euro amount in a pound check is invalid and prevents totals. If currency lives in a separate column, confirm the unit independently before comparing. The check performs no currency conversion. The plain numeric exercise above needs neither flag.
 
 The `--review` flag prints plain text. When both exports contain only headers, it says “Empty input. No agreement established.” For automation, omit `--review` to read JSON. On exit 2, inspect `status` for `empty` or `review`. The `--recipe-only` output contains settings and fingerprints, so use a separate comparison to inspect the outcome.
+
+## Run the JavaScript example
+
+With `@talonic/mcp` installed in your project, run `node node_modules/@talonic/mcp/examples/replay-check/import.mjs`. Both reports show the rows that need review. The first has A and B. After the correction only B remains, at invoice record 2 and approval record 1. The example runs locally and writes no files.
+
+Open [the example](./import.mjs) to reuse `compareCsv` from `@talonic/mcp/csv`. Supply two independent byte arrays or Files. Save `report.recipe` privately for the next pair of inputs. Inspect `sameBytes`, the status and the evidence before relying on a check. A missing record on both sides needs a separate expected list.

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "mode": "csv",
+  "left": {
+    "key": "JobID",
+    "amount": "Logged_EUR"
+  },
+  "right": {
+    "key": "JobID",
+    "amount": "Approved_EUR"
+  }
+}
