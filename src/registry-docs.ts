@@ -64,6 +64,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
             )
             .join("\n"),
           "## Choose a workspace task",
+          "A new workspace may need approval. While access is pending, use the local CSV checks with permission or try a fictional task with `talonic-mcp try`. Never send private files to the sample server.",
           "Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.",
           Object.values(pkg.guides)
             .map(
@@ -91,6 +92,8 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
     "## Compare local CSV files without an account",
     "For join cardinality and fanout, open `examples/join-check/README.md`. A self-contained SQL statement checks a fictional shipment ledger. The two example CSVs use different names for the same key. A repeated shipment adds 10 units while dropped records lose 28. The inner join returns 24 of the original 42 units, including a duplicate.",
     "With permission, start with `talonic-mcp --inspect-csv left.csv right.csv`. No header names are needed. Check blanks, repeated values and at most 20 possible joins across up to 64 columns on each side. The output includes headers and record numbers, so keep it private. Exact overlap cannot prove that two columns mean the same thing.",
+    "In JavaScript or TypeScript, `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or Files and the column rules. Inspect `sameBytes`, `report.status` and `report.evidence`. Rerun with `report.recipe` and fresh inputs. Run `node node_modules/@talonic/mcp/examples/replay-check/import.mjs` after installation to see B remain open at records 2 and 1. The module runs locally and makes no network requests.",
+    "To manage business records with shared app data, run `node node_modules/@talonic/mcp/examples/replay-check/jobs/shared.mjs` on Node.js 22.13+ with SQLite. Use local database queries to trace J-102 across a reviewed job log, approvals and invoices. Check the expected roster even when all three exports omit a job. This example does not test hosted speed or access.",
     "With permission, run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` using exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Cite one-based data records after the header.",
     'For amounts in the same unit, append `--amount leftAmount rightAmount`. If both exports use formatted values like `"£1,025.25"`, also append `--locale en-GB --currency "£"`. Every amount must carry that symbol. Invalid amounts prevent totals. Verify separate currency columns and period coverage independently.',
     "Save the JSON `recipe` or append `--recipe-only` for settings and baseline fingerprints. Keep it private. Run `talonic-mcp --check-csv rules.json left.csv right.csv` with new exports in the same roles. Reordering alone can change `changed_since_baseline`. Append `--review` for a private text report. Nothing is scheduled.",

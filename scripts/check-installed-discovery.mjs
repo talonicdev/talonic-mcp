@@ -9,9 +9,19 @@ const index = require("@talonic/mcp/tasks.json")
 const root = dirname(require.resolve("@talonic/mcp/tasks.json"))
 const read = (p) => readFileSync(join(root, p))
 // Include only the reviewed runtime entries, declarations and local browser artifact.
+// tsup names the common declaration after its content. Require one copy and
+// ensure both entry points refer to it so the browser and Node types agree.
+const typeChunk = read("dist/csv.d.ts").toString().match(/\.\/(csv-files-[A-Za-z0-9_-]+)\.js/)?.[1]
+assert(typeChunk, "The CSV declarations must reference a single shared type file")
+assert(read("dist/csv-browser.d.ts").toString().includes("./" + typeChunk + ".js"))
 assert.deepEqual(readdirSync(join(root, "dist")).sort(), [
   "content.d.ts",
   "content.js",
+  "csv-browser.d.ts",
+  "csv-browser.js",
+  typeChunk + ".d.ts",
+  "csv.d.ts",
+  "csv.js",
   "http-server.js",
   "index.d.ts",
   "index.js",
@@ -171,6 +181,12 @@ console.log("Verified both indexes, examples and approval source")
 const runnable = JSON.parse(cli("--guide", "--json"))
 const weekly = runnable.weekly_csv
 assert.equal(weekly.synthetic, true)
+for (const path of ["README.md", "llms.txt"]) {
+  const instructions = read(path).toString()
+  assert(instructions.includes("A new workspace may need approval."), path)
+  assert.doesNotMatch(instructions, /50 extractions\/day|Get an API key \(30 seconds\)/i)
+}
+assert.deepEqual(weekly.integration, preview.csv)
 assert.equal(weekly.guide, read("examples/replay-check/weekly.md").toString())
 assert.deepEqual(Object.keys(weekly.files).sort(), ["approved.csv", "invoiced.csv", "revised.csv"])
 for (const [file, contents] of Object.entries(weekly.files)) {
@@ -180,6 +196,66 @@ for (const file of ["README.md", "llms.txt"]) {
   assert(read(file).toString().includes("examples/replay-check/weekly.md"))
 }
 console.log("Weekly guide and three local inputs match the installed CLI")
+
+// Verify the command and import in npm metadata from outside the source checkout.
+const csvExample = "examples/replay-check/import.mjs"
+assert.equal(preview.csv.run, "node node_modules/@talonic/mcp/" + csvExample)
+assert.equal(preview.csv.import, "import { compareCsv } from '@talonic/mcp/csv'")
+for (const path of ["README.md", "llms.txt", "examples/replay-check/weekly.md"]) {
+  const copy = read(path).toString()
+  assert(copy.includes("@talonic/mcp/csv") && copy.includes(preview.csv.run), path)
+}
+const runImport = (args) =>
+  execFileSync(
+    process.execPath,
+    ["--require", join(root, "scripts/offline/block.cjs"), ...args, join(root, csvExample)],
+    { env: {}, encoding: "utf8", timeout: 15000 },
+  )
+const firstRun = runImport([])
+assert.equal(runImport(["--conditions=browser"]), firstRun)
+const [original, corrected] = firstRun
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line))
+assert.deepEqual(
+  original.review.map((row) => row.key),
+  ["A", "B"],
+)
+assert.deepEqual(corrected.changed, { left: false, right: true })
+assert.deepEqual(corrected.review, [
+  { key: "B", state: "different_amount", left: ["2"], right: ["1"], amounts: ["85", "100"] },
+])
+console.log("Packed JavaScript example agrees across Node and browser exports offline")
+
+// SQLite is optional. Only the shared-view exercise needs Node 22.13+.
+const [major, minor] = process.versions.node.split(".").map(Number)
+if ((major === 22 && minor >= 13) || major >= 24) {
+  const jobs = "examples/replay-check/jobs/shared.mjs"
+  assert.equal(preview.csv.jobs, "node node_modules/@talonic/mcp/" + jobs)
+  for (const path of ["README.md", "llms.txt", "examples/replay-check/jobs/README.md"])
+    assert(read(path).toString().includes(preview.csv.jobs), path)
+  const output = execFileSync(
+    process.execPath,
+    ["--require", join(root, "scripts/offline/block.cjs"), join(root, jobs), "--json"],
+    { env: {}, encoding: "utf8", timeout: 15000 },
+  )
+  const { synthetic, expectedJobs, snapshots } = JSON.parse(output)
+  assert.equal(synthetic, true)
+  assert.deepEqual(expectedJobs, ["J-101", "J-102"])
+  assert.equal(snapshots[1].inputs.approvals, read("examples/replay-check/jobs/job-revised.csv").toString())
+  assert(Object.values(snapshots[4].inputs).every((csv) => !csv.includes("J-102")))
+  assert.equal(snapshots[4].finance[0].id, "J-102")
+  assert.deepEqual(
+    snapshots.map(({ finance }) => finance.length),
+    [2, 1, 1, 1, 1, 0],
+  )
+  assert.deepEqual(snapshots[1].operations.records, {
+    log: ["2"],
+    approvals: ["1"],
+    invoices: ["2"],
+  })
+  console.log("Both SQLite views use the same revision across six offline scenarios")
+}
 
 assert.deepEqual(
   runnable.tasks.map(({ cli, mcp, ...task }) => task),

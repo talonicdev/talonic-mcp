@@ -737,7 +737,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         question: "Where does a trial workspace come from?",
         answer:
-          "An agent can start one for itself with POST /v1/auth/trial: a free workspace with no sign-up, ready to use at once. This tool is how the person keeps it.",
+          "An agent can request a trial with POST /v1/auth/trial. A new workspace may need approval. Once it opens, this tool starts the process of transferring the workspace to the person who wants to keep it.",
       },
     ],
     related: [{ label: "talonic_claim_workspace_verify", slug: "talonic-claim-workspace-verify" }],

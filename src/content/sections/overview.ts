@@ -30,6 +30,14 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
+        text: "Compare CSV files in JavaScript or TypeScript without starting an MCP server. Install `@talonic/mcp` and run `node node_modules/@talonic/mcp/examples/replay-check/import.mjs`. The two differences cancel in the total. After the correction only B differs, at invoice record 2 and approval record 1.",
+      },
+      {
+        type: "paragraph",
+        text: "Use `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or Files and the key and amount column names for each. Check `sameBytes`, `report.status` and `report.evidence`. Reuse `report.recipe` with new inputs. The module works locally without credentials. Each file can contain up to 2,000 records and 8 MiB. Wide files have additional limits.",
+      },
+      {
+        type: "paragraph",
         text: "Compare two CSV exports again next week. Open `examples/replay-check/weekly.md` in the installed package or read `weekly_csv` from `talonic-mcp --guide --json`. Copy the three fictional files into a fresh private folder. The standalone CLI works offline after installation without sign-in or uploads.",
       },
       {
@@ -184,7 +192,7 @@ export const sections: RawSection[] = [
         type: "list",
         ordered: true,
         items: [
-          "Sign in at [app.talonic.com](https://app.talonic.com).",
+          "Sign in at [app.talonic.com](https://app.talonic.com) and check the workspace. A new workspace may need approval. You can compare your own CSV files locally while you wait.",
           "Open **Settings → API Keys** and choose **Create key**.",
           "Copy the key. It starts with `tlnc_` and is shown once.",
           `Put it in your client's config as \`TALONIC_API_KEY\` (local) or an \`Authorization: Bearer\` header (hosted). ${link("install-overview", "Connect your agent")} has the snippets.`,

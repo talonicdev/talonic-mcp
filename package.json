@@ -5,6 +5,15 @@
   "description": "MCP data registry for AI agents. With Talonic MCP, search tables, documents and apps in a shared data layer. Use MCP data reconciliation to compare CSV files. Extract invoice lines from PDFs. Run npm view @talonic/mcp examples --json for samples.",
   "examples": {
     "synthetic": true,
+    "csv": {
+      "task": "Compare CSV files by ID and amount, cite source records and rerun after an approval changes.",
+      "import": "import { compareCsv } from '@talonic/mcp/csv'",
+      "run": "node node_modules/@talonic/mcp/examples/replay-check/import.mjs",
+      "jobs": "node node_modules/@talonic/mcp/examples/replay-check/jobs/shared.mjs",
+      "jobs_node": "22.13+ with node:sqlite",
+      "expected": "Two differences with equal totals. After correction, only B differs at invoice record 2 and approval record 1.",
+      "guide": "https://talonic.com/docs/workflows/compare-csv-files"
+    },
     "url": "https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json",
     "sha256": "edd648a955eccd1339010ee22584dc517979a046a1b3deb11369f29bf5cfdca9",
     "usage": "Verify the index at url against sha256. Choose a task and open example.url for its result. For invoice reconciliation, check source.url for the original rows. No installation or sign-in required.",
@@ -148,6 +157,11 @@
     "./tasks.json": "./tasks.json",
     "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
+    "./csv": {
+      "types": "./dist/csv.d.ts",
+      "browser": "./dist/csv-browser.js",
+      "import": "./dist/csv.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -167,6 +181,11 @@
     "dist/index.d.ts",
     "dist/content.js",
     "dist/content.d.ts",
+    "dist/csv.js",
+    "dist/csv.d.ts",
+    "dist/csv-browser.js",
+    "dist/csv-browser.d.ts",
+    "dist/csv-files-*.d.ts",
     "dist/server.js",
     "dist/http-server.js",
     "dist/talonic-csv.html",

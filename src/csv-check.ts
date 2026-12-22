@@ -4,6 +4,17 @@ import { amountReader } from "./csv-amounts.js"
 import { compare, type RecordRow } from "./record-comparison.js"
 
 // A recipe is data only. Callers must supply the two sources independently.
+// Keep the public declaration independent of Zod's platform-specific types.
+type CsvSelection = { key: string; amount?: string }
+export interface CsvRecipe {
+  version: 1
+  mode: "csv"
+  baseline?: { left: string; right: string }
+  locale?: string
+  currency?: string
+  left: CsvSelection
+  right: CsvSelection
+}
 const column = z
   .string()
   .min(1)
@@ -11,7 +22,7 @@ const column = z
   .refine((name) => !!name.trim())
 const selection = z.object({ key: column, amount: column.optional() }).strict()
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
-export const csvRecipe = z
+export const csvRecipe: z.ZodType<CsvRecipe> = z
   .object({
     version: z.literal(1),
     mode: z.literal("csv"),
@@ -29,7 +40,6 @@ export const maxBytes = 8 * 1024 * 1024
 const maxRecords = 2000
 export class InputError extends Error {}
 
-export type CsvRecipe = z.infer<typeof csvRecipe>
 export function parseTable(text: string, label: string, parse: typeof parseCsv) {
   let data: string[][]
   try {
@@ -56,7 +66,7 @@ type Source = { sha256: string; records: number; record_sha256: string[] }
 export function csvRows(
   { header, data }: CsvTable,
   label: string,
-  side: z.infer<typeof selection>,
+  side: CsvSelection,
   parseAmount: ReturnType<typeof amountReader>,
 ) {
   const selected = side.amount === undefined ? [side.key] : [side.key, side.amount]
@@ -121,8 +131,8 @@ export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
       ? "matched"
       : "review"
   return {
-    status,
-    mode: "csv",
+    status: status as typeof status,
+    mode: "csv" as const,
     sources: { left: a.source, right: b.source },
     citations:
       "One-based data record numbers on each side, excluding the header and empty lines. Quoted newlines stay in one record. Match record_sha256 at record number minus one across reordered exports with unchanged headers and cells. Identical rows share a fingerprint.",

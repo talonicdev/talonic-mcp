@@ -2,7 +2,7 @@
 
 Talonic is an MCP server that gives AI agents one data layer over a company's tables, documents, mail and business systems. An agent can find the real tables and fields, search across sources, get answers that cite their records and see what each person is allowed to read.
 
-**Connect an agent.** The person signs in to Talonic in the browser. No API key is needed.
+**Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed.
 
 ```sh
 claude mcp add --transport http talonic https://mcp.talonic.com/mcp
@@ -214,6 +214,21 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 [Registry task guides](https://talonic.com/docs/data-registry) cover table access, cross-source search, reconciliation, failed MCP requests and internal app drafts. Request Markdown with `Accept: text/markdown`. For the complete agent index, read [llms.txt](https://talonic.com/llms.txt). No workspace key is needed to read the docs.
 
 ## Compare two local CSV files
+
+**Already working in JavaScript or TypeScript?** [Import the same check](./examples/replay-check/import.md) with `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or browser Files and keep the rules for next week. No upload or sign-in is needed. Try the fictional files after installation.
+
+```sh
+npm install @talonic/mcp
+node node_modules/@talonic/mcp/examples/replay-check/import.mjs
+```
+
+Both totals are 170. Two rows disagree. After a correction, only B needs review at invoice record 2 and approval record 1. Read the commands and expected result with `npm view @talonic/mcp examples.csv --json`.
+
+For [a three-way check](./examples/replay-check/jobs/README.md), follow a job from a reviewed work log to the invoice and approval. See what Finance and Operations can retrieve from one revision, even if a job disappears from all three exports. The optional local database example needs Node.js 22.13+ with SQLite.
+
+```sh
+node node_modules/@talonic/mcp/examples/replay-check/jobs/shared.mjs
+```
 
 **Prefer a browser?** Open `dist/talonic-csv.html` in the installed package. You can copy that single file to a private folder and use it offline. Choose two CSVs to review possible joins and save the check as JSON. For the fictional exercise, choose **Example**, then **Apply correction**. Save the rules to repeat the comparison in the browser or with `--check-csv`. Keep reports and rules private. For a source checkout, [build the HTML file](./offline/csv/README.md) first.
 
@@ -435,13 +450,13 @@ Use an API key only where signing in is not possible: a client that can only lau
 
 ### Alternative: local install with an API key
 
-#### 1. Get an API key (30 seconds)
+#### 1. Create a key in an active workspace
 
-Each user runs against their own isolated Talonic workspace — your documents and schemas are private to you.
+A new workspace may need approval. While you wait, [check your own exports locally](#compare-two-local-csv-files) or connect to `https://mcp.talonic.com/sample` with fictional data only. Keep private files off the sample server.
 
-1. Sign up at **[app.talonic.com](https://app.talonic.com)** — free tier, 50 extractions/day, no credit card.
-2. Settings → API Keys → **Create New Key**.
-3. Copy the `tlnc_…` value into your MCP client config (snippets below).
+1. Sign in at **[app.talonic.com](https://app.talonic.com)** and confirm you have access to the intended workspace.
+2. Open **Settings → API Keys** and create a key with the permissions you need.
+3. Store the `tlnc_…` value in the client's private configuration. Keep it out of prompts and source control.
 
 > **You don't need an API key for Claude.ai.** The hosted connector uses [OAuth](#claudeai-hosted-connector) — Claude.ai handles auth via PKCE and stores its own short-lived tokens. The API key is only needed for **local-stdio installs** (Claude Desktop, Cursor, Cline, Continue, Cowork) and the API-key URL fallback.
 
