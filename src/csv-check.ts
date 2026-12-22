@@ -45,6 +45,9 @@ export function parseTable(text: string, label: string, parse: typeof parseCsv) 
   try {
     data = parse(text, {
       skip_empty_lines: true,
+      // Without this the first line ending found applies to the whole file. A file
+      // that mixes them then keeps a stray character in values or merges records.
+      record_delimiter: ["\r\n", "\n", "\r"],
       to: maxRecords + 2,
       max_record_size: 1024 * 1024,
     })
