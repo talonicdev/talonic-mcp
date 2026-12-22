@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Compare two CSV exports in a Node or browser project with the typed `@talonic/mcp/csv` import. It uses the same local checks, limits and report format as the command line.
+- Follow a job through work orders, approvals and invoices in six fictional examples. Rerun a correction and see which jobs still need review in two views of the same records.
+
+### Changed
+
+- The setup guide explains that a new workspace may need approval and shows how to check files locally while you wait.
+
 ## [0.1.169] - 2026-12-22
 
 ### Added
