@@ -16,6 +16,10 @@
       },
       {
         "type": "paragraph",
+        "text": "To see the answer without configuring MCP, run `npx @talonic/node@latest sample` with Node.js 18 or newer. With Python 3.10 or newer, run `python -m pip install \"talonic>=0.1.7\"` in a virtual environment, then `python -m talonic sample --pretty`. Both commands send the same fictional lookup without workspace credentials. Expect issue `FX-101839`, property `PRP-21346` and three records in `evidence`. Check the links before using the answer."
+      },
+      {
+        "type": "paragraph",
         "text": "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private."
       },
       {
@@ -95,7 +99,7 @@
           "**46 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
           "**264 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
-          "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps)."
+          "Enabled apps can add tools. Check the current session before acting. To [build an app](https://talonic.com/docs/platform/apps-gallery), start with a table the reader can open."
         ]
       },
       {
@@ -6903,7 +6907,7 @@
       },
       {
         "type": "paragraph",
-        "text": "See which Talonic apps the workspace has, and work in the enabled ones: Receivables, Spend Audit, Payables Desk, Workbook capture, Compliance, Money Found, Contract Check, chart reading and business objects. Other apps (for example Contracts, Accounts Payable, Document Generation or Price Baseline) add their own tools to sessions that can use them; each app's page under [Apps](https://talonic.com/docs/apps) lists them."
+        "text": "Check which apps are enabled in the workspace and which tools the current session can use before acting on a record. To [build an app with Tee](https://talonic.com/docs/platform/apps-gallery), describe the permitted source, what to compare and which records the reader should be able to open."
       },
       {
         "type": "list",

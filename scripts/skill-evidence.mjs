@@ -78,3 +78,10 @@ await import("./task-index.mjs")
 cpSync("skills/talonic-registry", "plugins/talonic-sample/skills/talonic-registry", {
   recursive: true,
 })
+
+// The website and coding clients read the same instructions.
+const { MCP_SCHEMA_DISCOVERY_SKILL: skill } = await import("../dist/content.js")
+writeFileSync(
+  "skills/talonic-schema-discovery/SKILL.md",
+  `---\nname: ${skill.name}\ndescription: ${JSON.stringify(skill.description)}\nlicense: ${skill.license}\n---\n\n${skill.body}`,
+)

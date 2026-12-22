@@ -26,6 +26,10 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
+        text: 'To see the answer without configuring MCP, run `npx @talonic/node@latest sample` with Node.js 18 or newer. With Python 3.10 or newer, run `python -m pip install "talonic>=0.1.7"` in a virtual environment, then `python -m talonic sample --pretty`. Both commands send the same fictional lookup without workspace credentials. Expect issue `FX-101839`, property `PRP-21346` and three records in `evidence`. Check the links before using the answer.',
+      },
+      {
+        type: "paragraph",
         text: "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private.",
       },
       {
@@ -95,7 +99,7 @@ export const sections: RawSection[] = [
           `**${CORE} tools** are listed in every session.`,
           `**${PROCESS} process tools** are listed when your role can see processes in the workspace.`,
           `**${MORE} more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; ${link("tools-by-task", "Tools by task")} lists them all.`,
-          "Apps you have enabled (for example Contracts or Accounts Payable) add their own tools to sessions that can use them; see [Apps](https://talonic.com/docs/apps).",
+          "Enabled apps can add tools. Check the current session before acting. To [build an app](https://talonic.com/docs/platform/apps-gallery), start with a table the reader can open.",
         ],
       },
       { type: "heading", level: 2, id: "two-ways-to-connect", text: "Two ways to connect" },

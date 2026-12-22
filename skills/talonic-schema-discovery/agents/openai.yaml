@@ -1,0 +1,4 @@
+interface:
+  display_name: "Talonic Schema Discovery"
+  short_description: "Find visible fields and check joins before querying"
+  default_prompt: "Use $talonic-schema-discovery to find the tables and fields that can answer my question and verify which keys I can use to join them."

@@ -45,7 +45,12 @@ assert(browser.includes('id="pairInput"') && browser.includes('id="saveCheck"'))
 assert(read("examples/join-check/check-join.sql").toString().includes("units_after_join"))
 // Verify the installed example without contacting the public service during npm checks.
 const example = "examples/schema-discovery/check.mjs"
-assert(read("examples/schema-discovery/README.md").toString().includes(example))
+const sampleGuide = read("examples/schema-discovery/README.md").toString()
+assert(sampleGuide.includes(example))
+for (const command of ["npx @talonic/node@latest sample", "python -m talonic sample --pretty"]) {
+  assert(sampleGuide.includes(command))
+  assert(read("README.md").toString().includes(command))
+}
 assert(read(example).toString().includes("https://mcp.talonic.com/sample"))
 execFileSync(process.execPath, ["--check", join(root, example)])
 const inspected = JSON.parse(
@@ -141,6 +146,18 @@ assert.deepEqual(firstLink.recipe.right, { table_id: "Maintenance/issues", key: 
 const exampleDoc = read("examples/join-check/README.md").toString()
 assert(exampleDoc.includes("--inspect-csv shipments.csv updates.csv"))
 for (const doc of [guide, exampleDoc]) assert(doc.includes("When to use a different tool"))
+const { MCP_SCHEMA_DISCOVERY_SKILL: schemaSkill } = await import("@talonic/mcp/content")
+const schemaGuide = read("skills/talonic-schema-discovery/SKILL.md").toString()
+assert.equal(schemaSkill.name, "talonic-schema-discovery")
+assert.equal(
+  schemaGuide,
+  `---\nname: ${schemaSkill.name}\ndescription: ${JSON.stringify(schemaSkill.description)}\nlicense: ${schemaSkill.license}\n---\n\n${schemaSkill.body}`,
+)
+assert(read("skills/talonic-schema-discovery/agents/openai.yaml").toString().includes("$talonic-schema-discovery"))
+for (const term of ["talonic_discover_data", "talonic_sample_trace", "WO-50480", "FX-101839", "PRP-21346"]) {
+  assert(schemaGuide.includes(term), term)
+}
+
 const joinSkill = read("skills/talonic-csv-join/SKILL.md").toString()
 const joinPrompt = read("skills/talonic-csv-join/agents/openai.yaml").toString()
 assert(joinPrompt.includes("$talonic-csv-join"))

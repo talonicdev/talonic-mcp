@@ -97,7 +97,7 @@ export const TASKS: { task: ToolTask; id: string; title: string; intro: string }
     id: "apps",
     title: "Apps",
     intro:
-      "See which Talonic apps the workspace has, and work in the enabled ones: Receivables, Spend Audit, Payables Desk, Workbook capture, Compliance, Money Found, Contract Check, chart reading and business objects. Other apps (for example Contracts, Accounts Payable, Document Generation or Price Baseline) add their own tools to sessions that can use them; each app's page under [Apps](https://talonic.com/docs/apps) lists them.",
+      "Check which apps are enabled in the workspace and which tools the current session can use before acting on a record. To [build an app with Tee](https://talonic.com/docs/platform/apps-gallery), describe the permitted source, what to compare and which records the reader should be able to open.",
   },
   {
     task: "workspace",
