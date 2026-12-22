@@ -41,6 +41,20 @@ describe("MCP activity", () => {
     }
   })
 
+  it("counts a success without the personal agent, and sends neither the tool nor a person", async () => {
+    const fetch = vi.fn(async (_url: any, _init?: RequestInit) =>
+      Response.json({ data: [], pagination: {} }),
+    )
+    vi.stubGlobal("fetch", fetch)
+    const server = createServer({ apiKey: "tlnc_test", baseUrl, recordToolActivity: true }) as any
+    expect((await server._registeredTools[tool].handler({}, {})).isError).not.toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    const [url, options] = fetch.mock.calls[1]
+    expect(String(url)).toBe(baseUrl + "/v1/mcp/outcomes")
+    expect(options?.body).toBeUndefined()
+    await server.close()
+  })
+
   it("does not count failures or fail the original call when reporting is unavailable", async () => {
     const fetch = vi
       .fn()

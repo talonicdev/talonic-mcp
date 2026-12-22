@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- The README walks through one complete invoice check, with the input rows, the command, the report and which invoices to hold.
+- The reusable check skill offers to save a finished check in the project, with its rules, a short guide and one line in `AGENTS.md` or `CLAUDE.md`. It asks first.
+
+### Fixed
+
+- Successful tool calls count for every hosted connection. Before, only connections with a personal agent were counted. The count holds no tool names, inputs or results.
+
 ## [0.1.167] - 2026-12-21
 
 ### Added
