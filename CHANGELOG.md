@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Check an order against partial deliveries and one invoice revision with the three-way matching skill, its local Python checker and a worked SQL query. The checker keeps receipt references and shows which differences remain after a correction.
+
+### Fixed
+
+- Keep the three totals in the offline CSV checker legible on phones. Narrow comparisons put each amount beside its label so the final digit no longer wraps on an ordinary five-figure total.
+
 ## [0.1.175] - 2026-12-22
 
 ### Fixed

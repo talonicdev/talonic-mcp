@@ -193,6 +193,7 @@
     "llms.txt",
     "tasks.json",
     "skills/talonic-schema-discovery",
+    "skills/talonic-three-way-match",
     "skills/talonic-csv-join",
     "skills/talonic-registry",
     "skills/talonic-invoice-reconciliation",

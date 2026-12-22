@@ -1,0 +1,4 @@
+supplier_id,order_id,order_line,item_id,unit,quantity,currency,unit_price
+PAPER-7,PO-2071,010,BOX,carton,10,GBP,8.50
+PAPER-7,PO-2071,020,FOLDER,pack,5,GBP,3.40
+PAPER-7,PO-2071,030,LABEL,roll,4,GBP,5.00

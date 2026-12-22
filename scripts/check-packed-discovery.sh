@@ -3,6 +3,7 @@
 # files or dependencies cannot silently resolve against the source tree.
 set -euo pipefail
 tmp=$(mktemp -d)
+repo="$PWD"
 trap 'rm -rf "$tmp"' EXIT
 # Exercise the release prepack step explicitly while keeping other scripts disabled.
 npm run prepack
@@ -14,4 +15,5 @@ printf '%s\n' '{"private":true,"name":"discovery-check"}' > package.json
 npm install --ignore-scripts --no-audit --no-fund ./*.tgz
 "$compiler" --strict --noEmit --target es2022 --lib es2022 --module nodenext check-csv-consumer.mts
 node check-installed-discovery.mjs
+python3 -I "$repo/scripts/check-three-way-match.py" "$tmp/node_modules/@talonic/mcp/skills/talonic-three-way-match"
 node node_modules/@talonic/mcp/scripts/offline/verify.mjs
