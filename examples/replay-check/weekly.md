@@ -4,7 +4,7 @@
 
 You can compare invoices with approvals on a laptop without maintaining a script or opening a Talonic account. The same saved settings work when next week’s files arrive. A person still needs to confirm that both exports cover the intended period and currency.
 
-Use Node.js 22 and npm. Copy [invoiced.csv](./invoiced.csv), [approved.csv](./approved.csv) and [revised.csv](./revised.csv) into a fresh private folder. Open a terminal there. npm may download the pinned package. The comparison runs locally and sends neither file to Talonic. If you already installed the CLI, replace `npx -y @talonic/mcp@0.1.165` with `talonic-mcp` to run offline. On Windows, use Command Prompt for the redirection step.
+Use Node.js 22 and npm. Copy [invoiced.csv](./invoiced.csv), [approved.csv](./approved.csv) and [revised.csv](./revised.csv) into a fresh private folder. Open a terminal there. npm may download the pinned package. The comparison runs locally and sends neither file to Talonic. If you already installed version 0.1.173 or later of the CLI, replace `npx -y @talonic/mcp@0.1.173` with `talonic-mcp` to run offline. On Windows, use Command Prompt for the redirection step.
 
 **Run each command separately.** All three examples intentionally exit with code 2 because the invoices need review. Some shells stop on that code. Exit 1 means the command failed. Stop and discard any partial output.
 
@@ -13,7 +13,7 @@ Use Node.js 22 and npm. Copy [invoiced.csv](./invoiced.csv), [approved.csv](./ap
 Choose a new filename. The shell replaces any existing file at the output path.
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --compare-csv invoiced.csv ID approved.csv Ref --amount InvoiceNet ApprovedNet --recipe-only > rules.json
+npx -y @talonic/mcp@0.1.173 --compare-csv invoiced.csv ID approved.csv Ref --amount InvoiceNet ApprovedNet --recipe-only > rules.json
 ```
 
 Open `rules.json` and check that it contains the two key names, amount columns and baseline file fingerprints. Keep it private. The recipe saves settings. It doesn’t store the invoice rows or schedule a job.
@@ -21,7 +21,7 @@ Open `rules.json` and check that it contains the two key names, amount columns a
 ## Check the first report
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --check-csv rules.json invoiced.csv approved.csv --review
+npx -y @talonic/mcp@0.1.173 --check-csv rules.json invoiced.csv approved.csv --review
 ```
 
 Both totals are 170. Invoice A is 15 above approval and B is 15 below. Investigate both differences even though they cancel out.
@@ -31,12 +31,14 @@ Both totals are 170. Invoice A is 15 above approval and B is 15 below. Investiga
 Give the authorized reviewer the settings and this command. Keep the invoices on the left. Replace only the filenames when the columns and formats stay the same.
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --check-csv rules.json invoiced.csv revised.csv --review
+npx -y @talonic/mcp@0.1.173 --check-csv rules.json invoiced.csv revised.csv --review
 ```
 
 Only the approvals file changed. A now matches. B is still 15 below approval. Its invoice is data record 2 and its approval moved to record 1. Count records after the header, skipping empty lines. Quoted newlines stay inside a record.
 
 ## Decide whether to use the result
+
+Check the number of records on both sides against the original exports. A quoted note can span two lines in a single record. If one file mixes line endings, use version 0.1.173 or later and rerun both originals. Changing just the line endings can change the file fingerprints even if the parsed values stay the same.
 
 - Exit 0 means the supplied keys and requested amounts agree. Check period coverage separately. Rows absent from both exports can escape a pairwise comparison.
 - Exit 2 means review or empty input. Inspect the report for duplicate or missing keys. Withhold a conclusion if coverage is incomplete. Keep the report private.

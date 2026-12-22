@@ -13,7 +13,7 @@ Use two distinct UTF-8 CSV files with unique, nonblank headers. Each file can co
 ## 1. Compare the original exports
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --compare-csv invoiced.csv ID approved.csv Ref --amount InvoiceNet ApprovedNet > first.json
+npx -y @talonic/mcp@0.1.173 --compare-csv invoiced.csv ID approved.csv Ref --amount InvoiceNet ApprovedNet > first.json
 ```
 
 Open `first.json`. Expect `status` of `review` and `counts.different_amount` of 2. In `evidence`, A is 15 above approval and B is 15 below. The differences cancel in the total.
@@ -29,7 +29,7 @@ Keep the original files. The recipe saves the column choices and baseline file f
 ## 3. Check the corrected approvals
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --check-csv recipe.json invoiced.csv revised.csv > second.json
+npx -y @talonic/mcp@0.1.173 --check-csv recipe.json invoiced.csv revised.csv > second.json
 ```
 
 In `second.json`, expect `review` again, with one match and one amount difference. The invoices still total 170. Approvals now total 185.

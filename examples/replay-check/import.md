@@ -3,7 +3,7 @@
 Run the [example](./import.mjs) with the three fictional exports included in the package.
 
 ```sh
-npm install @talonic/mcp
+npm install --ignore-scripts --save-exact @talonic/mcp@0.1.173
 node node_modules/@talonic/mcp/examples/replay-check/import.mjs
 ```
 

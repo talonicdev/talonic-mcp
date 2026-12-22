@@ -10,7 +10,7 @@
 For a local comparison, download both CSVs into one folder. Match the same product across months by `ItemID`. Compare net amounts in EUR before tax. With Node.js installed and `TALONIC_API_KEY` unset, run this command in that folder. The first run downloads the package.
 
 ```sh
-npx -y @talonic/mcp@0.1.162 --compare-csv may.csv ItemID april.csv ItemID --amount NetEUR NetEUR
+npx -y @talonic/mcp@0.1.173 --compare-csv may.csv ItemID april.csv ItemID --amount NetEUR NetEUR
 ```
 
 ## Check your answer
