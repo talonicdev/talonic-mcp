@@ -102,6 +102,19 @@ The document example uses prepared rows and a PDF you can check. The permissions
 
 **Start with your own files.** Run `talonic-mcp --inspect-csv left.csv right.csv` locally. Omit the second file to inspect one export. No upload or field mapping is needed. The report lists blank and repeated records and the 20 strongest overlaps. A match can multiply rows. Verify what each record means and which units apply before adding amounts. Keep the report private because it contains headers, record numbers and file fingerprints. Inspection supports up to 64 columns per file and 256 characters per header, subject to the [CSV limits](#compare-two-local-csv-files).
 
+## Match one purchase order to split deliveries and an invoice
+
+Two delivery notes cover the same invoice line. A direct join would count £85 twice. The [three-way matching skill](./skills/talonic-three-way-match/SKILL.md) checks quantities and prices separately and keeps the receipt references. Run its [SQL example](./skills/talonic-three-way-match/assets/three-way.sql) or install it in your project with `npx skills add talonicdev/talonic-mcp --skill talonic-three-way-match`.
+
+With the npm package installed locally, try both revisions with Python 3.10+ and its standard library. The checker reads only the supplied files. It needs no account.
+
+```sh
+python3 -I node_modules/@talonic/mcp/skills/talonic-three-way-match/scripts/review.py --example original
+python3 -I node_modules/@talonic/mcp/skills/talonic-three-way-match/scripts/review.py --example revised
+```
+
+Run each command separately. Both return exit code 2 for review. The revised invoice fixes the £2 price difference on line 030. Two packs on line 020 still lack evidence of delivery. Use the [case guide](https://talonic.com/docs/workflows/manage-business-records) to check a connected record with the reader’s permission.
+
 ## Choose a workspace task
 
 [Connect a workspace](https://talonic.com/docs/data-registry) and confirm the intended reader can access the tools and records. Calls may [cost credits](https://talonic.com/pricing). For the complete guide list, run `npm view @talonic/mcp guides --json` without installing the server. Request a guide with `Accept: text/markdown`.

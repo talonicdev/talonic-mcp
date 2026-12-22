@@ -1,0 +1,5 @@
+supplier_id,order_id,order_line,item_id,unit,receipt_id,receipt_line,quantity
+PAPER-7,PO-2071,010,BOX,carton,DN-43,1,6
+PAPER-7,PO-2071,030,LABEL,roll,DN-43,2,4
+PAPER-7,PO-2071,010,BOX,carton,DN-44,1,4
+PAPER-7,PO-2071,020,FOLDER,pack,DN-44,2,3

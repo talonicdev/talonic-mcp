@@ -1,0 +1,4 @@
+interface:
+  display_name: "Talonic Three-Way Match"
+  short_description: "Check purchase orders, split receipts and invoices"
+  default_prompt: "Use $talonic-three-way-match to compare the purchase order, deliveries and invoice. Show which lines need review and cite the source records."

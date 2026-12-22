@@ -1,0 +1,4 @@
+supplier_id,order_id,order_line,item_id,unit,invoice_id,revision,invoice_line,quantity,currency,unit_price
+PAPER-7,PO-2071,030,LABEL,roll,INV-301,1,1,4,GBP,5.50
+PAPER-7,PO-2071,010,BOX,carton,INV-301,1,2,10,GBP,8.50
+PAPER-7,PO-2071,020,FOLDER,pack,INV-301,1,3,5,GBP,3.40

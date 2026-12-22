@@ -101,6 +101,8 @@ In JavaScript or TypeScript, `import { compareCsv } from '@talonic/mcp/csv'`. Pa
 
 To manage business records with shared app data, run `node node_modules/@talonic/mcp/examples/replay-check/jobs/shared.mjs` on Node.js 22.13+ with SQLite. Use local database queries to trace J-102 across a reviewed job log, approvals and invoices. Check the expected roster even when all three exports omit a job. This example does not test hosted speed or access.
 
+For three-way matching, inspect [the purchase order skill](https://github.com/talonicdev/talonic-mcp/tree/main/skills/talonic-three-way-match). In a local npm install, run `python3 -I node_modules/@talonic/mcp/skills/talonic-three-way-match/scripts/review.py --example original` with Python 3.10+. Expect exit 2. Repeat with `--example revised` to see why two packs still need review after the price is corrected. Combine split deliveries by order line before calculating the billed amount.
+
 With permission, run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` using exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Cite one-based data records after the header.
 
 For amounts in the same unit, append `--amount leftAmount rightAmount`. If both exports use formatted values like `"£1,025.25"`, also append `--locale en-GB --currency "£"`. Every amount must carry that symbol. Invalid amounts prevent totals. Verify separate currency columns and period coverage independently.
