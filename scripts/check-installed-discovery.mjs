@@ -221,6 +221,11 @@ try {
     assert.equal(receipt.workspace.tool, item.workspace_tool)
     assert.ok(receipt.result.check)
     assert.ok(receipt.result.answer)
+    if (receipt.result.local) {
+      assert.deepEqual(receipt.own_data.local_files, offlineMenu.local_files)
+      assert.deepEqual(receipt.result.local, offlineMenu.local_files.cli)
+      assert.equal(receipt.own_data.local_files.guide, manifest.quickstarts.csvJoinCheck)
+    }
     assert.deepEqual(item.mcp, { name: "talonic_explore", arguments: { view: item.id } })
     const answer = await sampleClient.callTool(item.mcp)
     assert.equal(!!answer.isError, false)

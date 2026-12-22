@@ -22,7 +22,10 @@ afterEach(() => vi.unstubAllGlobals())
 it("lists and runs all seven independent tasks offline with evidence and a handoff", async () => {
   const fetch = vi.fn()
   vi.stubGlobal("fetch", fetch)
-  const { quickstarts, scope, annotations } = await cli("try")
+  const { quickstarts, scope, annotations, local_files } = await cli("try")
+  expect(local_files.guide).toBe("https://talonic.com/docs/workflows/check-data-quality")
+  expect(local_files.cli).toEqual(["--inspect-csv", "left.csv", "right.csv"])
+  expect(local_files.use).toContain("No account or upload")
   expect(annotations).toEqual({
     readOnlyHint: true,
     destructiveHint: false,
@@ -45,6 +48,13 @@ it("lists and runs all seven independent tasks offline with evidence and a hando
     })
     expect(payload.workspace.guide).toMatch(/^https:\/\/talonic\.com\/docs\//)
     expect(typeof payload.result.answer).toBe("string")
+    if (["data-quality", "schema-discovery", "spreadsheet-reconciliation"].includes(t.id)) {
+      expect(payload.own_data.local_files).toEqual(local_files)
+      expect(payload.result.local).toEqual(local_files.cli)
+      expect(payload.own_data.when).toContain("without signing in")
+    } else {
+      expect(payload.own_data).not.toHaveProperty("local_files")
+    }
     trials[t.id] = payload.result
   }
   expect(trials["spreadsheet-reconciliation"].differences).toMatchObject([

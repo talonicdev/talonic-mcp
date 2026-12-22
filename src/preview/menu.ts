@@ -26,12 +26,23 @@ export const sampleAnnotations = {
   openWorldHint: false,
 }
 
+// These placeholders are for the user's local terminal. The MCP tool takes
+// only a sample ID, never a path or the contents of a file.
+export const localInspection = {
+  guide: pkg.quickstarts.csvJoinCheck,
+  cli: ["--inspect-csv", "left.csv", "right.csv"],
+  use: "For authorized CSVs, use the browser checker in the guide or the installed talonic-mcp command locally. No account or upload is needed. Keep file paths, headers and the report private.",
+  check:
+    "Inspect missing matches and extra copies on both sides. Confirm the proposed keys identify the same thing before adding amounts.",
+}
+
 export function quickstarts() {
   return {
     synthetic: true,
     annotations: sampleAnnotations,
     scope:
       "Read-only examples on fictional data. Decline requests to grant access, change records, send messages or take actions. Choose no task if the example cannot answer the question.",
+    local_files: localInspection,
     quickstarts: trialMenu,
   }
 }

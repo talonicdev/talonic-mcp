@@ -11,7 +11,7 @@ import { runRecipe } from "../tools/registry-jobs.js"
 import { previewRegistry, previewRecipe, previewHandoff } from "./server.js"
 import { tryRegistry } from "./try.js"
 import { VERSION } from "../version.js"
-import { sampleAnnotations, trialMenu } from "./menu.js"
+import { localInspection, sampleAnnotations, trialMenu } from "./menu.js"
 export { trialMenu }
 
 // Only the pinned, fictional example can provide bytes. No command-line paths or remote requests.
@@ -75,7 +75,7 @@ async function example(id: string) {
         pairing: checked.comparison,
         check:
           "Only the two checked columns were compared. Inspect their business meaning before combining records.",
-        local: ["--inspect-csv", "left.csv", "right.csv"],
+        local: localInspection.cli,
       }
     }
     case "spreadsheet-reconciliation": {
@@ -110,7 +110,7 @@ async function example(id: string) {
         differences,
         check:
           "Compare net amounts in GBP. The two line differences cancel in the total. Payment remains unknown.",
-        local: ["--inspect-csv", "left.csv", "right.csv"],
+        local: localInspection.cli,
       }
     }
     case "database-query": {
@@ -196,7 +196,7 @@ async function example(id: string) {
         ...inspection,
         check:
           "One code is blank and a reference repeats. Check unmatched rows and stop before summing.",
-        local: ["--inspect-csv", "left.csv", "right.csv"],
+        local: localInspection.cli,
       }
     }
     default:
@@ -208,14 +208,23 @@ async function example(id: string) {
 export async function runTrial(id: string) {
   const entry = trialMenu.find((t) => t.id === id)
   if (!entry) throw Error("Unknown task")
+  const result = await example(id)
+  const workspace = previewHandoff(id === "spreadsheet-reconciliation" ? "approvals" : undefined)
   return {
     synthetic: true,
     annotations: sampleAnnotations,
     version: VERSION,
     task: id,
     question: entry.question,
-    result: await example(id),
+    result,
     workspace: { tool: entry.workspace_tool, guide: entry.guide, check: entry.check },
-    own_data: previewHandoff(id === "spreadsheet-reconciliation" ? "approvals" : undefined),
+    own_data:
+      "local" in result
+        ? {
+            local_files: localInspection,
+            ...workspace,
+            when: "Use the account options only for a connected workspace. Ask before connecting. The local CSV check works without signing in.",
+          }
+        : workspace,
   }
 }

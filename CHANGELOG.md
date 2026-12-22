@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Try seven tasks locally with `talonic-mcp try` or `talonic_explore` on the offline sample. Each result starts with a worked answer, links the evidence and names the next workspace check.
 - Follow a work order through three related tables in `examples/schema-discovery`. Inspect the fields, verify one relationship and check access as the intended reader.
 - Check join cardinality using the two fictional exports and the SQL statement in `examples/join-check`. The example traces both double counting and missing records.
+- Try schema discovery, reconciliation or data quality to see how to continue with your own CSVs without an account.
 - Inspect one or two CSV files with `--inspect-csv` before choosing key columns. The offline browser checker accepts both files at once. Save a private JSON report showing the records that a join would drop or repeat. Nothing is uploaded.
 
 ## [0.1.167] - 2026-12-21
