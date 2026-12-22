@@ -414,35 +414,51 @@ input:not([type="checkbox"]) {
 }
 #totals {
   display: flex;
-  gap: 0;
+  container: totals / inline-size;
+  flex-wrap: wrap;
+  row-gap: 6px;
   justify-content: space-between;
   min-width: 43%;
   flex-basis: 45%;
 }
 #totals div {
   display: flex;
-  flex-direction: column;
-  text-align: right;
-  border-left: 1px solid var(--line);
-  padding: 1px 4%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: 10px;
   min-width: 0;
-  flex: 1;
-}
-#totals div:last-child {
-  padding-right: 0;
+  flex-basis: 100%;
 }
 #totals span {
   font-size: 12px;
   color: var(--dim);
 }
 #totals strong {
-  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
   line-height: 1.2;
-  margin-top: 8px;
   overflow-wrap: anywhere;
 }
 #totals strong.long {
   font-size: 15px;
+}
+/* The card can be narrower on a laptop than on a tablet. Keep each
+   amount together unless the number itself exceeds the whole card. */
+@container totals (min-width: 430px) {
+  #totals:not(:has(.long)) div {
+    flex: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: flex-end;
+    row-gap: 8px;
+    padding-left: 8px;
+    border-left: 1px solid var(--line);
+  }
+  #totals:not(:has(.long)) strong {
+    font-size: clamp(20px, 4.7cqw, 23px);
+  }
 }
 #notice,
 #possible {
@@ -618,13 +634,6 @@ pre {
   #totals {
     flex-basis: 100%;
   }
-  #totals div:first-child {
-    border-left: 0;
-    padding-left: 0;
-  }
-  #totals div {
-    text-align: left;
-  }
   .actions {
     flex-wrap: wrap;
   }
@@ -694,9 +703,6 @@ pre {
   }
   #totals span {
     font-size: 11px;
-  }
-  #totals strong {
-    font-size: 20px;
   }
   .actions {
     gap: 6px;
