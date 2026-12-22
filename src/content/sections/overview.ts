@@ -22,6 +22,10 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
+        text: 'Which property is work order `WO-50480` for? On the public sample, call `talonic_sample_trace` with `{"value":"WO-50480"}`. Follow `IssueId` to the issue and `PropertyRef` to the property. Cite all three records. To check both links with Node.js 18 or later, install `@talonic/mcp` and run `node node_modules/@talonic/mcp/examples/schema-discovery/check.mjs`. This example sends a fictional order to the sample. It uses no files or credentials.',
+      },
+      {
+        type: "paragraph",
         text: "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private.",
       },
       {
