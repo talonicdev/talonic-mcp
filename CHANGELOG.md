@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Security
+
+- Update `ws`, `csv-parse` and `cross-spawn` to releases without known advisories. `npm audit` no longer reports them on install.
+
 ## [0.1.170] - 2026-12-22
 
 ### Added
@@ -476,7 +480,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Workspace administration (11): API keys list / create / revoke, account snapshot, webhooks list / get / create / update / delete, webhook event types, buy-credits link.
   - Contract Desk (16) and Transport Folders (13): work lists, evidence, decide / undo, assign / confirm and their withdrawals, the load's document set as an embedded PDF (up to 8 MB).
   - Compliance (39), Money Found (5), Customs declaration (3).
-
 
 ## [0.1.102] - 2026-11-22
 
