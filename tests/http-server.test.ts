@@ -521,6 +521,92 @@ describe("HTTP server routing", () => {
     expect(await res.json()).toMatchObject({ error: "method_not_allowed" })
   })
 
+  it("allows the public site to verify three fictional records with an anonymous JSON POST", async () => {
+    const origin = "https://talonic.com"
+    const url = h.baseUrl + "/sample"
+    const preflight = await fetch(url, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get("access-control-allow-methods")).toBe("POST")
+    expect(preflight.headers.get("access-control-allow-headers")).toBe("Content-Type")
+    const answer = await fetch(url, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "talonic_sample_trace", arguments: { value: "WO-50480" } },
+      }),
+    })
+    expect(answer.status).toBe(200)
+    for (const res of [preflight, answer]) {
+      expect(res.headers.get("access-control-allow-origin")).toBe(origin)
+      expect(res.headers.get("vary")).toContain("Origin")
+      expect(res.headers.has("access-control-allow-credentials")).toBe(false)
+      expect(res.headers.has("access-control-expose-headers")).toBe(false)
+    }
+    const text = await answer.text()
+    const result = JSON.parse(text.match(/^data: (.*)$/m)?.[1] ?? text).result.structuredContent
+    expect(result).toMatchObject({ synthetic: true, total: 3, next: null })
+    expect(result.evidence.map((r: { record: number }) => r.record)).toEqual([1, 1, 448])
+    expect(result.evidence[2].cells["Property ID"]).toBe("PRP-21346")
+  })
+
+  it("keeps the public site out of authenticated and unrelated requests", async () => {
+    const request = async (path: string, method: string, extra: Record<string, string> = {}) => {
+      const response = await fetch(h.baseUrl + path, {
+        method,
+        headers: { Origin: "https://talonic.com", "Content-Type": "application/json", ...extra },
+      })
+      expect(response.status).toBe(403)
+      expect(response.headers.has("access-control-allow-origin")).toBe(false)
+      await response.text()
+    }
+    for (const path of [
+      "/",
+      "/mcp",
+      "/health",
+      "/.well-known/oauth-protected-resource",
+      "/sample?task=x",
+      "/sample/",
+    ]) {
+      await request(path, "POST")
+    }
+    await request("/sample", "GET")
+    await request("/sample", "DELETE")
+    await request("/sample", "OPTIONS", {
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type, authorization",
+    })
+    for (const header of [
+      "Authorization",
+      "Cookie",
+      "X-Api-Key",
+      "Mcp-Session-Id",
+      "Content-Type",
+    ]) {
+      await request("/sample", "POST", { [header]: "test" })
+    }
+    for (const origin of [
+      "https://staging.talonic.com",
+      "https://talonic.com.example.org",
+      "http://talonic.com",
+    ]) {
+      await request("/sample", "POST", { Origin: origin })
+    }
+  })
+
   it("serves the fictional sample at /sample without a credential", async () => {
     const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
     const { StreamableHTTPClientTransport } =

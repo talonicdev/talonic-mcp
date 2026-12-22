@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Verify a work order against three linked public records with the Node.js schema discovery example. The Talonic website can run the same read-only check on `/sample` without signing in.
+
 ## [0.1.171] - 2026-12-22
 
 ### Security

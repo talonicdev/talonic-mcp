@@ -43,6 +43,11 @@ assert(read("README.md").toString().includes("dist/talonic-csv.html"))
 assert(read("offline/csv/README.md").toString().includes("build:csv"))
 assert(browser.includes('id="pairInput"') && browser.includes('id="saveCheck"'))
 assert(read("examples/join-check/check-join.sql").toString().includes("units_after_join"))
+// Verify the installed example without contacting the public service during npm checks.
+const example = "examples/schema-discovery/check.mjs"
+assert(read("examples/schema-discovery/README.md").toString().includes(example))
+assert(read(example).toString().includes("https://mcp.talonic.com/sample"))
+execFileSync(process.execPath, ["--check", join(root, example)])
 const inspected = JSON.parse(
   execFileSync(
     process.execPath,
