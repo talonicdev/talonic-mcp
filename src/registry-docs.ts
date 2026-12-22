@@ -36,10 +36,11 @@ const approvalIntro =
 export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPair): string {
   return [
     "# Talonic data registry for coding agents",
-    "Will a join count rows twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on your own exports. No upload or account. Inspect `inner_join_rows`, `unmatched_left` and `first_multiplied_left` for possible losses and repeated records. Check both sides. Do not infer a relationship from overlap alone.",
+    "Talonic gives agents one data layer over tables, documents, mail and business systems. In a connected workspace, start with `talonic_discover_data` to see real tables, fields and access. Use `talonic_ask` for a cited answer and `talonic_reconcile_records` to compare two tables. To try fictional data without an account, connect to `https://mcp.talonic.com/sample`.",
     "[Read the task index](" +
       pkg.examples.url +
       ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
+    "Will a join count rows twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on your own exports. No upload or account. Inspect `inner_join_rows`, `unmatched_left` and `first_multiplied_left` for possible losses and repeated records. Check both sides. Do not infer a relationship from overlap alone.",
     "For a weekly CSV comparison, open `examples/replay-check/weekly.md` in the installed package. The standalone CLI returns that guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Use a fresh private directory. No sign-in or upload is needed.",
     ...(approvalPair
       ? [approvalIntro]

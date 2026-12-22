@@ -1,4 +1,40 @@
-# @talonic/mcp
+# @talonic/mcp: the Talonic MCP server, a data layer for AI agents
+
+Talonic is an MCP server that gives AI agents one data layer over a company's tables, documents, mail and business systems. An agent can find the real tables and fields, search across sources, get answers that cite their records and see what each person is allowed to read.
+
+**Connect an agent.** The person signs in to Talonic in the browser. No API key is needed.
+
+```sh
+claude mcp add --transport http talonic https://mcp.talonic.com/mcp
+```
+
+```sh
+codex mcp add talonic --url https://mcp.talonic.com/mcp && codex mcp login talonic
+```
+
+Other clients: add `https://mcp.talonic.com/mcp` as a remote (Streamable HTTP) server.
+
+**Try it first, without an account.** Connect to `https://mcp.talonic.com/sample` for the same kind of tools on fictional, read-only data. It never opens a workspace. Do not send private data.
+
+```sh
+claude mcp add --transport http talonic-sample https://mcp.talonic.com/sample
+```
+
+**What to ask once connected**
+
+- Which tables and columns do we have about suppliers, and which keys join them? `talonic_discover_data`
+- Which invoices and lines explain the change in spend, with sources? `talonic_ask`
+- Which records differ between these two tables? `talonic_reconcile_records`
+- What can this person see, and what is missing? `talonic_discover_data`
+- Which of our apps use the same data? `talonic_list_apps`
+
+**Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
+
+**No files handy?** [Read seven worked answers as JSON](https://talonic.com/examples/agent-tasks/index.json) or [replay one locally](#try-a-task-before-connecting). No sign-in is needed. Use `npm view @talonic/mcp quickstarts --json` for the menu or `npm view @talonic/mcp guides --json` for the task guides.
+
+The public [MCP server homepage](https://mcp.talonic.com/) and MCP Registry publisher metadata expose the same `quickstarts` links. Use `docsSearch` with public keywords only. The six pinned tool examples under `examples` stay available separately.
+
+## Check a CSV join before adding amounts
 
 **Will joining these two CSVs double my totals?** Check your own exports locally, even when the ID columns have different names. See the matches, the records an inner join would drop and which rows would be counted twice. No upload, account or column mapping required.
 
@@ -16,13 +52,7 @@ Look at each candidate pair. If `first_multiplied_left` contains `{"record":2,"c
 
 **Using Python?** [Recheck a saved join report against both files](https://talonic.com/docs/workflows/check-data-quality#python) with the standard library. The script flags a changed file or a reversed pair before it counts matches.
 
-**Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
-
-**No files handy?** [Read seven worked answers as JSON](https://talonic.com/examples/agent-tasks/index.json) or [replay one locally](#try-a-task-before-connecting). No sign-in is needed. Use `npm view @talonic/mcp quickstarts --json` for the menu or `npm view @talonic/mcp guides --json` for the task guides.
-
-The public [MCP server homepage](https://mcp.talonic.com/) and MCP Registry publisher metadata expose the same `quickstarts` links. Use `docsSearch` with public keywords only. The six pinned tool examples under `examples` stay available separately.
-
-Talonic is an MCP server for AI agents. [Discover tables and permissions](https://talonic.com/docs/data-registry), trace answers to documents and records, and find which apps use the same data. The local CSV check works independently of a connected workspace.
+This check works on its own, without a connected workspace.
 
 ## Compare invoices and approvals
 

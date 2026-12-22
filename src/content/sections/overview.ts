@@ -14,8 +14,12 @@ export const sections: RawSection[] = [
     title: "What an agent can do with Talonic",
     seoTitle: "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
     description:
-      "Find CSV join keys and repeated records offline. Connect your agent to discover tables, check permissions and trace answers to source records with Talonic MCP.",
+      "Connect your agent to find real tables and fields, check permissions and trace answers to source records. Try fictional data first without an account.",
     content: [
+      {
+        type: "paragraph",
+        text: "Talonic gives agents one data layer over tables, documents, mail and business systems. Connect `https://mcp.talonic.com/mcp` and sign in, then ask which tables and fields exist, which records explain a number or what a person can see. To try it on fictional data without an account, connect to `https://mcp.talonic.com/sample`.",
+      },
       {
         type: "paragraph",
         text: "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private.",
