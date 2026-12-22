@@ -110,10 +110,11 @@ const inventory = JSON.parse(cli("--try", "talonic_discover_data")).examples
 assert.equal(inventory.length, 1)
 assert.equal(inventory[0].name, "talonic_discover_data")
 assert.equal(inventory[0].result.synthetic, true)
-assert.deepEqual(
-  inventory[0].result.tables.map((t) => t.id).sort(),
-  ["Maintenance/issues", "Maintenance/jobs", "Property/properties"],
-)
+assert.deepEqual(inventory[0].result.tables.map((t) => t.id).sort(), [
+  "Maintenance/issues",
+  "Maintenance/jobs",
+  "Property/properties",
+])
 const firstLink = JSON.parse(cli("--check-sample"))
 assert.equal(firstLink.synthetic, true)
 assert.equal(firstLink.counts.matched, 32)
@@ -127,6 +128,19 @@ assert(exampleDoc.includes("--inspect-csv shipments.csv updates.csv"))
 for (const doc of [guide, exampleDoc]) assert(doc.includes("When to use a different tool"))
 const offlineMenu = JSON.parse(cli("try"))
 const { quickstarts } = offlineMenu
+assert.deepEqual(
+  manifest.quickstarts.tasks,
+  quickstarts.map((task) => task.id),
+)
+assert.equal(manifest.quickstarts.requiresAuthentication, false)
+assert.equal(manifest.quickstarts.synthetic, true)
+assert.equal(manifest.quickstarts.csvJoinCheck, manifest.guides.quality.url)
+assert.equal(manifest.quickstarts.schemaDiscovery, manifest.guides.schema.url)
+for (const name of ["README.md", "llms.txt"]) {
+  const page = read(name).toString()
+  assert(page.includes(manifest.quickstarts.url))
+  assert(page.includes("npm view @talonic/mcp quickstarts --json"))
+}
 assert.deepEqual(quickstarts, JSON.parse(cli("--guide", "--json")).quickstarts)
 assert.equal(new Set(quickstarts.map((t) => t.id)).size, 7)
 const local = JSON.parse(read("skills/talonic-registry/tasks.json"))

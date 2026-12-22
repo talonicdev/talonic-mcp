@@ -52,6 +52,9 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
       ? []
       : [
           "## Try a task before connecting",
+          "Read [seven worked answers](" +
+            pkg.quickstarts.url +
+            ") without installing anything. For the menu and public guide links, run `npm view @talonic/mcp quickstarts --json`.",
           'On the offline `--sample` connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. Use the selected `mcp` object for `tools/call`. The results are synthetic.',
           "Run `talonic-mcp try` to list the offline tasks. Use `talonic-mcp try schema-discovery` to inspect a relationship on synthetic data. Each result includes the next authorized workspace tool and what to verify. No account or API request is needed.",
           Object.values(pkg.guides)

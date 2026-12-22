@@ -14,6 +14,8 @@ For an interactive session, read the resource `talonic://docs/registry`. These e
 
 ## Try a task before connecting
 
+Read [seven worked answers](https://talonic.com/examples/agent-tasks/index.json) without installing anything. For the menu and public guide links, run `npm view @talonic/mcp quickstarts --json`.
+
 On the offline `--sample` connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. Use the selected `mcp` object for `tools/call`. The results are synthetic.
 
 Run `talonic-mcp try` to list the offline tasks. Use `talonic-mcp try schema-discovery` to inspect a relationship on synthetic data. Each result includes the next authorized workspace tool and what to verify. No account or API request is needed.

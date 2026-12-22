@@ -77,6 +77,9 @@ if (!(globalThis as { crypto?: unknown }).crypto) {
   Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true })
 }
 
+const WORKSPACE_AUTH =
+  "For a workspace, provide a Talonic API key or an OAuth 2.1 access token in the Authorization: Bearer header. Keep credentials out of URLs."
+
 const PORT = Number(process.env["PORT"] ?? 3000)
 
 // The public examples describe synthetic results, independent of the tools a
@@ -1045,13 +1048,14 @@ export function createRequestHandler(
             name: SERVER_NAME,
             version: VERSION,
             description:
-              "Talonic MCP data registry. Find tables, search across documents and connected sources, extract structured data, reconcile records and draft internal apps. Inspect synthetic examples without signing in.",
+              "Talonic MCP data registry. Find tables and columns across sources, extract data from documents and reconcile records. Inspect a synthetic answer without signing in or check CSV joins on your device.",
             mcp_endpoint: "/mcp",
             health_endpoint: "/health",
             oauth_protected_resource_endpoint: "/.well-known/oauth-protected-resource",
-            auth: "Provide a Talonic API key (tlnc_...) or an OAuth 2.1 access token via Authorization: Bearer ... header. API keys may also be passed via ?apiKey=tlnc_... query param; never put OAuth tokens in URLs.",
+            auth: WORKSPACE_AUTH,
             docs: "https://talonic.com/docs/mcp",
             registry_docs: REGISTRY_DOCS,
+            quickstarts: pkg.quickstarts,
             examples,
           }),
         )
@@ -1199,8 +1203,7 @@ export function createRequestHandler(
       res.end(
         JSON.stringify({
           error: "unauthorized",
-          message:
-            "Provide a Talonic API key (tlnc_...) or an OAuth 2.1 access token via Authorization: Bearer ... header. API keys may also be passed via ?apiKey=tlnc_... query param; never put OAuth tokens in URLs.",
+          message: WORKSPACE_AUTH,
         }),
       )
       return

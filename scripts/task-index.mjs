@@ -121,7 +121,23 @@ const examples = {
   })),
 }
 server._meta ??= {}
-const metadata = { ...server._meta[publisher], examples }
+// The pinned six-tool archive stays independently reproducible. The current
+// menu links to public task answers and lists no private arguments or paths.
+const quickstarts = {
+  synthetic: true,
+  requiresAuthentication: false,
+  url: "https://talonic.com/examples/agent-tasks/index.json",
+  tasks: Object.values(pkg.guides).flatMap((g) => (g.try ? [g.try] : [])),
+  schemaDiscovery: pkg.guides.schema.url,
+  csvJoinCheck: pkg.guides.quality.url,
+  docsSearch: "https://talonic.com/docs/search/results.json?q={q}",
+  usage:
+    "Choose a worked answer from the public menu. Search with public keywords only. For private CSV files, open csvJoinCheck and select both files on your device.",
+}
+assert.equal(new Set(quickstarts.tasks).size, quickstarts.tasks.length)
+assert.equal(quickstarts.tasks.length, 7)
+emit("package.json", { ...pkg, quickstarts })
+const metadata = { ...server._meta[publisher], examples, quickstarts }
 // The official registry limits the whole publisher extension to 4096 bytes.
 // Count the escaped JSON bytes as the Go publisher does.
 const wire = JSON.stringify(metadata).replace(

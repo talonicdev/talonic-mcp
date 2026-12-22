@@ -467,6 +467,20 @@ describe("HTTP server routing", () => {
     expect(body.docs).toBe("https://talonic.com/docs/mcp")
     expect(body.registry_docs).toBe("https://talonic.com/docs/data-registry")
     expect(body.auth).toContain("Authorization")
+    expect(body.auth).not.toContain("?apiKey")
+    const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"))
+    expect(body.quickstarts).toEqual(manifest.quickstarts)
+    expect(body.quickstarts).toMatchObject({
+      synthetic: true,
+      requiresAuthentication: false,
+      url: "https://talonic.com/examples/agent-tasks/index.json",
+      schemaDiscovery: manifest.guides.schema.url,
+      csvJoinCheck: manifest.guides.quality.url,
+      docsSearch: "https://talonic.com/docs/search/results.json?q={q}",
+    })
+    expect(body.quickstarts.tasks).toHaveLength(7)
+    expect(body.quickstarts.tasks).toContain("schema-discovery")
+    expect(body.quickstarts.tasks).toContain("data-quality")
     const bytes = readFileSync(new URL("../tasks.json", import.meta.url))
     const index = JSON.parse(bytes.toString())
     const { examples } = body
@@ -479,7 +493,9 @@ describe("HTTP server routing", () => {
     // A client may move between the Registry and the hosted endpoint. Both
     // should identify the same synthetic evidence before the first tool call.
     const listing = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
-    const registry = listing._meta["io.modelcontextprotocol.registry/publisher-provided"].examples
+    const publisher = listing._meta["io.modelcontextprotocol.registry/publisher-provided"]
+    expect(body.quickstarts).toEqual(publisher.quickstarts)
+    const registry = publisher.examples
     expect(examples).toMatchObject({
       url: registry.url,
       sha256: registry.sha256,

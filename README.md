@@ -16,7 +16,9 @@ Look at each candidate pair. If `first_multiplied_left` contains `{"record":2,"c
 
 **Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
 
-**No files handy?** [Try a worked example](#try-a-task-before-connecting) or run `npm view @talonic/mcp guides --json` to see the task guides before installing anything.
+**No files handy?** [Read seven worked answers as JSON](https://talonic.com/examples/agent-tasks/index.json) or [replay one locally](#try-a-task-before-connecting). No sign-in is needed. Use `npm view @talonic/mcp quickstarts --json` for the menu or `npm view @talonic/mcp guides --json` for the task guides.
+
+The public [MCP server homepage](https://mcp.talonic.com/) and MCP Registry publisher metadata expose the same `quickstarts` links. Use `docsSearch` with public keywords only. The six pinned tool examples under `examples` stay available separately.
 
 Talonic is an MCP server for AI agents. [Discover tables and permissions](https://talonic.com/docs/data-registry), trace answers to documents and records, and find which apps use the same data. The local CSV check works independently of a connected workspace.
 
