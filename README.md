@@ -219,6 +219,43 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference
 ```
 
+### Worked example: which invoices should we not pay yet?
+
+`invoices.csv` has five rows. `approvals.csv` has three, in a different order.
+
+```csv
+InvoiceNo,Supplier,Net          Ref,Approver,ApprovedNet
+W-101,Larkfield,120.00          W-104,Mia,45.00
+W-102,Osier,80.50               W-101,Jon,120.00
+W-103,Teasel,310.25             W-103,Jon,301.25
+W-104,Rowan,45.00
+W-104,Rowan,45.00
+```
+
+Name each file, then its ID column. Then name the amount columns in the same order.
+
+```sh
+npx -y @talonic/mcp@latest --compare-csv invoices.csv InvoiceNo approvals.csv Ref --amount Net ApprovedNet --review
+```
+
+The report lists three exceptions and exits with code 2:
+
+```text
+left only   "W-102"   left 2   right —
+different amount   "W-103"   left 3   right 3   amounts 310.25 vs 301.25   difference +9
+duplicate   "W-104"   left 4, 5   right 1
+```
+
+**Answer: hold W-102, W-103 and W-104.** W-102 has no approval, W-103 is 9.00 over and W-104 was billed twice. Only W-101 is clear. Exit 2 means the check worked and found something to review. Exit 1 means it failed and there is no answer.
+
+For next week, run the command again with `--recipe-only > check.json` in place of `--review`. Then check the new files with the saved rules:
+
+```sh
+npx -y @talonic/mcp@latest --check-csv check.json invoices-next.csv approvals-next.csv --review
+```
+
+### Options and limits
+
 Supply each file followed by its exact key header. To compare amounts in the same unit, append `--amount OrderNet InvoiceNet`. The CLI reads the two local files, even when a workspace key is configured. No file goes to Talonic. Installing the package may require a network connection. The JSON output contains selected values, so keep it private.
 
 - Check `counts`, `evidence` and `key_review`. Missing keys match nothing. Duplicates stay grouped. Differences in case or surrounding spaces remain separate, with possible matches marked for review.

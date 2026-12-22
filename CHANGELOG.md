@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Try schema discovery, reconciliation or data quality to see how to continue with your own CSVs without an account.
 - Inspect one or two CSV files with `--inspect-csv` before choosing key columns. The offline browser checker accepts both files at once. Save a private JSON report showing the records that a join would drop or repeat. Nothing is uploaded.
 
+## [0.1.168] - 2026-12-22
+
+### Added
+
+- The README walks through one complete invoice check, with the input rows, the command, the report and which invoices to hold.
+- The reusable check skill offers to save a finished check in the project, with its rules, a short guide and one line in `AGENTS.md` or `CLAUDE.md`. It asks first.
+
+### Fixed
+
+- Successful tool calls count for every hosted connection. Before, only connections with a personal agent were counted. The count holds no tool names, inputs or results.
+
 ## [0.1.167] - 2026-12-21
 
 ### Added

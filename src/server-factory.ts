@@ -310,7 +310,7 @@ export interface CreateServerOptions {
   includeThreadTools?: boolean
   /** Start of this single HTTP request. Local servers start the clock per invocation. */
   hookReceivedAt?: number
-  /** Enable private daily tool counts in the first-party connectors. */
+  /** Report successful calls: to the person's own activity, or as a workspace total without the personal agent. */
   recordToolActivity?: boolean
   /** Optional Talonic Agent release reported by the plugin. Never used for access. */
   pluginVersion?: string
@@ -703,8 +703,8 @@ export function createServer(options: CreateServerOptions): McpServer {
     }
   }
 
-  if (options.includeThreadTools && options.recordToolActivity) {
-    countToolActivity(server, rawToken, baseUrl)
+  if (options.recordToolActivity) {
+    countToolActivity(server, rawToken, baseUrl, options.includeThreadTools === true)
   }
 
   // Tool registrations.
