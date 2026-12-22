@@ -28,6 +28,28 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
       expect(client.getInstructions()).toContain(uri)
       const listed = await client.listResources()
       expect(listed.resources.filter((item) => item.uri === uri)).toHaveLength(1)
+      const menuUri = "talonic://docs/registry/quickstarts.json"
+      expect(listed.resources.some((item) => item.uri === menuUri)).toBe(mode === "sample")
+      if (mode === "sample") {
+        const { structuredContent: menu } = await client.callTool({
+          name: "talonic_explore",
+          arguments: { view: "quickstarts" },
+        })
+        const [item] = (await client.readResource({ uri: menuUri })).contents
+        if (!item || !("text" in item)) throw Error("Missing quickstarts")
+        expect(menu).toEqual(JSON.parse(String(item.text)))
+        expect(menu?.quickstarts).toHaveLength(7)
+        expect(
+          (await client.callTool({ name: "talonic_explore", arguments: { view: "../data.csv" } }))
+            .isError,
+        ).toBe(true)
+      }
+      if (mode === "approvals") {
+        expect(
+          (await client.callTool({ name: "talonic_explore", arguments: { view: "quickstarts" } }))
+            .isError,
+        ).toBe(true)
+      }
       const tasksUri = "talonic://docs/registry/tasks.json"
       const sample = mode === "sample" || mode === "approvals"
       expect(client.getInstructions()?.includes('talonic_explore with {"view":"tasks"}')).toBe(

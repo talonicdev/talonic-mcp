@@ -111,3 +111,25 @@ it("rejects malformed or oversized inputs and path-bearing rules before comparin
     }),
   ).rejects.toThrow("same name")
 })
+
+it("reports potential multiplication and gaps before asking for a key or amount", async () => {
+  const overlap = await execute({
+    kind: "overlap",
+    left: file("a.csv", "登録,日\n項目02,一\n項目01,二\n,三\n"),
+    right: file("b.csv", "lot\n項目02\n項目02\n項目03\n"),
+  })
+  if (overlap.kind !== "overlap") throw Error()
+  expect(overlap.check.candidates).toMatchObject([
+    {
+      left: "登録",
+      right: "lot",
+      first_unmatched_left: [2, 3],
+      first_unmatched_right: [3],
+      inner_join_rows: 2,
+      repeats_left_rows: true,
+      complete_one_to_one: false,
+    },
+  ])
+  expect(overlap.check.right?.columns[0]?.first_duplicate_pairs).toEqual([[1, 2]])
+  expect(JSON.stringify(overlap)).not.toContain("項目")
+})

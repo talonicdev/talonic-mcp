@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { execFileSync, spawnSync } from "node:child_process"
 import assert from "node:assert/strict"
@@ -8,6 +8,16 @@ const require = createRequire(import.meta.url)
 const index = require("@talonic/mcp/tasks.json")
 const root = dirname(require.resolve("@talonic/mcp/tasks.json"))
 const read = (p) => readFileSync(join(root, p))
+// Include only the reviewed runtime entries, declarations and local browser artifact.
+assert.deepEqual(readdirSync(join(root, "dist")).sort(), [
+  "content.d.ts",
+  "content.js",
+  "http-server.js",
+  "index.d.ts",
+  "index.js",
+  "server.js",
+  "talonic-csv.html",
+])
 // Source builds may clear dist/. The npm tarball must still carry the standalone checker.
 const browser = read("dist/talonic-csv.html").toString()
 const [, inline] = browser.match(/<script>([\s\S]+?)<\/script>/) ?? []
@@ -21,6 +31,29 @@ assert(browser.includes("connect-src 'none'"))
 assert.doesNotMatch(browser, /@@[A-Z]+@@|<script[^>]+src=/i)
 assert(read("README.md").toString().includes("dist/talonic-csv.html"))
 assert(read("offline/csv/README.md").toString().includes("build:csv"))
+assert(browser.includes('id="pairInput"') && browser.includes('id="saveCheck"'))
+assert(read("examples/join-check/check-join.sql").toString().includes("units_after_join"))
+const inspected = JSON.parse(
+  execFileSync(
+    process.execPath,
+    [
+      "--require",
+      join(root, "scripts/offline/block.cjs"),
+      join(root, "dist/server.js"),
+      "--inspect-csv",
+      join(root, "examples/join-check/shipments.csv"),
+      join(root, "examples/join-check/updates.csv"),
+    ],
+    { env: {}, encoding: "utf8", timeout: 15000 },
+  ),
+)
+assert.equal(inspected.overlapping_pairs, 1)
+const [pair] = inspected.candidates
+assert.equal(pair.matched_cardinality, "one_to_many")
+assert.equal(pair.inner_join_rows, 3)
+assert.deepEqual(pair.first_multiplied_left, [{ record: 1, copies: 2 }])
+assert.deepEqual(pair.first_unmatched_left, [3, 4])
+assert.deepEqual(pair.first_unmatched_right, [4])
 console.log("Packed offline browser file matches its embedded script hash")
 // npm view reads the published manifest, independently of CLI installation.
 const manifest = JSON.parse(read("package.json"))
@@ -43,6 +76,8 @@ for (const path of ["README.md", "llms.txt"]) {
   )
 }
 const guideTools = {
+  quality: "talonic_reconcile_records",
+  schema: "talonic_discover_data",
   database: "talonic_ask",
   permissions: "talonic_discover_data",
   search: "talonic_search_across_sources",
@@ -68,6 +103,32 @@ const cli = (...args) =>
     ["--require", join(root, "scripts/offline/block.cjs"), join(root, "dist/server.js"), ...args],
     { env: {}, encoding: "utf8", timeout: 15000 },
   )
+// The two commands in the schema guide must also work without the new task menu.
+const guide = read("examples/schema-discovery/README.md").toString()
+assert(guide.includes("--try talonic_discover_data") && guide.includes("--check-sample"))
+const inventory = JSON.parse(cli("--try", "talonic_discover_data")).examples
+assert.equal(inventory.length, 1)
+assert.equal(inventory[0].name, "talonic_discover_data")
+assert.equal(inventory[0].result.synthetic, true)
+assert.deepEqual(
+  inventory[0].result.tables.map((t) => t.id).sort(),
+  ["Maintenance/issues", "Maintenance/jobs", "Property/properties"],
+)
+const firstLink = JSON.parse(cli("--check-sample"))
+assert.equal(firstLink.synthetic, true)
+assert.equal(firstLink.counts.matched, 32)
+assert.equal(firstLink.comparison.complete_one_to_one, true)
+assert.equal(firstLink.comparison.basis, "key_only")
+assert.equal(firstLink.snapshot, inventory[0].result.snapshot)
+assert.deepEqual(firstLink.recipe.left, { table_id: "Maintenance/jobs", key: "IssueId" })
+assert.deepEqual(firstLink.recipe.right, { table_id: "Maintenance/issues", key: "IssueId" })
+const exampleDoc = read("examples/join-check/README.md").toString()
+assert(exampleDoc.includes("--inspect-csv shipments.csv updates.csv"))
+for (const doc of [guide, exampleDoc]) assert(doc.includes("When to use a different tool"))
+const offlineMenu = JSON.parse(cli("try"))
+const { quickstarts } = offlineMenu
+assert.deepEqual(quickstarts, JSON.parse(cli("--guide", "--json")).quickstarts)
+assert.equal(new Set(quickstarts.map((t) => t.id)).size, 7)
 const local = JSON.parse(read("skills/talonic-registry/tasks.json"))
 assert.deepEqual(
   index.tasks.map((t) => t.id),
@@ -113,6 +174,49 @@ const executable = [
   join(root, "scripts/offline/block.cjs"),
   join(root, "dist/server.js"),
 ]
+
+const sampleClient = new Client({ name: "offline-task-check", version: "1" })
+try {
+  await sampleClient.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [
+        "--require",
+        join(root, "scripts/offline/block.cjs"),
+        join(root, "dist/server.js"),
+        "--sample",
+      ],
+      env: {},
+    }),
+  )
+  const uri = "talonic://docs/registry/quickstarts.json"
+  const [{ text }] = (await sampleClient.readResource({ uri })).contents
+  assert.deepEqual(JSON.parse(text), offlineMenu)
+  assert.match(offlineMenu.scope, /Read-only/)
+  const menu = await sampleClient.callTool({
+    name: "talonic_explore",
+    arguments: { view: "quickstarts" },
+  })
+  assert.deepEqual(menu.structuredContent, JSON.parse(text))
+  for (const item of quickstarts) {
+    assert.deepEqual(item.cli, ["try", item.id])
+    const receipt = JSON.parse(cli(...item.cli))
+    assert.equal(receipt.synthetic, true)
+    assert.equal(receipt.task, item.id)
+    assert.equal(receipt.workspace.guide, item.guide)
+    assert.equal(receipt.workspace.tool, item.workspace_tool)
+    assert.ok(receipt.result.check)
+    assert.ok(receipt.result.answer)
+    assert.deepEqual(item.mcp, { name: "talonic_explore", arguments: { view: item.id } })
+    const answer = await sampleClient.callTool(item.mcp)
+    assert.equal(!!answer.isError, false)
+    assert.deepEqual(answer.structuredContent, receipt)
+    assert.deepEqual(JSON.parse(answer.content[0].text), receipt)
+  }
+  console.log("Seven installed offline tasks match across CLI and MCP")
+} finally {
+  await sampleClient.close()
+}
 
 async function checkMcp(task, expected) {
   const { args, omit_env, paginated } = task.mcp

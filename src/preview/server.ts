@@ -1,4 +1,10 @@
 import { registerRegistryJobs, type Table, type Registry } from "../tools/registry-jobs.js"
+import {
+  QUICKSTARTS_URI,
+  quickstarts,
+  sampleAnnotations as annotations,
+  trialMenu,
+} from "./menu.js"
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -186,12 +192,6 @@ export function previewRegistry(approvals = false) {
 export function previewRecipe(approvals = false) {
   return (approvals ? approval : standard).previewRecipe()
 }
-const annotations = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-}
 // The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
 // Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
 const ownData = {
@@ -222,12 +222,17 @@ export function createPreviewServer(approvals = false) {
   const { sample, snapshot, catalog, links, trace, result, page, offset, all } = approvals
     ? approval
     : standard
+  const choices = approvals ? [] : ["quickstarts", ...trialMenu.map(({ id }) => id)]
+  const hint = approvals
+    ? ""
+    : ' For offline task examples, call talonic_explore with {"view":"quickstarts"} and follow the chosen mcp arguments.'
   const server = new McpServer(
     { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
         'Offline synthetic sample. Call talonic_explore with {"view":"tasks"} for five runnable examples. ' +
         GUIDE_HINT +
+        hint +
         ` Read ${SAMPLE_TASKS_URI} for the JSON task index.` +
         " Call talonic_explore with {} for linked records and row evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from the overview. Sign in at https://mcp.talonic.com/mcp, or sign up first.",
     },
@@ -244,21 +249,46 @@ export function createPreviewServer(approvals = false) {
       }
   registerRegistryGuide(server, true, approvalPair)
   registerSampleTasks(server, snapshot)
+  if (!approvals) {
+    server.registerResource(
+      "quickstarts",
+      QUICKSTARTS_URI,
+      { title: "Offline task examples", mimeType: "application/json" },
+      async (uri) => ({
+        contents: [
+          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(quickstarts()) },
+        ],
+      }),
+    )
+  }
   server.registerTool(
     "talonic_explore",
     {
       title: "Explore a sample data registry",
       description:
-        'Start here without credentials. Use {"view":"tasks"} for five runnable tool calls on this synthetic sample. Omit view for tables, relationships and a worked result with row evidence.',
+        'Start here without credentials. Use {"view":"tasks"} for five runnable tool calls on this synthetic sample. Omit view for tables, relationships and a worked result with row evidence.' +
+        hint,
       annotations,
       inputSchema: {
         view: z
-          .enum(["overview", "tasks"])
+          .enum(["overview", "tasks", ...choices])
           .optional()
           .describe("Choose a task or inspect the sample. Defaults to overview."),
       },
     },
     async ({ view }) => {
+      if (view && choices.includes(view)) {
+        // Each self-contained exercise has its own inputs. Never stamp those results
+        // with the active registry sample or accept a path or remote tool argument.
+        const data =
+          view === "quickstarts"
+            ? quickstarts()
+            : await (await import("./trials.js")).runTrial(view)
+        return {
+          content: [{ type: "text" as const, text: JSON.stringify(data) }],
+          structuredContent: data,
+        }
+      }
       if (view === "tasks") return result({ ...sampleTaskMenu(examples), ...approvalHint })
       return result({
         tables: catalog,

@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
-  <title>Compare CSVs locally · Talonic</title>
+  <title>CSV join checker · Talonic</title>
   <link rel="icon" href="data:,">
   <style>@@CSS@@</style>
 </head>
@@ -28,16 +28,16 @@
   <main class="frame">
     <div class="top">
       <div>
-        <h1 id="heading">Do the invoices match?</h1>
-        <p id="subtitle">Two totals agree. Check what happened on each line.</p>
+        <h1 id="heading">Will this join count rows twice?</h1>
+        <p id="subtitle">Check two CSVs for matching columns, repeated IDs and missing rows. Your files stay on this device.</p>
       </div>
       <div class="mode" role="group" aria-label="Choose data">
-        <button id="sample" aria-pressed="true">Example</button>
-        <button id="custom" aria-pressed="false">My CSVs</button>
+        <button id="custom" aria-pressed="true">My CSVs</button>
+        <button id="sample" aria-pressed="false">Example</button>
       </div>
     </div>
     <noscript>Enable JavaScript in a local browser to compare the exports.</noscript>
-    <section id="demo" aria-label="Fictional example">
+    <section id="demo" hidden aria-label="Fictional example">
       <div class="line">
         <div>
           <div class="kicker">Fictional exports</div>
@@ -52,11 +52,11 @@
         <button data-file="revised">revised.csv</button>
       </div>
     </section>
-    <section id="files" hidden aria-labelledby="fileTitle">
+    <section id="files" aria-labelledby="fileTitle">
       <div class="line">
         <div>
-          <h2 id="fileTitle">Source files</h2>
-          <p>UTF-8 CSVs with headers. Up to 2,000 records and 8 MiB each.</p>
+          <h2 id="fileTitle">Check a pair of exports</h2>
+          <p>UTF-8 CSVs with headers. Up to 2,000 records, 64 columns and 8 MiB each.</p>
         </div>
         <div class="actions">
           <button id="restore">Load rules</button>
@@ -65,6 +65,33 @@
         </div>
       </div>
       <div id="rulesNote" hidden><span id="rulesInfo"></span><button class="text" id="removeRules">Remove rules</button></div>
+      <div id="startPair">
+        <button id="pickPair" class="pick" aria-describedby="pairDescription">
+          <span class="duo" aria-hidden="true"><svg><use href="#csv"/></svg><svg><use href="#csv"/></svg></span>
+          <strong>Choose two CSVs</strong>
+          <span id="pairDescription">Or drop them here together. Column names can differ.</span>
+        </button>
+        <button id="separate" class="text">Choose files one at a time</button>
+        <p class="issue" id="pairIssue" role="alert"></p>
+        <input id="pairInput" type="file" accept=".csv,text/csv" multiple hidden aria-label="Choose both CSVs">
+        <div class="benefits">
+          <div><strong>Find possible keys</strong><p>See which columns share exact values, even across languages.</p></div>
+          <div><strong>Spot double counting</strong><p>See how many extra copies a join creates and which records repeat.</p></div>
+          <div><strong>Find dropped rows</strong><p>Trace blank IDs and missing matches to the original records.</p></div>
+        </div>
+      </div>
+      <div id="selectedFiles" hidden>
+      <section id="overlap" aria-labelledby="overlapTitle" aria-live="polite" hidden>
+        <h3 id="overlapTitle" tabindex="-1"></h3>
+        <p id="overlapHint"></p>
+        <p id="overlapFiles"></p>
+        <ol id="overlapList"></ol>
+        <div id="downloadCheck" hidden>
+          <p>Inner joins keep exact, nonblank matches. Blanks count as unmatched. Record 1 follows the header. Each issue shows up to five examples.</p>
+          <button id="saveCheck">Save join check (JSON) <svg aria-hidden="true"><use href="#down"/></svg></button>
+          <p>Includes column names, file fingerprints and record numbers. Keep this report private.</p>
+        </div>
+      </section>
       <div class="slots">
         <fieldset id="left">
           <legend>First export</legend>
@@ -102,6 +129,7 @@
         <button class="primary" id="compare" disabled>Compare files <svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <p class="help">Choose amounts on both sides or leave both blank for keys only. If you enter a currency, every amount must include it. Confirm the same period and unit before using totals.</p>
+      </div>
     </section>
     <div id="status" role="status" aria-live="polite"></div>
     <div id="error" role="alert" hidden></div>
@@ -149,6 +177,7 @@
     </section>
     <details id="guide">
       <summary>How to read and repeat the check</summary>
+      <p>To inspect both files, choose two exports together. The check compares exact nonblank text across up to 64 columns per file with headers up to 256 characters long. It shows up to 20 possible pairs. A shared value does not establish a relationship. Leading zeros, case and spaces matter.</p>
       <p>Only identical keys pair. Empty keys stay separate. Duplicate, missing, unpaired or invalid entries prevent a total. A file with just headers cannot establish a zero. This check cannot identify records absent from both exports.</p>
       <p>Amounts use exact decimals. The difference is first minus second. Confirm the unit independently for plain numbers. No conversion takes place. Separate currency columns are not compared. Formatted amounts must follow the selected locale.</p>
       <p>Save the rules. Next week, open My CSVs, load that JSON file and select the new exports in the same order. File fingerprints compare bytes against the original baseline. Reordering alone can change a fingerprint. Select a changed file again after editing it on disk.</p>

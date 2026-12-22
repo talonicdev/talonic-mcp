@@ -303,7 +303,7 @@ export function registerRegistryJobs(
       title: "Discover connected data and permissions",
       description: synthetic
         ? "USE WHEN finding synthetic tables, columns and keys for a sample lookup. NOT FOR checking workspace access."
-        : "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+        : "USE WHEN starting schema discovery. List accessible tables, columns, sources, app availability and credential scopes before choosing join keys. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
       annotations,
       inputSchema: inputs("talonic_discover_data", {}),
     },
@@ -317,7 +317,7 @@ export function registerRegistryJobs(
         ? registry.scenario === "approvals"
           ? "USE WHEN comparing synthetic invoice amounts against approvals in GBP net. Cite both row IDs for differences. Continue with next as offset and the same digest. Count totals once. NOT FOR confirming payment."
           : "USE WHEN matching synthetic jobs and issues by ID. Continue with next as offset and the same digest. Count totals once. NOT FOR comparing amounts. Use --sample-approvals for invoice review."
-        : "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
+        : "USE WHEN checking for missing or duplicate join keys before combining two ready tables. Test an exact one-to-one match, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals.",
       annotations,
       inputSchema: inputs("talonic_reconcile_records", { ...input, ...paging }),
     },

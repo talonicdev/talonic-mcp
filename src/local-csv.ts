@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { readFileSync, statSync } from "node:fs"
 import { parse } from "csv-parse/sync"
+import { inspectTables } from "./csv-inspection.js"
 import { reviewCsv } from "./csv-review.js"
 import {
   csvReader,
@@ -107,6 +108,27 @@ function run(argv: string[]) {
 
 export function checkCsv(argv: string[], out: (s: string) => void, err: (s: string) => void) {
   try {
+    if (argv[0] === "--inspect-csv") {
+      if (argv.length < 2 || argv.length > 3 || argv.slice(1).some((s) => s.startsWith("-") || !s))
+        throw new InputError("Use --inspect-csv left.csv [right.csv].")
+      const files = argv
+        .slice(1)
+        .map((path, i) => read(path, i ? "Right file" : "Left file", maxBytes))
+      const [a, b] = files
+      if (b && a!.dev === b.dev && a!.ino === b.ino)
+        throw new InputError("Select two distinct files.")
+      const inspection = inspectTables(
+        parseTable(a!.text, "Left file", parse),
+        b && parseTable(b.text, "Right file", parse),
+      )
+      // No previous result may outlive either input, even if the second read took time.
+      if (files.some((f, i) => read(argv[i + 1]!, "Input", maxBytes).sha256 !== f.sha256))
+        throw new InputError("An input changed during inspection. Retry with current copies.")
+      out(
+        JSON.stringify({ mode: "inspection", sources: files.map((f) => f.sha256), ...inspection }),
+      )
+      return 0
+    }
     const flag = argv.at(-1)
     const formatted =
       (argv[0] === "--check-csv"

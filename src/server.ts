@@ -18,6 +18,8 @@ import { createPreviewServer, previewRecipe, previewRegistry } from "./preview/s
 import { checkCsv } from "./local-csv.js"
 import { runnableTasks, weeklyCsvExample } from "./sample-tasks.js"
 import { registryGuideText } from "./registry-docs.js"
+import { quickstarts } from "./preview/menu.js"
+import { trialMenu, runTrial } from "./preview/trials.js"
 import { tryRegistry } from "./preview/try.js"
 import { createServer } from "./server-factory.js"
 import { probeGrowthAccess } from "./tools/growth.js"
@@ -59,6 +61,8 @@ const HELP_TEXT = `talonic-mcp - Talonic MCP server
 USAGE
   talonic-mcp --guide                  Read the offline guide
   talonic-mcp --guide --json           List six synthetic tasks and a separate weekly CSV exercise
+  talonic-mcp try [task]               Try a task offline, e.g. try schema-discovery. Use try alone for choices.
+  talonic-mcp --inspect-csv a.csv [b.csv]  Find blanks, repeated values and possible joins locally without a mapping
   talonic-mcp --try [tool]             Run five default examples or one named tool
   talonic-mcp --check-approvals        Compare invoiced and approved amounts (exit 2 for review)
   talonic-mcp                          Start the server on stdio (default)
@@ -140,7 +144,8 @@ export async function main(
     if (argv.length !== 1) return 1
     return codexReplies(argv[0] === "--codex-replies", out, err)
   }
-  if (argv[0] === "--compare-csv" || argv[0] === "--check-csv") return checkCsv(argv, out, err)
+  if (argv[0] === "--inspect-csv" || argv[0] === "--compare-csv" || argv[0] === "--check-csv")
+    return checkCsv(argv, out, err)
   if (argv[0] === "--guide") {
     if (argv.length === 1) {
       out(registryGuideText(true))
@@ -151,12 +156,31 @@ export async function main(
       return 1
     }
     try {
-      out(JSON.stringify({ ...runnableTasks(), weekly_csv: weeklyCsvExample() }))
+      out(
+        JSON.stringify({
+          ...runnableTasks(),
+          quickstarts: trialMenu,
+          quickstart_annotations: quickstarts().annotations,
+          weekly_csv: weeklyCsvExample(),
+        }),
+      )
       return 0
     } catch {
       err("The bundled examples are unavailable. Use --guide for the offline guide.")
       return 1
     }
+  }
+  if (argv[0] === "try" || (argv[0] === "--try" && trialMenu.some((t) => t.id === argv[1]))) {
+    if (argv.length <= 2) {
+      try {
+        out(JSON.stringify(argv.length === 1 ? quickstarts() : await runTrial(argv[1]!)))
+        return 0
+      } catch {
+        /* Return a short, inert error even for an invalid supplied name. */
+      }
+    }
+    err("Use try alone to list offline tasks, or try followed by one task ID.")
+    return 1
   }
   if (argv.includes("--try")) {
     if (argv[0] !== "--try" || argv.length > 2) {

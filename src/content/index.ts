@@ -15,6 +15,7 @@
 export type { DocBlock, DocSection, RawSection, Param, HttpMethod, NavSection } from "./types"
 
 export { MCP_NAV_SECTIONS } from "./seo"
+export { trialMenu as MCP_TRIALS } from "../preview/menu.js"
 export { MCP_PATHS } from "./routes"
 export { MCP_CLIENTS } from "./sections/connect"
 export type { McpClient } from "./sections/connect"

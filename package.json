@@ -22,16 +22,18 @@
   },
   "guides": {
     "database": {
-      "question": "Which records explain this number?",
+      "question": "Which invoices and line items explain the monthly change in supplier spend?",
       "url": "https://talonic.com/docs/workflows/database-for-ai-agents",
       "tool": "talonic_ask",
-      "check": "Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database."
+      "check": "Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database.",
+      "try": "database-query"
     },
     "permissions": {
-      "question": "Which tables can this agent read for this user?",
+      "question": "What data can this reader see with existing permissions, and what is missing?",
       "url": "https://talonic.com/docs/workflows/govern-agent-data-access",
       "tool": "talonic_discover_data",
-      "check": "Check actual row visibility as the intended reader. Leave grants unchanged."
+      "check": "Check actual row visibility as the intended reader. Leave grants unchanged.",
+      "try": "data-permissions"
     },
     "search": {
       "question": "Which tables and documents mention this reference?",
@@ -40,28 +42,45 @@
       "check": "Cite record identifiers. Check the original document before treating a match as evidence."
     },
     "capture": {
-      "question": "How can I extract structured data from an invoice PDF?",
+      "question": "How can I extract structured data and cited line items from an invoice PDF?",
       "url": "https://talonic.com/docs/workflows/extract-invoice-pdf",
       "tool": "talonic_extract",
-      "check": "Verify each line against the original page. Flag missing citations."
+      "check": "Verify each line against the original page. Flag missing citations.",
+      "try": "document-capture"
     },
     "reconciliation": {
-      "question": "Which records differ between two tables?",
+      "question": "Which invoice amounts differ between two spreadsheets of billed and approved charges?",
       "url": "https://talonic.com/docs/data-registry/compare-two-tables",
       "tool": "talonic_reconcile_records",
-      "check": "Check duplicates and missing keys. Compare amounts separately when matching by ID."
+      "check": "Check duplicates and missing keys. Compare amounts separately when matching by ID.",
+      "try": "spreadsheet-reconciliation"
     },
     "apps": {
-      "question": "Which of my Talonic apps and screens share data?",
+      "question": "Which of my apps and dashboards depend on the same tables, lists or data sources?",
       "url": "https://talonic.com/docs/workflows/internal-app-data-layer",
       "tool": "talonic_list_apps",
-      "check": "Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions."
+      "check": "Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions.",
+      "try": "shared-app-data"
     },
     "draft": {
       "question": "How do I build an internal app from two tables?",
       "url": "https://talonic.com/docs/workflows/internal-app-data-layer",
       "tool": "talonic_build_app_draft",
       "check": "Verify the input bindings and worker permissions. A draft installs nothing."
+    },
+    "schema": {
+      "question": "What tables and columns are available, and which keys can join them?",
+      "url": "https://talonic.com/docs/data-registry/discover-tables-and-permissions",
+      "tool": "talonic_discover_data",
+      "check": "Check what a row represents, compare the proposed keys and flag repeated or missing records before adding amounts.",
+      "try": "schema-discovery"
+    },
+    "quality": {
+      "question": "Which missing or duplicate keys would drop or multiply rows in a join?",
+      "url": "https://talonic.com/docs/workflows/check-data-quality",
+      "tool": "talonic_reconcile_records",
+      "check": "Identify missing and duplicate keys on both sides. Hold a total if the relationship is incomplete.",
+      "try": "data-quality"
     }
   },
   "license": "MIT",
@@ -117,7 +136,10 @@
     "pdf",
     "invoice",
     "unstructured-data",
-    "schema"
+    "schema",
+    "schema-discovery",
+    "data-quality",
+    "spreadsheet-reconciliation"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -141,7 +163,13 @@
   "files": [
     "src/preview/registry-guide.json",
     "src/preview/approval-sample.json",
-    "dist",
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/content.js",
+    "dist/content.d.ts",
+    "dist/server.js",
+    "dist/http-server.js",
+    "dist/talonic-csv.html",
     "README.md",
     "llms.txt",
     "tasks.json",
@@ -150,8 +178,11 @@
     "scripts/offline",
     "offline/csv/README.md",
     "examples/replay-check",
+    "examples/join-check",
+    "examples/schema-discovery",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "examples/supplier-spend"
   ],
   "engines": {
     "node": ">=18"
