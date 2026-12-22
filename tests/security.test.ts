@@ -234,7 +234,7 @@ describe("cross-tenant isolation through one server process", () => {
     const seen: string[] = []
     const api = createHttpServer((req, res) => {
       const auth = String(req.headers.authorization)
-      seen.push(auth)
+      seen.push(`${req.method} ${req.url?.split("?")[0]} ${auth}`)
       res.writeHead(200, { "content-type": "application/json" })
       res.end(JSON.stringify({ data: [{ id: auth.slice(-1), name: auth }] }))
     })
@@ -266,7 +266,13 @@ describe("cross-tenant isolation through one server process", () => {
         expect(text).toContain(tenant)
         expect(text).not.toContain(other)
       }
-      expect(seen.length).toBe(40)
+      // Each call reads once and is counted once, both under its own bearer.
+      expect(seen.length).toBe(80)
+      for (const tenant of ["tenantA", "tenantB"]) {
+        const own = seen.filter((line) => line.endsWith(` Bearer ${tenant}`))
+        expect(own.length).toBe(40)
+        expect(own.filter((line) => line.startsWith("POST /v1/mcp/outcomes ")).length).toBe(20)
+      }
     } finally {
       if (prev === undefined) delete process.env["TALONIC_BASE_URL"]
       else process.env["TALONIC_BASE_URL"] = prev

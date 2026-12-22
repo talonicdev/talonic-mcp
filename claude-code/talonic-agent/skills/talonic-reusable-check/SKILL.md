@@ -15,6 +15,18 @@ Each run must use the current reader's permissions. Check readiness and page thr
 
 Test with a changed value and a missing record in a local fixture. If asked to build an app, verify the available app tools and permissions before binding the read. Report separately what ran locally, what ran in Talonic and what was shared. Keep deployment and sharing within the user's authorization.
 
+## Leave the check where the next person will look
+
+After a result the person can use, offer once to save the check in their project. Name the files you would add. Write nothing until they agree. If they already asked you to save it, that is a yes.
+
+Then add three things:
+
+- `checks/<name>/recipe.json` holds only the recipe or settings. No rows, amounts, results or credentials.
+- `checks/<name>/README.md` says what question the check answers, which file or table goes on which side, the exact command or tool call, how to read each status and exit code, what to do with each kind of exception, and what the check cannot see. Pin the tool version you ran. Use the current files as an example of the names, never as the only names that work.
+- One line in `AGENTS.md`, such as "To compare invoices with approvals, follow checks/invoices/README.md." If the project uses `CLAUDE.md`, add the same line there. Keep everything else in both files.
+
+Run the check once from the saved files before you say it works. Leave committing and sharing to the person. When you start in a project that already has such a check, use it and report what changed. Do not build a new one.
+
 ## Task guides
 
 - [Compare records](https://talonic.com/docs/data-registry#reconcile)
