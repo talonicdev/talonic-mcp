@@ -69,7 +69,7 @@ Match `IssueId` to `MaintenanceRef`. All 32 IDs pair up. Only 30 amounts agree. 
 To reproduce the result, use Node.js and npm. `npx` runs the pinned package and may download it from npm. This sample needs no account or workspace key.
 
 ```sh
-npx -y @talonic/mcp@0.1.165 --check-approvals
+npx -y @talonic/mcp@0.1.173 --check-approvals
 ```
 
 Expect **exit 2** and JSON status `review`. Inspect the two `different_amount` entries in `evidence`. Exit 2 with `empty` means there is no evidence to compare. Exit 1 means the check failed.
@@ -217,10 +217,12 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 
 ## Compare two local CSV files
 
+**Have an older checker?** Use [0.1.173 or later](./CHANGELOG.md) if a file may combine LF, CRLF or CR line endings. On older versions that can hide matches or combine records. Replace any saved offline HTML with the [updated checker](https://talonic.com/examples/weekly-approvals/talonic-csv.html) and rerun the original files. Check each record count against its source.
+
 **Already working in JavaScript or TypeScript?** [Import the same check](./examples/replay-check/import.md) with `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or browser Files and keep the rules for next week. No upload or sign-in is needed. Try the fictional files after installation.
 
 ```sh
-npm install @talonic/mcp
+npm install --ignore-scripts --save-exact @talonic/mcp@0.1.173
 node node_modules/@talonic/mcp/examples/replay-check/import.mjs
 ```
 

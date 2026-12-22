@@ -6,7 +6,7 @@ Do the identifiers refer to the same shipments? Will joining the files double an
 
 Open the [local CSV join checker](https://talonic.com/docs/workflows/check-data-quality) or save its standalone HTML file and open it offline. Choose both files together. It accepts UTF-8 CSVs with headers up to 2,000 data records, 64 columns and 8 MiB per file.
 
-For a terminal check, run this from the example folder with a version of the Talonic CLI that lists `--inspect-csv` in its help.
+Run the command below from the example folder with Talonic CLI 0.1.173 or later. This version reads files that mix LF, CRLF and CR record separators, including exports edited on different operating systems.
 
 ```sh
 talonic-mcp --inspect-csv shipments.csv updates.csv
