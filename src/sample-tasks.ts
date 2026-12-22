@@ -118,3 +118,8 @@ export function registerSampleTasks(server: McpServer, snapshot: string) {
     },
   )
 }
+
+/** Locate a fixed example relative to the installed CLI, even outside the checkout. */
+export function packageExample(period: "april" | "may", extension: "pdf" | "csv") {
+  return new URL("../examples/supplier-spend/" + period + "." + extension, import.meta.url)
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Talonic CSV Join Check"
+  short_description: "Find duplicated and missing rows before a CSV join"
+  default_prompt: "Use $talonic-csv-join to check which columns in these two exports could match and which records would disappear or count twice."

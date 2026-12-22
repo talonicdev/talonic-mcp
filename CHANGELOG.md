@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Try the fictional examples over MCP without installing or signing in at `https://mcp.talonic.com/sample`. It is read-only, ignores credentials and never opens a workspace. When the sample is busy, HTTP 429 includes a retry delay and a local option.
+- Find the hosted server, as well as the npm package, in the MCP Registry.
+- Use the portable `talonic-csv-join` skill to check which records a join would skip or repeat before summing amounts. It needs no workspace connection.
+- Read the current task menu, schema guide and CSV join check from the public server homepage, the MCP Registry or `npm view @talonic/mcp quickstarts --json` before connecting a workspace.
+- Try seven tasks locally with `talonic-mcp try` or `talonic_explore` on the offline sample. Each result starts with a worked answer, links the evidence and names the next workspace check.
+- Follow a work order through three related tables in `examples/schema-discovery`. Inspect the fields, verify one relationship and check access as the intended reader.
+- Check join cardinality using the two fictional exports and the SQL statement in `examples/join-check`. The example traces both double counting and missing records.
+- Try schema discovery, reconciliation or data quality to see how to continue with your own CSVs without an account.
+- Inspect one or two CSV files with `--inspect-csv` before choosing key columns. The offline browser checker accepts both files at once. Save a private JSON report showing the records that a join would drop or repeat. Nothing is uploaded.
+
 ## [0.1.168] - 2026-12-22
 
 ### Added

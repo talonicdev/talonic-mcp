@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.talonicdev/talonic-mcp",
   "title": "Talonic",
-  "description": "Data registry. Search tables and documents, reconcile invoices and try six examples without a key.",
+  "description": "Data layer for AI agents. Find real tables and fields, search documents and get sourced answers.",
   "websiteUrl": "https://talonic.com/docs/data-registry",
   "icons": [
     {
@@ -18,6 +18,12 @@
     "source": "github"
   },
   "version": "0.1.168",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.talonic.com/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
@@ -106,6 +112,24 @@
             }
           }
         ]
+      },
+      "quickstarts": {
+        "synthetic": true,
+        "requiresAuthentication": false,
+        "url": "https://talonic.com/examples/agent-tasks/index.json",
+        "tasks": [
+          "database-query",
+          "data-permissions",
+          "document-capture",
+          "spreadsheet-reconciliation",
+          "shared-app-data",
+          "schema-discovery",
+          "data-quality"
+        ],
+        "schemaDiscovery": "https://talonic.com/docs/data-registry/discover-tables-and-permissions",
+        "csvJoinCheck": "https://talonic.com/docs/workflows/check-data-quality",
+        "docsSearch": "https://talonic.com/docs/search/results.json?q={q}",
+        "usage": "Choose a worked answer from the public menu. Search with public keywords only. For private CSV files, open csvJoinCheck and select both files on your device."
       }
     }
   }

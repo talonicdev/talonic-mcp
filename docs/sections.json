@@ -4,8 +4,20 @@
     "parentSlug": "mcp-overview",
     "title": "What an agent can do with Talonic",
     "seoTitle": "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
-    "description": "Explore the Talonic registry without a key, then connect your agent to trace data across documents and tables and build reusable checks for your workspace.",
+    "description": "Connect your agent to find real tables and fields, check permissions and trace answers to source records. Try fictional data first without an account.",
     "content": [
+      {
+        "type": "paragraph",
+        "text": "Talonic gives agents one data layer over tables, documents, mail and business systems. Connect `https://mcp.talonic.com/mcp` and sign in, then ask which tables and fields exist, which records explain a number or what a person can see. To try it on fictional data without an account, connect to `https://mcp.talonic.com/sample`. Call talonic_explore with {\"view\":\"quickstarts\"} and use the selected task on the same connection. Send only fictional inputs. If the sample returns HTTP 429, wait for Retry-After or run npx -y @talonic/mcp@latest --try locally."
+      },
+      {
+        "type": "paragraph",
+        "text": "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private."
+      },
+      {
+        "type": "paragraph",
+        "text": "Which two tables can I join without counting records twice? Run `talonic-mcp try schema-discovery` to see a synthetic example with column names, matched rows and a check for missing or duplicate keys. Run `talonic-mcp try` to browse the offline examples. Each result names the workspace tool to use after connecting."
+      },
       {
         "type": "paragraph",
         "text": "Compare two CSV exports again next week. Open `examples/replay-check/weekly.md` in the installed package or read `weekly_csv` from `talonic-mcp --guide --json`. Copy the three fictional files into a fresh private folder. The standalone CLI works offline after installation without sign-in or uploads."
@@ -6512,7 +6524,7 @@
       {
         "type": "list",
         "items": [
-          "[`talonic_discover_data`](/docs/mcp/tools/discover-data): USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup.",
+          "[`talonic_discover_data`](/docs/mcp/tools/discover-data): USE WHEN starting schema discovery.",
           "[`talonic_integrations_connectors`](/docs/mcp/tools/integrations-connectors): What the workspace can connect: per connector its slug, name, kind (source or destination), method (authorize = a browser sign-in this server can start; credentials = keys or passwords, entered by a person in the Talonic web app or sent to the REST API, never through this conversation), personal (one person's own account) and available (false = not offered on this deployment).",
           "[`talonic_integrations_connect`](/docs/mcp/tools/integrations-connect): Start connecting an account through a browser sign-in.",
           "[`talonic_integrations_connect_status`](/docs/mcp/tools/integrations-connect-status): Where a browser connect started by talonic_integrations_connect stands: status pending (the user has not finished yet), connected, failed (with error code and message), expired or cancelled.",
@@ -6720,7 +6732,7 @@
       {
         "type": "list",
         "items": [
-          "[`talonic_reconcile_records`](/docs/mcp/tools/reconcile-records): USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit.",
+          "[`talonic_reconcile_records`](/docs/mcp/tools/reconcile-records): USE WHEN checking for missing or duplicate join keys before combining two ready tables.",
           "[`talonic_data_product_update_definition`](/docs/mcp/tools/data-product-update-definition): Replace the definition of a shared data product (the keyed dataset several runs contribute to: identity, roles, readiness rules).",
           "[`talonic_data_product_runs`](/docs/mcp/tools/data-product-runs): List the runs a run-backed data product reads its rows from, with their progress (documents total, completed, failed).",
           "[`talonic_data_product_add_run`](/docs/mcp/tools/data-product-add-run): Link one more run (a structuring run or a resolution run of the workspace) to a run-backed data product; its rows appear in the product on the next read.",
@@ -7699,7 +7711,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN mapping accessible tables, columns, sources, app availability and credential scopes before a lookup. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions."
+        "text": "USE WHEN starting schema discovery. List accessible tables, columns, sources, app availability and credential scopes before choosing join keys. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions."
       },
       {
         "type": "heading",
@@ -7780,7 +7792,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN comparing two ready tables by an exact one-to-one key, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
+        "text": "USE WHEN checking for missing or duplicate join keys before combining two ready tables. Test an exact one-to-one match, optionally comparing decimal amounts in the same unit. Up to 2000 rows per table. Reports missing keys, duplicates, differences and row IDs. Counts cover all pages once. Save recipe to rerun with talonic-mcp --check file.json. Empty evidence is never a match. Separate reads, no atomic snapshot. NOT FOR many-to-many totals."
       },
       {
         "type": "heading",

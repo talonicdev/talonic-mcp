@@ -1,6 +1,62 @@
-# @talonic/mcp — MCP server for a shared data registry
+# @talonic/mcp: the Talonic MCP server, a data layer for AI agents
 
-Talonic is an MCP data registry for AI agents. Search tables and documents, trace business records to their sources and check which apps share the data.
+Talonic is an MCP server that gives AI agents one data layer over a company's tables, documents, mail and business systems. An agent can find the real tables and fields, search across sources, get answers that cite their records and see what each person is allowed to read.
+
+**Connect an agent.** The person signs in to Talonic in the browser. No API key is needed.
+
+```sh
+claude mcp add --transport http talonic https://mcp.talonic.com/mcp
+```
+
+```sh
+codex mcp add talonic --url https://mcp.talonic.com/mcp && codex mcp login talonic
+```
+
+Other clients: add `https://mcp.talonic.com/mcp` as a remote (Streamable HTTP) server.
+
+**Try it first, without an account.** Connect to `https://mcp.talonic.com/sample` for the same kind of tools on fictional, read-only data. It never opens a workspace. Do not send private data.
+
+```sh
+claude mcp add --transport http talonic-sample https://mcp.talonic.com/sample
+```
+
+On the sample, call `talonic_explore` with `{"view":"quickstarts"}`. Choose a task and use its MCP arguments on the same connection. For HTTP 429, wait for `Retry-After` or run `npx -y @talonic/mcp@latest --try` locally. Send one message at a time, up to 64 KiB.
+
+**What to ask once connected to a workspace**
+
+- Which tables and columns do we have about suppliers, and which keys join them? `talonic_discover_data`
+- Which invoices and lines explain the change in spend, with sources? `talonic_ask`
+- Which records differ between these two tables? `talonic_reconcile_records`
+- What can this person see, and what is missing? `talonic_discover_data`
+- Which of our apps use the same data? `talonic_list_apps`
+
+**Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
+
+**No files handy?** [Read seven worked answers as JSON](https://talonic.com/examples/agent-tasks/index.json) or [replay one locally](#try-a-task-before-connecting). No sign-in is needed. Use `npm view @talonic/mcp quickstarts --json` for the menu or `npm view @talonic/mcp guides --json` for the task guides.
+
+The public [MCP server homepage](https://mcp.talonic.com/) and MCP Registry publisher metadata expose the same `quickstarts` links. Use `docsSearch` with public keywords only. The six pinned tool examples under `examples` stay available separately.
+
+## Check a CSV join before adding amounts
+
+**Will joining these two CSVs double my totals?** Check your own exports locally, even when the ID columns have different names. See the matches, the records an inner join would drop and which rows would be counted twice. No upload, account or column mapping required.
+
+**In a browser** [open the CSV join checker](https://talonic.com/docs/workflows/check-data-quality) and choose both files together. You can also [save the checker](#compare-two-local-csv-files) for offline use. **From a terminal** with the package installed, run
+
+```sh
+talonic-mcp --inspect-csv orders.csv payments.csv
+```
+
+Look at each candidate pair. If `first_multiplied_left` contains `{"record":2,"copies":3}`, the second order would appear three times. If `unmatched_left` is 1, one order would disappear. Check which columns describe the same thing before summing amounts. Keep the report private.
+
+**Working with a coding agent?** [Read the CSV join skill](./skills/talonic-csv-join/SKILL.md) or add just this skill to your project with `npx skills add talonicdev/talonic-mcp --skill talonic-csv-join`. Ask which records would disappear or count twice. The skill is a guide. It installs no server and grants no file access.
+
+**Prefer SQL?** [Run the join cardinality check](./examples/join-check/README.md) with one read-only statement in SQLite, PostgreSQL or DuckDB. See why a report can drop from 42 units to 24 while counting a shipment twice.
+
+**Using Python?** [Recheck a saved join report against both files](https://talonic.com/docs/workflows/check-data-quality#python) with the standard library. The script flags a changed file or a reversed pair before it counts matches.
+
+This check works on its own, without a connected workspace.
+
+## Compare invoices and approvals
 
 **Compare two CSVs by ID and amount on your laptop.** Find mismatches even when totals agree, cite both records and [save the rules for next week](./examples/replay-check/weekly.md). No upload, account or custom code required. Node.js and npm run the standalone CLI. npm may download the package. Each file can contain up to 2,000 data records and 8 MiB.
 
@@ -20,9 +76,29 @@ Try a correction in the separate [two-row exercise](./examples/replay-check/READ
 
 [Compare your own CSV files locally](#compare-two-local-csv-files) with up to 2,000 data records and 8 MiB per file, and 1 MiB per record.
 
+## Try a task before connecting
+
+Run `npx @talonic/mcp@latest try schema-discovery` or use `talonic-mcp try schema-discovery` after installation. You get three fictional tables, the keys checked on two of them and a count of rows that match. Run `talonic-mcp try` for JSON choices. The seven examples run locally without a key or account. No workspace data is read.
+
+On the offline `--sample` MCP connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. The chosen entry's `mcp` object is ready for `tools/call`. To start directly, call `talonic_explore` with `{"view":"schema-discovery"}`. Keep synthetic evidence separate from workspace results.
+
+| Question | Local example | First workspace tool |
+|---|---|---|
+| [What tables and columns are available, and which keys can join them?](https://talonic.com/docs/data-registry/discover-tables-and-permissions) | `try schema-discovery` | `talonic_discover_data` |
+| [Which invoice amounts differ between two spreadsheets of billed and approved charges?](https://talonic.com/docs/data-registry/compare-two-tables) | `try spreadsheet-reconciliation` | `talonic_reconcile_records` |
+| [Which invoices and line items explain the monthly change in supplier spend?](https://talonic.com/docs/workflows/database-for-ai-agents) | `try database-query` | `talonic_ask` |
+| [How can I extract structured data and cited line items from an invoice PDF?](https://talonic.com/docs/workflows/extract-invoice-pdf) | `try document-capture` | `talonic_extract` |
+| [Which of my apps and dashboards depend on the same tables, lists or data sources?](https://talonic.com/docs/workflows/internal-app-data-layer) | `try shared-app-data` | `talonic_list_apps` |
+| [What data can this reader see with existing permissions, and what is missing?](https://talonic.com/docs/workflows/govern-agent-data-access) | `try data-permissions` | `talonic_discover_data` |
+| [Which missing or duplicate keys would drop or multiply rows in a join?](https://talonic.com/docs/workflows/check-data-quality) | `try data-quality` | `talonic_reconcile_records` |
+
+The document example uses prepared rows and a PDF you can check. The permissions exercise gives one reader only one month of data. Both are simulations. Check the actual reader and source before relying on a workspace result.
+
+**Start with your own files.** Run `talonic-mcp --inspect-csv left.csv right.csv` locally. Omit the second file to inspect one export. No upload or field mapping is needed. The report lists blank and repeated records and the 20 strongest overlaps. A match can multiply rows. Verify what each record means and which units apply before adding amounts. Keep the report private because it contains headers, record numbers and file fingerprints. Inspection supports up to 64 columns per file and 256 characters per header, subject to the [CSV limits](#compare-two-local-csv-files).
+
 ## Choose a workspace task
 
-[Connect a workspace](https://talonic.com/docs/data-registry) and confirm the intended reader can access the tools and records. Calls may [cost credits](https://talonic.com/pricing). For all seven guides, run `npm view @talonic/mcp guides --json` without installing the server. Request a guide with `Accept: text/markdown`.
+[Connect a workspace](https://talonic.com/docs/data-registry) and confirm the intended reader can access the tools and records. Calls may [cost credits](https://talonic.com/pricing). For the complete guide list, run `npm view @talonic/mcp guides --json` without installing the server. Request a guide with `Accept: text/markdown`.
 
 | Task | Where to start |
 | --- | --- |
@@ -139,7 +215,7 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 
 ## Compare two local CSV files
 
-**Prefer a browser?** Open `dist/talonic-csv.html` in the installed package. You can copy that single file to a private folder and use it offline. Try **Apply correction**, then use **My CSVs** for your own exports. Save the rules to repeat the comparison in the browser or with `--check-csv`. Keep reports and rules private. For a source checkout, [build the HTML file](./offline/csv/README.md) first.
+**Prefer a browser?** Open `dist/talonic-csv.html` in the installed package. You can copy that single file to a private folder and use it offline. Choose two CSVs to review possible joins and save the check as JSON. For the fictional exercise, choose **Example**, then **Apply correction**. Save the rules to repeat the comparison in the browser or with `--check-csv`. Keep reports and rules private. For a source checkout, [build the HTML file](./offline/csv/README.md) first.
 
 ```sh
 npx -y @talonic/mcp@latest --compare-csv orders.csv OrderID invoices.csv Reference

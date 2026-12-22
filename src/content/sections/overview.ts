@@ -14,8 +14,20 @@ export const sections: RawSection[] = [
     title: "What an agent can do with Talonic",
     seoTitle: "Talonic MCP Server: What Your AI Agent Can Do — Talonic",
     description:
-      "Explore the Talonic registry without a key, then connect your agent to trace data across documents and tables and build reusable checks for your workspace.",
+      "Connect your agent to find real tables and fields, check permissions and trace answers to source records. Try fictional data first without an account.",
     content: [
+      {
+        type: "paragraph",
+        text: 'Talonic gives agents one data layer over tables, documents, mail and business systems. Connect `https://mcp.talonic.com/mcp` and sign in, then ask which tables and fields exist, which records explain a number or what a person can see. To try it on fictional data without an account, connect to `https://mcp.talonic.com/sample`. Call talonic_explore with {"view":"quickstarts"} and use the selected task on the same connection. Send only fictional inputs. If the sample returns HTTP 429, wait for Retry-After or run npx -y @talonic/mcp@latest --try locally.',
+      },
+      {
+        type: "paragraph",
+        text: "Will joining two CSVs count orders twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on the two exports. See which columns share values, how often a record would appear and which records would disappear. No upload or sign-in. Confirm the keys mean the same thing before adding amounts. Keep the report private.",
+      },
+      {
+        type: "paragraph",
+        text: "Which two tables can I join without counting records twice? Run `talonic-mcp try schema-discovery` to see a synthetic example with column names, matched rows and a check for missing or duplicate keys. Run `talonic-mcp try` to browse the offline examples. Each result names the workspace tool to use after connecting.",
+      },
       {
         type: "paragraph",
         text: "Compare two CSV exports again next week. Open `examples/replay-check/weekly.md` in the installed package or read `weekly_csv` from `talonic-mcp --guide --json`. Copy the three fictional files into a fresh private folder. The standalone CLI works offline after installation without sign-in or uploads.",

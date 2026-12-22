@@ -36,9 +36,11 @@ const approvalIntro =
 export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPair): string {
   return [
     "# Talonic data registry for coding agents",
+    "Talonic gives agents one data layer over tables, documents, mail and business systems. In a connected workspace, start with `talonic_discover_data` to see real tables, fields and access. Use `talonic_ask` for a cited answer and `talonic_reconcile_records` to compare two tables. To try fictional data without an account, connect to `https://mcp.talonic.com/sample`.",
     "[Read the task index](" +
       pkg.examples.url +
       ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
+    "Will a join count rows twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on your own exports. No upload or account. Inspect `inner_join_rows`, `unmatched_left` and `first_multiplied_left` for possible losses and repeated records. Check both sides. Do not infer a relationship from overlap alone.",
     "For a weekly CSV comparison, open `examples/replay-check/weekly.md` in the installed package. The standalone CLI returns that guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Use a fresh private directory. No sign-in or upload is needed.",
     ...(approvalPair
       ? [approvalIntro]
@@ -50,6 +52,17 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
     ...(approvalPair
       ? []
       : [
+          "## Try a task before connecting",
+          "Read [seven worked answers](" +
+            pkg.quickstarts.url +
+            ") without installing anything. For the menu and public guide links, run `npm view @talonic/mcp quickstarts --json`.",
+          'On the offline `--sample` connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. Use the selected `mcp` object for `tools/call`. The results are synthetic.',
+          "Run `talonic-mcp try` to list the offline tasks. Use `talonic-mcp try schema-discovery` to inspect a relationship on synthetic data. Each result includes the next authorized workspace tool and what to verify. No account or API request is needed.",
+          Object.values(pkg.guides)
+            .flatMap((g) =>
+              "try" in g ? ["- `talonic-mcp try " + g.try + "` · " + g.question] : [],
+            )
+            .join("\n"),
           "## Choose a workspace task",
           "Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.",
           Object.values(pkg.guides)
@@ -76,6 +89,8 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
         ].join("\n"),
       ),
     "## Compare local CSV files without an account",
+    "For join cardinality and fanout, open `examples/join-check/README.md`. A self-contained SQL statement checks a fictional shipment ledger. The two example CSVs use different names for the same key. A repeated shipment adds 10 units while dropped records lose 28. The inner join returns 24 of the original 42 units, including a duplicate.",
+    "With permission, start with `talonic-mcp --inspect-csv left.csv right.csv`. No header names are needed. Check blanks, repeated values and at most 20 possible joins across up to 64 columns on each side. The output includes headers and record numbers, so keep it private. Exact overlap cannot prove that two columns mean the same thing.",
     "With permission, run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` using exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Cite one-based data records after the header.",
     'For amounts in the same unit, append `--amount leftAmount rightAmount`. If both exports use formatted values like `"£1,025.25"`, also append `--locale en-GB --currency "£"`. Every amount must carry that symbol. Invalid amounts prevent totals. Verify separate currency columns and period coverage independently.',
     "Save the JSON `recipe` or append `--recipe-only` for settings and baseline fingerprints. Keep it private. Run `talonic-mcp --check-csv rules.json left.csv right.csv` with new exports in the same roles. Reordering alone can change `changed_since_baseline`. Append `--review` for a private text report. Nothing is scheduled.",

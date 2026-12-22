@@ -42,6 +42,7 @@ import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer, makeTaggedFetch } from "./server-factory.js"
+import { createPreviewServer } from "./preview/server.js"
 import { initializeEvent, recordInitialize } from "./initialize-count.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
 import {
@@ -76,6 +77,9 @@ import index from "../tasks.json" with { type: "json" }
 if (!(globalThis as { crypto?: unknown }).crypto) {
   Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true })
 }
+
+const WORKSPACE_AUTH =
+  "For a workspace, provide a Talonic API key or an OAuth 2.1 access token in the Authorization: Bearer header. Keep credentials out of URLs."
 
 const PORT = Number(process.env["PORT"] ?? 3000)
 
@@ -695,6 +699,7 @@ function asWidgetTemplateRead(parsed: unknown): { uri: string; id: unknown } | n
  *  - POST `/` or `/mcp`                   MCP Streamable HTTP (stateless)
  *  - DELETE `/` or `/mcp`                 no-op 200 (no session to terminate)
  *  - GET `/mcp` (SSE)                     405 (stateless: use POST)
+ *  - POST `/sample`                       fictional data over MCP, no sign-in
  *
  * Serving the MCP protocol at both `/` and `/mcp` keeps the connector
  * working whether a directory entry registers the bare origin or appends
@@ -769,11 +774,37 @@ export interface CreateRequestHandlerOptions {
   toolGroupsAccess?: (token: string) => Promise<readonly string[]>
   /** Override the credential check that answers 401 (primarily for tests). */
   tokenAccepted?: (token: string) => Promise<boolean>
+  /** Monotonic clock for exercising the public sample budget. */
+  sampleClock?: () => number
 }
 
 export function createRequestHandler(
   options: CreateRequestHandlerOptions = {},
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  // Share one small budget across anonymous previews per server. No IP, client
+  // ID or credential is needed. A burst can accommodate several complete tours.
+  const sampleClock = options.sampleClock ?? (() => performance.now())
+  const sampleBurst = 64
+  const samplesPerSecond = 32
+  let available = sampleBurst
+  let last = sampleClock()
+  let inFlight = 0
+  function admitSample(res: ServerResponse) {
+    const now = sampleClock()
+    available = Math.min(sampleBurst, available + ((now - last) * samplesPerSecond) / 1000)
+    last = now
+    if (available < 1 || inFlight >= 32) return false
+    available--
+    inFlight++
+    // Include slow bodies and clients that disconnect before parsing finishes.
+    const deadline = setTimeout(() => res.destroy(), 10_000).unref()
+    res.once("close", () => {
+      clearTimeout(deadline)
+      inFlight--
+    })
+    return true
+  }
+
   // The handshake advertises capabilities and instructions, never a tool list.
   // Limit it to the flags used by buildServerInstructions. A slow workspace
   // report must not time out initialize before the first prompt can be seen.
@@ -1045,13 +1076,15 @@ export function createRequestHandler(
             name: SERVER_NAME,
             version: VERSION,
             description:
-              "Talonic MCP data registry. Find tables, search across documents and connected sources, extract structured data, reconcile records and draft internal apps. Inspect synthetic examples without signing in.",
+              "Talonic MCP data registry. Find tables and columns across sources, extract data from documents and reconcile records. Inspect a synthetic answer without signing in or check CSV joins on your device.",
             mcp_endpoint: "/mcp",
+            sample_mcp_endpoint: "/sample",
             health_endpoint: "/health",
             oauth_protected_resource_endpoint: "/.well-known/oauth-protected-resource",
-            auth: "Provide a Talonic API key (tlnc_...) or an OAuth 2.1 access token via Authorization: Bearer ... header. API keys may also be passed via ?apiKey=tlnc_... query param; never put OAuth tokens in URLs.",
+            auth: WORKSPACE_AUTH,
             docs: "https://talonic.com/docs/mcp",
             registry_docs: REGISTRY_DOCS,
+            quickstarts: pkg.quickstarts,
             examples,
           }),
         )
@@ -1081,12 +1114,12 @@ export function createRequestHandler(
     // ── Only serve MCP at `/mcp` or `/` ───────────────────────────────
     // Accepting both keeps the connector working whether a directory entry
     // registers `https://mcp.talonic.com` (bare origin) or appends `/mcp`.
-    if (path !== "/mcp" && path !== "/") {
+    if (path !== "/mcp" && path !== "/" && path !== "/sample") {
       res.writeHead(404, { "Content-Type": "application/json" })
       res.end(
         JSON.stringify({
           error: "not_found",
-          message: `No route for ${path}. Use /mcp (or /) for the MCP endpoint or /health for status.`,
+          message: `No route for ${path}. Use /mcp (or /) for the MCP endpoint, /sample to try fictional data without signing in or /health for status.`,
         }),
       )
       return
@@ -1119,6 +1152,65 @@ export function createRequestHandler(
           message: "This MCP endpoint is stateless; send JSON-RPC over POST.",
         }),
       )
+      return
+    }
+
+    // ── Public sample ─────────────────────────────────────────────────
+    // Lets an agent or a directory check try real tool calls before anyone
+    // signs in. It never reads the Authorization header, so a credential sent
+    // here cannot reach a workspace. Single small messages only.
+    if (path === "/sample") {
+      if (req.method !== "POST") {
+        res.writeHead(405, { Allow: "POST, DELETE, OPTIONS" })
+        res.end()
+        return
+      }
+      if (!admitSample(res)) {
+        res.writeHead(429, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": "1",
+          "Access-Control-Expose-Headers": "Retry-After",
+          Connection: "close",
+        })
+        res.end(
+          JSON.stringify({
+            error: "sample_busy",
+            message:
+              "Retry after one second or run npx -y @talonic/mcp@latest --try for fictional examples.",
+          }),
+        )
+        return
+      }
+      const text = await readBody(req, MAX_ANON_BODY_BYTES)
+      if (res.destroyed) return
+      let message: unknown
+      try {
+        message = text === null ? null : JSON.parse(text)
+      } catch {
+        message = null
+      }
+      if (!message || typeof message !== "object" || Array.isArray(message)) {
+        res.writeHead(text === null ? 413 : 400, {
+          "Content-Type": "application/json",
+          Connection: "close",
+        })
+        res.end(
+          JSON.stringify({
+            error: text === null ? "payload_too_large" : "bad_request",
+            message: "Send one JSON-RPC message of up to 64 KB.",
+          }),
+        )
+        return
+      }
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
+      const sample = createPreviewServer(false, true)
+      res.on("close", () => {
+        void transport.close()
+        void sample.close()
+      })
+      await sample.connect(transport)
+      await transport.handleRequest(req, res, message)
       return
     }
 
@@ -1200,7 +1292,8 @@ export function createRequestHandler(
         JSON.stringify({
           error: "unauthorized",
           message:
-            "Provide a Talonic API key (tlnc_...) or an OAuth 2.1 access token via Authorization: Bearer ... header. API keys may also be passed via ?apiKey=tlnc_... query param; never put OAuth tokens in URLs.",
+            WORKSPACE_AUTH +
+            " To try fictional data first without signing in, connect to https://mcp.talonic.com/sample.",
         }),
       )
       return

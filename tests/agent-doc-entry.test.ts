@@ -28,11 +28,43 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
       expect(client.getInstructions()).toContain(uri)
       const listed = await client.listResources()
       expect(listed.resources.filter((item) => item.uri === uri)).toHaveLength(1)
+      const menuUri = "talonic://docs/registry/quickstarts.json"
+      expect(listed.resources.some((item) => item.uri === menuUri)).toBe(mode === "sample")
+      if (mode === "sample") {
+        const { structuredContent: menu } = await client.callTool({
+          name: "talonic_explore",
+          arguments: { view: "quickstarts" },
+        })
+        const [item] = (await client.readResource({ uri: menuUri })).contents
+        if (!item || !("text" in item)) throw Error("Missing quickstarts")
+        expect(menu).toEqual(JSON.parse(String(item.text)))
+        expect(menu?.quickstarts).toHaveLength(7)
+        expect(
+          (await client.callTool({ name: "talonic_explore", arguments: { view: "../data.csv" } }))
+            .isError,
+        ).toBe(true)
+      }
+      if (mode === "approvals") {
+        expect(
+          (await client.callTool({ name: "talonic_explore", arguments: { view: "quickstarts" } }))
+            .isError,
+        ).toBe(true)
+      }
       const tasksUri = "talonic://docs/registry/tasks.json"
       const sample = mode === "sample" || mode === "approvals"
       expect(client.getInstructions()?.includes('talonic_explore with {"view":"tasks"}')).toBe(
         sample,
       )
+      if (!sample) {
+        const opening = client.getInstructions()?.slice(0, 360)
+        expect(opening).toContain("talonic_discover_data with {}")
+        expect(opening).toContain("Verify row access separately")
+        const { tools } = await client.listTools()
+        const discover = tools.find((t) => t.name === "talonic_discover_data")
+        expect(discover).toBeDefined()
+        expect(discover?.inputSchema.required ?? []).toEqual([])
+        expect(discover?.annotations?.readOnlyHint).toBe(true)
+      }
       const resources = listed.resources.filter((item) => item.uri === tasksUri)
       expect(resources).toHaveLength(sample ? 1 : 0)
       expect(client.getInstructions()?.includes(tasksUri)).toBe(sample)
@@ -120,4 +152,14 @@ it("points repository agents and shipped skills at live documentation", () => {
       expect(read("investigate")).toContain(guide + "#" + anchor)
     expect(read("reusable-check")).toContain(guide + "#reuse")
   }
+})
+
+it("lists the hosted server and the local package under one registry entry", () => {
+  const registry = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
+  expect(registry.remotes).toEqual([
+    { type: "streamable-http", url: "https://mcp.talonic.com/mcp" },
+  ])
+  expect(registry.packages[0].identifier).toBe("@talonic/mcp")
+  // The official registry rejects longer descriptions.
+  expect(registry.description.length).toBeLessThanOrEqual(100)
 })

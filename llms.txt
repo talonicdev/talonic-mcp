@@ -1,6 +1,10 @@
 # Talonic data registry for coding agents
 
+Talonic gives agents one data layer over tables, documents, mail and business systems. In a connected workspace, start with `talonic_discover_data` to see real tables, fields and access. Use `talonic_ask` for a cited answer and `talonic_reconcile_records` to compare two tables. To try fictional data without an account, connect to `https://mcp.talonic.com/sample`.
+
 [Read the task index](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json) for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.
+
+Will a join count rows twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on your own exports. No upload or account. Inspect `inner_join_rows`, `unmatched_left` and `first_multiplied_left` for possible losses and repeated records. Check both sides. Do not infer a relationship from overlap alone.
 
 For a weekly CSV comparison, open `examples/replay-check/weekly.md` in the installed package. The standalone CLI returns that guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Use a fresh private directory. No sign-in or upload is needed.
 
@@ -10,17 +14,35 @@ Run `talonic-mcp --guide --json` for six tasks with CLI arguments, result paths 
 
 For an interactive session, read the resource `talonic://docs/registry`. These examples use the default synthetic sample. Omit TALONIC_API_KEY. Start the installed executable with the mcp.args from its JSON guide. Only tasks marked mcp.paginated use next as a cursor. Do not send private data.
 
+## Try a task before connecting
+
+Read [seven worked answers](https://talonic.com/examples/agent-tasks/index.json) without installing anything. For the menu and public guide links, run `npm view @talonic/mcp quickstarts --json`.
+
+On the offline `--sample` connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. Use the selected `mcp` object for `tools/call`. The results are synthetic.
+
+Run `talonic-mcp try` to list the offline tasks. Use `talonic-mcp try schema-discovery` to inspect a relationship on synthetic data. Each result includes the next authorized workspace tool and what to verify. No account or API request is needed.
+
+- `talonic-mcp try database-query` · Which invoices and line items explain the monthly change in supplier spend?
+- `talonic-mcp try data-permissions` · What data can this reader see with existing permissions, and what is missing?
+- `talonic-mcp try document-capture` · How can I extract structured data and cited line items from an invoice PDF?
+- `talonic-mcp try spreadsheet-reconciliation` · Which invoice amounts differ between two spreadsheets of billed and approved charges?
+- `talonic-mcp try shared-app-data` · Which of my apps and dashboards depend on the same tables, lists or data sources?
+- `talonic-mcp try schema-discovery` · What tables and columns are available, and which keys can join them?
+- `talonic-mcp try data-quality` · Which missing or duplicate keys would drop or multiply rows in a join?
+
 ## Choose a workspace task
 
 Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.
 
-- [Which records explain this number?](https://talonic.com/docs/workflows/database-for-ai-agents) `talonic_ask` — Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database.
-- [Which tables can this agent read for this user?](https://talonic.com/docs/workflows/govern-agent-data-access) `talonic_discover_data` — Check actual row visibility as the intended reader. Leave grants unchanged.
+- [Which invoices and line items explain the monthly change in supplier spend?](https://talonic.com/docs/workflows/database-for-ai-agents) `talonic_ask` — Open the citations and report missing evidence. Confirm workspace availability before relying on a particular database.
+- [What data can this reader see with existing permissions, and what is missing?](https://talonic.com/docs/workflows/govern-agent-data-access) `talonic_discover_data` — Check actual row visibility as the intended reader. Leave grants unchanged.
 - [Which tables and documents mention this reference?](https://talonic.com/docs/data-registry/search-tables-and-documents) `talonic_search_across_sources` — Cite record identifiers. Check the original document before treating a match as evidence.
-- [How can I extract structured data from an invoice PDF?](https://talonic.com/docs/workflows/extract-invoice-pdf) `talonic_extract` — Verify each line against the original page. Flag missing citations.
-- [Which records differ between two tables?](https://talonic.com/docs/data-registry/compare-two-tables) `talonic_reconcile_records` — Check duplicates and missing keys. Compare amounts separately when matching by ID.
-- [Which of my Talonic apps and screens share data?](https://talonic.com/docs/workflows/internal-app-data-layer) `talonic_list_apps` — Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions.
+- [How can I extract structured data and cited line items from an invoice PDF?](https://talonic.com/docs/workflows/extract-invoice-pdf) `talonic_extract` — Verify each line against the original page. Flag missing citations.
+- [Which invoice amounts differ between two spreadsheets of billed and approved charges?](https://talonic.com/docs/data-registry/compare-two-tables) `talonic_reconcile_records` — Check duplicates and missing keys. Compare amounts separately when matching by ID.
+- [Which of my apps and dashboards depend on the same tables, lists or data sources?](https://talonic.com/docs/workflows/internal-app-data-layer) `talonic_list_apps` — Flag partial inventories. Inspect linked lists with talonic_get_app and check each reader’s permissions.
 - [How do I build an internal app from two tables?](https://talonic.com/docs/workflows/internal-app-data-layer) `talonic_build_app_draft` — Verify the input bindings and worker permissions. A draft installs nothing.
+- [What tables and columns are available, and which keys can join them?](https://talonic.com/docs/data-registry/discover-tables-and-permissions) `talonic_discover_data` — Check what a row represents, compare the proposed keys and flag repeated or missing records before adding amounts.
+- [Which missing or duplicate keys would drop or multiply rows in a join?](https://talonic.com/docs/workflows/check-data-quality) `talonic_reconcile_records` — Identify missing and duplicate keys on both sides. Hold a total if the relationship is incomplete.
 
 ## [Discover connected tables and permissions with MCP](https://talonic.com/docs/data-registry#inventory)
 Run `npx -y @talonic/mcp@latest --try talonic_discover_data` for this example alone.
@@ -68,6 +90,10 @@ Prepare an app manifest and external worker instructions. No installation or pub
 After authorization: Reconcile permitted workspace tables first. Reuse the verified left and right bindings and choose an app name. Inspect validation and the required worker. Draft only.
 
 ## Compare local CSV files without an account
+
+For join cardinality and fanout, open `examples/join-check/README.md`. A self-contained SQL statement checks a fictional shipment ledger. The two example CSVs use different names for the same key. A repeated shipment adds 10 units while dropped records lose 28. The inner join returns 24 of the original 42 units, including a duplicate.
+
+With permission, start with `talonic-mcp --inspect-csv left.csv right.csv`. No header names are needed. Check blanks, repeated values and at most 20 possible joins across up to 64 columns on each side. The output includes headers and record numbers, so keep it private. Exact overlap cannot prove that two columns mean the same thing.
 
 With permission, run `talonic-mcp --compare-csv left.csv leftKey right.csv rightKey` using exact headers. Use two distinct UTF-8 comma-separated files with up to 2,000 data records and 8 MiB each, and 1 MiB per record. Cite one-based data records after the header.
 

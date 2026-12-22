@@ -10,6 +10,7 @@ import {
   type CsvRecipe,
   type CsvTable,
 } from "../../src/csv-check.js"
+import { inspectTables } from "../../src/csv-inspection.js"
 import { reviewCsv } from "../../src/csv-review.js"
 
 type Side = "left" | "right"
@@ -18,6 +19,7 @@ type Input = { table: CsvTable; sha256: string }
 export type Request =
   | { kind: "inspect"; file: File; side: Side }
   | { kind: "rules"; file: File }
+  | { kind: "overlap"; left: File; right: File }
   | { kind: "compare"; left: File; right: File; rules: CsvRecipe }
 
 async function sha256(bytes: ArrayBuffer) {
@@ -115,8 +117,6 @@ export async function execute(req: Request) {
     }
     return { kind: "rules", rules: recipe(raw) } as const
   }
-  const rules = recipe(req.rules)
-  const reader = csvReader(rules)
   const left = await load(req.left, "left")
   const right = await load(req.right, "right")
   if (left.sha256 === right.sha256 && req.left.name === req.right.name) {
@@ -124,6 +124,18 @@ export async function execute(req: Request) {
       "These exports have the same name and contents. Choose two independent files with distinct names.",
     )
   }
+  if (req.kind === "overlap")
+    return {
+      kind: "overlap",
+      check: {
+        mode: "inspection",
+        sources: [left.sha256, right.sha256],
+        ...inspectTables(left.table, right.table),
+      },
+      sameBytes: left.sha256 === right.sha256,
+    } as const
+  const rules = recipe(req.rules)
+  const reader = csvReader(rules)
   const report = csvReport(
     rules,
     await source(left, "left", rules, reader),

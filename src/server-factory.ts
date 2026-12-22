@@ -496,9 +496,9 @@ export function buildServerInstructions(opts: {
 }): string {
   return [
     GUIDE_HINT,
-    "Talonic connects tables, documents, sources and apps in a permission-aware data registry.",
+    "For schema discovery, call talonic_discover_data with {} to find accessible tables and columns. Verify row access separately.",
+    "Use talonic_search_across_sources for table and document evidence. Check exact one-to-one keys with talonic_reconcile_records.",
     "Extract schema-validated JSON with per-field confidence and source provenance, or ask questions about workspace documents.",
-    "Map permissions with talonic_discover_data. Use talonic_search_across_sources for table and document evidence, talonic_reconcile_records for exact joins and talonic_build_app_draft for a reusable check.",
     ...(opts.includeThreadTools
       ? ["Review assistant access history with talonic_monitor_mcp."]
       : []),

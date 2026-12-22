@@ -48,7 +48,7 @@ function download(name: string, data: string, type: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(obj), 30000)
 }
-type Job = "left" | "right" | "rules" | "compare"
+type Job = "overlap" | "left" | "right" | "rules" | "compare"
 type Side = "left" | "right"
 type Report = Extract<Result, { kind: "report" }>
 const pending = new Map<Job, Worker>()
@@ -164,6 +164,7 @@ function populate(s: Slot, desired?: CsvRecipe["left"]) {
   } else s.issue.textContent = ""
 }
 function clearSlot(s: Slot) {
+  resetOverlap()
   cancel(s.side)
   s.file = undefined
   s.input.value = ""
@@ -175,7 +176,187 @@ function clearSlot(s: Slot) {
 function binding(s: Slot) {
   return { key: s.key.value, ...(s.amount.value ? { amount: s.amount.value } : {}) }
 }
+function resetOverlap() {
+  cancel("overlap")
+  show("overlap", false)
+  say("overlapTitle", "")
+  say("overlapFiles", "")
+  say("overlapHint", "")
+  byId("overlapList").replaceChildren()
+  byId("morePairs")?.remove()
+  show("downloadCheck", false)
+  button("saveCheck").onclick = null
+}
+
+function inspectPair() {
+  resetOverlap()
+  if (!left.file || !right.file || baseline) return
+  run("overlap", { kind: "overlap", left: left.file, right: right.file }, (r) => {
+    show("overlap", true)
+    if (r.kind !== "overlap") {
+      say("overlapTitle", "No column suggestions")
+      say("overlapHint", r.kind === "error" ? r.message : "Try choosing the files again.")
+      return
+    }
+    const { check } = r
+    button("saveCheck").onclick = () => {
+      if (!baseline && left.file && right.file)
+        download("join-check.json", JSON.stringify(check, null, 2) + "\n", "application/json")
+    }
+    show("downloadCheck", true)
+    const exact = check.one_to_one_pairs ?? 0
+    const pairs = check.candidates ?? []
+    const only = pairs.length === 1 ? pairs[0] : undefined
+    const repeats = only && (only.repeats_left_rows || only.repeats_right_rows)
+    const missing = (only?.unmatched_left ?? 0) + (only?.unmatched_right ?? 0)
+    if (left.file && right.file)
+      say(
+        "overlapFiles",
+        "First · " + safe(left.file.name) + "   /   Second · " + safe(right.file.name),
+      )
+    say(
+      "overlapTitle",
+      repeats
+        ? "This join would repeat records"
+        : exact
+          ? count(exact, "possible one-to-one match", "possible one-to-one matches")
+          : pairs.length
+            ? "No complete one-to-one match"
+            : "No shared nonblank values",
+    )
+    say(
+      "overlapHint",
+      [
+        r.sameBytes ? "These files have identical contents." : "",
+        missing ? count(missing, "record") + " would drop out of an inner join." : "",
+        !pairs.length
+          ? "Check the period, format and sources before comparing."
+          : exact > 1
+            ? "Several pairs fit. Confirm which one identifies a record."
+            : "Confirm these columns mean the same thing before combining rows.",
+        check.truncated ? "Showing 20 of " + check.overlapping_pairs + " pairs." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    )
+    const list = byId("overlapList")
+    function facts(name: string, side: typeof check.left, n: number, records: number[]) {
+      const col = side.columns.find((c) => c.name === name)!
+      const details = []
+      if (n) details.push(n + " unmatched (records " + records.join(", ") + ")")
+      if (col.missing)
+        details.push(col.missing + " blank (records " + col.first_blank_records.join(", ") + ")")
+      if (col.duplicate_extras)
+        details.push(
+          count(col.duplicate_extras, "repeat") +
+            " (records " +
+            col.first_duplicate_pairs.map(([a, b]) => a + " and " + b).join(", ") +
+            ")",
+        )
+      return details.join(" · ")
+    }
+    for (const [i, pair] of pairs.entries()) {
+      if (i === 3) {
+        const more = document.createElement("button")
+        more.id = "morePairs"
+        more.type = "button"
+        more.textContent = "Show " + (pairs.length - 3) + " more"
+        more.onclick = () => {
+          for (const item of list.querySelectorAll("li")) item.hidden = false
+          more.remove()
+        }
+        list.after(more)
+      }
+      const line = document.createElement("li")
+      line.hidden = i >= 3
+      const info = document.createElement("div")
+      const name = document.createElement("strong")
+      name.textContent = safe(pair.left) + " ↔ " + safe(pair.right)
+      info.append(name)
+      const add = (value: string) => {
+        const p = document.createElement("p")
+        p.textContent = value
+        info.append(p)
+      }
+      add(
+        count(pair.shared_distinct, "shared value") +
+          " · " +
+          count(pair.inner_join_rows, "joined row") +
+          " · Matched rows are " +
+          pair.matched_cardinality.replaceAll("_", " ") +
+          (pair.complete_one_to_one
+            ? " · All records pair"
+            : pair.repeats_left_rows || pair.repeats_right_rows
+              ? " · A join repeats records"
+              : " · Incomplete"),
+      )
+      const explain = (
+        label: string,
+        extra: number,
+        records: { record: number; copies: number }[],
+      ) => {
+        if (!extra) return
+        const risk = document.createElement("p")
+        risk.className = "risk"
+        risk.textContent =
+          label +
+          " · " +
+          count(extra, "extra copy", "extra copies") +
+          ". " +
+          records
+            .map(({ record, copies }) => "Record " + record + " appears " + copies + " times")
+            .join(". ") +
+          "."
+        info.append(risk)
+      }
+      explain("First file", pair.extra_left_copies, pair.first_multiplied_left)
+      explain("Second file", pair.extra_right_copies, pair.first_multiplied_right)
+      const a = facts(pair.left, check.left, pair.unmatched_left, pair.first_unmatched_left)
+      const b = facts(pair.right, check.right!, pair.unmatched_right, pair.first_unmatched_right)
+      if (a) add("First file · " + a)
+      if (b) add("Second file · " + b)
+      const use = document.createElement("button")
+      use.type = "button"
+      use.textContent = "Check keys"
+      use.setAttribute("aria-label", "Check keys " + name.textContent)
+      use.onclick = () => {
+        if (baseline || !line.isConnected || !left.file || !right.file) return
+        populate(left, { key: pair.left })
+        populate(right, { key: pair.right })
+        compareOwn()
+      }
+      line.append(info, use)
+      list.append(line)
+    }
+    const heading = byId("overlapTitle")
+    const bounds = heading.getBoundingClientRect()
+    // A replacement may have been chosen below the previous results.
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight)
+      heading.scrollIntoView({ block: "start" })
+  })
+}
+
+function pairMode(initial: boolean) {
+  show("startPair", initial)
+  show("selectedFiles", !initial)
+  input("pairInput").value = ""
+  say("pairIssue", "")
+}
+
+function choosePair(files: File[]) {
+  if (!files.length) return
+  if (files.length > 2) {
+    input("pairInput").value = ""
+    say("pairIssue", "Choose two exports at a time.")
+    return
+  }
+  selectFile(left, files[0]!)
+  if (files[1]) selectFile(right, files[1])
+  else right.pick.focus()
+}
+
 function selectFile(s: Slot, file: File) {
+  pairMode(false)
   const previous = s.key.value ? binding(s) : undefined
   clearSlot(s)
   invalidate()
@@ -192,11 +373,14 @@ function selectFile(s: Slot, file: File) {
     s.pick.querySelector("span")!.textContent =
       safe(file.name) + " · " + count(result.records, "record")
     populate(s, baseline?.[s.side] ?? previous)
+    inspectPair()
   })
 }
 function setRules(next?: CsvRecipe) {
   invalidate()
   baseline = next
+  if (next) pairMode(false)
+  inspectPair()
   locale.disabled = currency.disabled = !!next
   const format = next?.locale ?? ""
   if (!Array.from(locale.options).some((o) => o.value === format))
@@ -301,9 +485,14 @@ function mode(demo: boolean) {
   show("files", !demo)
   button("sample").setAttribute("aria-pressed", String(demo))
   button("custom").setAttribute("aria-pressed", String(!demo))
-  say("heading", demo ? "Do the invoices match?" : "Compare two CSV exports")
+  pairMode(true)
+  say("heading", demo ? "Do the invoices match?" : "Will this join count rows twice?")
   if (demo) example(false)
-  else say("subtitle", "Your files stay on this device. Choose two exports or load saved rules.")
+  else
+    say(
+      "subtitle",
+      "Check two CSVs for matching columns, repeated IDs and missing rows. Your files stay on this device.",
+    )
 }
 
 function render(result: Report) {
@@ -519,6 +708,23 @@ for (const s of slots) {
       invalidate()
     }
 }
+const pickPair = button("pickPair")
+pickPair.onclick = () => input("pairInput").click()
+input("pairInput").onchange = () => choosePair(Array.from(input("pairInput").files ?? []))
+button("separate").onclick = () => {
+  pairMode(false)
+  left.pick.focus()
+}
+pickPair.ondragover = (e) => {
+  e.preventDefault()
+  pickPair.classList.add("drag")
+}
+pickPair.ondragleave = () => pickPair.classList.remove("drag")
+pickPair.ondrop = (e) => {
+  e.preventDefault()
+  pickPair.classList.remove("drag")
+  choosePair(Array.from(e.dataTransfer?.files ?? []))
+}
 window.addEventListener("dragover", (e) => e.preventDefault())
 window.addEventListener("drop", (e) => e.preventDefault())
 locale.onchange = invalidate
@@ -565,4 +771,4 @@ button("text").onclick = () => {
 button("json").onclick = () => {
   if (current) download("review.json", JSON.stringify(current.report) + "\n", "application/json")
 }
-mode(true)
+mode(location.hash === "#example")

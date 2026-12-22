@@ -26,6 +26,14 @@ The five default outputs share one snapshot. The approval example has different 
 
 To reproduce with Node.js 18 or newer, run `npx -y @talonic/mcp@latest --try` or append a tool name from a file above. The separate approval scenario uses `npx -y @talonic/mcp@latest --check-approvals`. Exit 2 means review the evidence. Never pass private inputs to these examples.
 
+## Find tables and fields across business systems
+
+Read the [schema discovery guide](https://talonic.com/docs/data-registry/discover-tables-and-permissions) for a three-table example. Start with the reader’s question. On an authorized connection, call `talonic_discover_data` with `{}` before naming any fields. Check each link against visible source records. Treat unavailable connections as unknown and stop at denied reads. For one known database, its built-in catalog may suffice.
+
+## Discover keys before joining two local exports
+
+With permission, use the installed CLI’s `--inspect-csv left.csv right.csv` option, when available, or open the [local CSV join checker guide](https://talonic.com/docs/workflows/check-data-quality). No upload or sign-in required. Inspect `matched_cardinality`, unmatched records and extra copies in each direction. If file names, column names or meanings are ambiguous, report the alternatives and verify them before adding amounts. A pair with no repeated keys can still drop records. Keep all local output private.
+
 ## Compare two local exports
 
 The sample plugin only reads bundled examples. For a weekly check, the separate CLI may provide a guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Keep these separate from the 32 paired IDs in the approval snapshot. If the installed CLI lacks this guide, check `--help` for the CSV commands. With permission to download and execute the package, substitute `npx -y @talonic/mcp@latest` for `talonic-mcp`.

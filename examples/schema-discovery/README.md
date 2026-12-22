@@ -1,0 +1,43 @@
+# Find real tables and fields across business systems with MCP
+
+Which property is work order `WO-50480` for? The jobs table has no property column. Guessing a column name would give the agent the wrong query.
+
+## Try schema discovery without an account
+
+Read the [sample inventory](../../skills/talonic-registry/references/talonic_discover_data.json) and [key comparison](../../skills/talonic-registry/references/talonic_reconcile_records.json) directly. Or, with Node.js 18 or newer, run these two commands without setting an API key. The first download needs network access. Both commands use fictional records.
+
+```sh
+npx -y @talonic/mcp@0.1.167 --try talonic_discover_data
+npx -y @talonic/mcp@0.1.167 --check-sample
+```
+
+Look at the returned table IDs, status and field names. In the [three source tables](https://talonic.com/registry-sample.json), each row starts with a record ID. The remaining values follow the listed columns.
+
+| Table | Record ID | Check | Follow |
+| --- | ---: | --- | --- |
+| `Maintenance/jobs` | 1 | `JobRef` is `WO-50480` | `IssueId` is `FX-101839` |
+| `Maintenance/issues` | 1 | `IssueId` is `FX-101839` | `PropertyRef` is `PRP-21346` |
+| `Property/properties` | 448 | `Property ID` is `PRP-21346` | This is the property for that work order. |
+
+The comparison checks the **first** relationship. All 32 jobs match an issue by `IssueId`. Check the second link separately. Different field names can identify the same property. Several issues can also point to one property. Check how many records match before adding any amounts.
+
+## Ask about your own systems
+
+With permission, connect the [Talonic MCP server](https://talonic.com/docs/data-registry/discover-tables-and-permissions) as the intended reader. Ask your agent to find the table IDs and fields needed to answer the question, check access, then cite the records behind each link. You can start without supplying a schema.
+
+1. Call `talonic_discover_data` with `{}`. Inspect available tables, their IDs, columns, source types and status. A null `sources` value means the list of connections is unknown.
+2. Check what each row represents. Metadata visibility does not establish access to a record. Stop at a denied read and explain what remains unverified.
+3. For an expected one-to-one link between two ready tables of up to 2,000 rows each, use `talonic_reconcile_records`. The sample arguments below work on the sample server. Use current authorized table IDs and field names on the connected server.
+
+```json
+{
+  "left": { "table_id": "Maintenance/jobs", "key": "IssueId" },
+  "right": { "table_id": "Maintenance/issues", "key": "IssueId" }
+}
+```
+
+Follow `next` as `offset` with the same digest and inputs until `next` is null. Count the summary once. A key match does not establish that amounts agree or that all records exist in both systems. Recheck if the source changes.
+
+## When to use a different tool
+
+One database with a known schema may need only its native catalog and a read-only query. With two local exports, [compare CSVs with different ID columns](../join-check/README.md) before connecting anything. Use the connected workflow for questions that span systems and need evidence tied to the current reader.

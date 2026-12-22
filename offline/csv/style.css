@@ -848,3 +848,134 @@ pre {
     overflow: visible;
   }
 }
+
+#overlap {
+  padding: 18px 20px;
+  margin-top: 20px;
+  border-radius: 12px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+#overlap h3 {
+  scroll-margin-top: 40px;
+  font-size: 17px;
+  color: var(--dark);
+}
+#overlap p {
+  color: var(--dim);
+  font-size: 13px;
+  margin-top: 3px;
+}
+#overlap #overlapFiles {
+  font-size: 12px;
+  margin-top: 8px;
+  color: var(--dark);
+  unicode-bidi: plaintext;
+}
+#overlap #overlapFiles:empty {
+  display: none;
+}
+#overlap ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#overlap li:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid #ded5f5;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+#overlap div {
+  min-width: 0;
+}
+#overlap button {
+  background: white;
+  color: var(--accent);
+}
+#overlap > button {
+  margin-top: 12px;
+}
+
+#startPair {
+  text-align: center;
+}
+#pickPair {
+  flex-direction: column;
+  min-height: 194px;
+  margin: 20px 0 6px;
+  gap: 7px;
+  border-radius: 12px;
+}
+#pickPair strong {
+  font-size: 19px;
+  color: var(--dark);
+}
+#pickPair .duo {
+  display: flex;
+  padding: 5px 0 10px;
+}
+.duo svg {
+  background: white;
+  border: 1px solid #d5c9f5;
+  border-radius: 7px;
+  padding: 7px;
+  height: 40px;
+  width: 40px;
+  transform: rotate(-9deg);
+  box-shadow: 0 2px 6px #3918770d;
+}
+.duo svg + svg {
+  margin-left: -10px;
+  transform: rotate(9deg);
+}
+#pairDescription {
+  font-weight: 450;
+  color: var(--dim);
+}
+#pickPair > * {
+  pointer-events: none;
+}
+.benefits {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: left;
+  gap: 32px;
+}
+.benefits p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+#overlap .risk {
+  color: var(--warn);
+  font-weight: 620;
+}
+#downloadCheck {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #ded5f5;
+}
+#downloadCheck p:first-child {
+  margin: 0 0 10px;
+}
+#downloadCheck p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+@media (max-width: 710px) {
+  .benefits {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  #pickPair {
+    margin-top: 12px;
+    min-height: 160px;
+  }
+}
