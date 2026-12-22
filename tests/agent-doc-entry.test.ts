@@ -153,3 +153,13 @@ it("points repository agents and shipped skills at live documentation", () => {
     expect(read("reusable-check")).toContain(guide + "#reuse")
   }
 })
+
+it("lists the hosted server and the local package under one registry entry", () => {
+  const registry = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"))
+  expect(registry.remotes).toEqual([
+    { type: "streamable-http", url: "https://mcp.talonic.com/mcp" },
+  ])
+  expect(registry.packages[0].identifier).toBe("@talonic/mcp")
+  // The official registry rejects longer descriptions.
+  expect(registry.description.length).toBeLessThanOrEqual(100)
+})
