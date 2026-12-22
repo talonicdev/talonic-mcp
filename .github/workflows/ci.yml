@@ -37,6 +37,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build the hosted server with only its container inputs
+        if: matrix.node-version == '22.x'
+        run: docker build --file Dockerfile --tag talonic-mcp:ci .
+
       - name: Verify installed discovery files and offline examples
         if: matrix.node-version == '22.x'
         run: bash scripts/check-packed-discovery.sh

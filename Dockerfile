@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsup.config.ts tsconfig.json tasks.json ./
+# The sample imports the fictional invoice manifest when TypeScript builds.
+COPY examples/supplier-spend/task.json ./examples/supplier-spend/
 COPY src/ src/
 RUN npm run build
 
