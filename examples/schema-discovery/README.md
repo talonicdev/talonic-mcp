@@ -2,6 +2,25 @@
 
 Which property is work order `WO-50480` for? The jobs table has no property column. Guessing a column name would give the agent the wrong query.
 
+## Get the answer without setting up a client
+
+Choose the client you already use. Both clients use the same public sample. They send a fixed fictional work order and need no workspace key or local data.
+
+**Node.js 18 or newer**
+
+```sh
+npx @talonic/node@latest sample
+```
+
+**Python 3.10 or newer** in a virtual environment
+
+```sh
+python -m pip install "talonic>=0.1.7"
+python -m talonic sample --pretty
+```
+
+Check that `synthetic` is true. Read `issue` (`FX-101839`) and `property` (`PRP-21346`), then follow the three entries in `evidence` below. Stop if a record or link is missing. This exercise cannot show what someone can read in a workspace.
+
 ## Ask the hosted MCP sample
 
 Which tables and columns connect the job to its property? The public [sample server](https://mcp.talonic.com/) accepts this read-only request with fictional data. Keep private values out of the sample.

@@ -24,6 +24,8 @@ On the sample, call `talonic_explore` with `{"view":"quickstarts"}`. Choose a ta
 
 **Can I check an answer before connecting?** Ask `talonic_sample_trace` for `{"value":"WO-50480"}` on the sample. [Run with curl or verify both joins against the catalog with Node.js](./examples/schema-discovery/README.md). The fictional work order leads to property `PRP-21346` through three cited records.
 
+To see the answer and all three citations without configuring a client, use `npx @talonic/node@latest sample` (Node.js 18+). With [Talonic for Python](https://pypi.org/project/talonic/) 0.1.7 or later, run `python -m talonic sample --pretty`. Both commands send a fixed fictional lookup. Neither needs a workspace key or a file.
+
 **What to ask once connected to a workspace**
 
 - Which tables and columns do we have about suppliers, and which keys join them? `talonic_discover_data`
@@ -54,7 +56,7 @@ Look at each candidate pair. If `first_multiplied_left` contains `{"record":2,"c
 
 **Prefer SQL?** [Run the join cardinality check](./examples/join-check/README.md) with one read-only statement in SQLite, PostgreSQL or DuckDB. See why a report can drop from 42 units to 24 while counting a shipment twice.
 
-**Using Python?** [Recheck a saved join report against both files](https://talonic.com/docs/workflows/check-data-quality#python) with the standard library. The script flags a changed file or a reversed pair before it counts matches.
+**Using Python?** Run `python -m talonic inspect-csv shipments.csv updates.csv` locally to check two exports for dropped or repeated rows. Keep the report private. [Recheck a saved join report against both files](https://talonic.com/docs/workflows/check-data-quality#python) with the standard library. The script flags a changed file or a reversed pair before it counts matches.
 
 This check works on its own, without a connected workspace.
 

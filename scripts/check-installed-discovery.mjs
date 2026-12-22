@@ -45,7 +45,12 @@ assert(browser.includes('id="pairInput"') && browser.includes('id="saveCheck"'))
 assert(read("examples/join-check/check-join.sql").toString().includes("units_after_join"))
 // Verify the installed example without contacting the public service during npm checks.
 const example = "examples/schema-discovery/check.mjs"
-assert(read("examples/schema-discovery/README.md").toString().includes(example))
+const sampleGuide = read("examples/schema-discovery/README.md").toString()
+assert(sampleGuide.includes(example))
+for (const command of ["npx @talonic/node@latest sample", "python -m talonic sample --pretty"]) {
+  assert(sampleGuide.includes(command))
+  assert(read("README.md").toString().includes(command))
+}
 assert(read(example).toString().includes("https://mcp.talonic.com/sample"))
 execFileSync(process.execPath, ["--check", join(root, example)])
 const inspected = JSON.parse(

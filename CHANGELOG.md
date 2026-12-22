@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- Show how to verify the same fictional work order with Node.js or Python without signing in. Link directly to the guide to building an app with Tee.
+
 ## [0.1.173] - 2026-12-22
 
 ### Fixed
