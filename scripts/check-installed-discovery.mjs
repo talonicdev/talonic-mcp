@@ -9,9 +9,19 @@ const index = require("@talonic/mcp/tasks.json")
 const root = dirname(require.resolve("@talonic/mcp/tasks.json"))
 const read = (p) => readFileSync(join(root, p))
 // Include only the reviewed runtime entries, declarations and local browser artifact.
+// tsup names the common declaration after its content. Require one copy and
+// ensure both entry points refer to it so the browser and Node types agree.
+const typeChunk = read("dist/csv.d.ts").toString().match(/\.\/(csv-files-[A-Za-z0-9_-]+)\.js/)?.[1]
+assert(typeChunk, "The CSV declarations must reference a single shared type file")
+assert(read("dist/csv-browser.d.ts").toString().includes("./" + typeChunk + ".js"))
 assert.deepEqual(readdirSync(join(root, "dist")).sort(), [
   "content.d.ts",
   "content.js",
+  "csv-browser.d.ts",
+  "csv-browser.js",
+  typeChunk + ".d.ts",
+  "csv.d.ts",
+  "csv.js",
   "http-server.js",
   "index.d.ts",
   "index.js",
@@ -229,7 +239,12 @@ if ((major === 22 && minor >= 13) || major >= 24) {
     ["--require", join(root, "scripts/offline/block.cjs"), join(root, jobs), "--json"],
     { env: {}, encoding: "utf8", timeout: 15000 },
   )
-  const { snapshots } = JSON.parse(output)
+  const { synthetic, expectedJobs, snapshots } = JSON.parse(output)
+  assert.equal(synthetic, true)
+  assert.deepEqual(expectedJobs, ["J-101", "J-102"])
+  assert.equal(snapshots[1].inputs.approvals, read("examples/replay-check/jobs/job-revised.csv").toString())
+  assert(Object.values(snapshots[4].inputs).every((csv) => !csv.includes("J-102")))
+  assert.equal(snapshots[4].finance[0].id, "J-102")
   assert.deepEqual(
     snapshots.map(({ finance }) => finance.length),
     [2, 1, 1, 1, 1, 0],

@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite"
 import { readFile } from "node:fs/promises"
 import assert from "node:assert/strict"
-import { reviewJobs } from "./review.mjs"
+import { expectedJobs, reviewJobs } from "./review.mjs"
 
 const csv = (name) => readFile(new URL("job-" + name + ".csv", import.meta.url))
 const rules = JSON.parse(await readFile(new URL("job-rules.json", import.meta.url), "utf8"))
@@ -72,13 +72,18 @@ try {
     if (revision === "duplicate") assert.equal(finance[0].reason, "Duplicate log")
     if (revision === "omitted")
       assert.equal(finance[0].reason, "Missing log · Missing approvals · Missing invoices")
-    snapshots.push({ revision, finance, operations })
+    // Include only these fixed, fictional inputs so another reader can reproduce
+    // every example. Never print private exports in a real reporting workflow.
+    const inputs = Object.fromEntries(
+      Object.entries(data).map(([name, bytes]) => [name, bytes.toString("utf8")]),
+    )
+    snapshots.push({ revision, finance, operations, inputs })
   }
 } finally {
   db.close()
 }
 if (process.argv.includes("--json"))
-  console.log(JSON.stringify({ synthetic: true, snapshots }, null, 2))
+  console.log(JSON.stringify({ synthetic: true, expectedJobs, snapshots }, null, 2))
 else
   for (const { revision, finance, operations } of snapshots)
     console.log(

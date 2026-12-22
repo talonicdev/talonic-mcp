@@ -1,7 +1,7 @@
 // A two-job exercise. In a real project, get the expected IDs independently of all three exports.
 import { compareCsv } from "@talonic/mcp/csv"
 
-const expected = ["J-101", "J-102"]
+export const expectedJobs = Object.freeze(["J-101", "J-102"])
 const billed = { key: "JobID", amount: "Billed_EUR" }
 
 export async function reviewJobs({ log, invoices, approvals }, rules) {
@@ -20,7 +20,7 @@ export async function reviewJobs({ log, invoices, approvals }, rules) {
     const rows = new Map()
     if (report.comparison.basis !== "key_and_amount") throw Error("Select the EUR amount columns.")
     for (const row of report.evidence) {
-      if (row.state === "missing_key" || !expected.includes(row.key))
+      if (row.state === "missing_key" || !expectedJobs.includes(row.key))
         throw Error("Review unassigned records against the expected job list.")
       rows.set(row.key, row)
     }
@@ -28,7 +28,7 @@ export async function reviewJobs({ log, invoices, approvals }, rules) {
   }
   const approval = index(a)
   const invoice = index(b)
-  const jobs = expected.map((id) => {
+  const jobs = expectedJobs.map((id) => {
     const approved = approval.get(id)
     const billed = invoice.get(id)
     const records = {

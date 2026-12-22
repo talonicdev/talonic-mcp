@@ -8,6 +8,8 @@ node node_modules/@talonic/mcp/examples/replay-check/jobs/shared.mjs
 
 This optional example needs Node.js 22.13+ with built-in SQLite. It may print a SQLite warning. Add `--json` for all six snapshots. [import.mjs](../import.mjs) runs the simpler two-file check without SQLite.
 
+The JSON includes the two expected jobs and the exact fictional CSV inputs for each revision. In the omitted case, compare the roster with the three files. A pairwise comparison alone misses J-102. Keep real inputs and reports private.
+
 | Revision | Jobs for Finance | What Operations can check for J-102 |
 | --- | --- | --- |
 | Original | J-101 and J-102 | The log shows €185. The approval shows €200 in record 2. |
