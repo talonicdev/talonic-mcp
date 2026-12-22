@@ -181,6 +181,30 @@ for (const file of ["README.md", "llms.txt"]) {
 }
 console.log("Weekly guide and three local inputs match the installed CLI")
 
+// Run the installed example through each export condition, without network access.
+const csvExample = "examples/replay-check/import.mjs"
+const runImport = (args) =>
+  execFileSync(
+    process.execPath,
+    ["--require", join(root, "scripts/offline/block.cjs"), ...args, join(root, csvExample)],
+    { env: {}, encoding: "utf8", timeout: 15000 },
+  )
+const pair = runImport([])
+assert.equal(runImport(["--conditions=browser"]), pair)
+const [original, corrected] = pair
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line))
+assert.deepEqual(
+  original.review.map((row) => row.key),
+  ["A", "B"],
+)
+assert.deepEqual(corrected.changed, { left: false, right: true })
+assert.deepEqual(corrected.review, [
+  { key: "B", state: "different_amount", left: ["2"], right: ["1"], amounts: ["85", "100"] },
+])
+console.log("Packed JavaScript example agrees across Node and browser exports offline")
+
 assert.deepEqual(
   runnable.tasks.map(({ cli, mcp, ...task }) => task),
   index.tasks,

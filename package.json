@@ -148,6 +148,11 @@
     "./tasks.json": "./tasks.json",
     "./registry-guide.json": "./src/preview/registry-guide.json",
     "./approval-sample.json": "./src/preview/approval-sample.json",
+    "./csv": {
+      "types": "./dist/csv.d.ts",
+      "browser": "./dist/csv-browser.js",
+      "import": "./dist/csv.js"
+    },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"

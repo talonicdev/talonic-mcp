@@ -5,7 +5,12 @@ export default defineConfig([
   // (e.g. to embed the server in a custom transport).
   // Content entry: structured doc data consumed by the website.
   {
-    entry: { index: "src/index.ts", content: "src/content/index.ts" },
+    entry: {
+      index: "src/index.ts",
+      content: "src/content/index.ts",
+      csv: "src/csv.ts",
+      "csv-browser": "src/csv-browser.ts",
+    },
     format: ["esm"],
     dts: true,
     sourcemap: true,

@@ -19,7 +19,7 @@ function decimal(s: string | null) {
 }
 export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[]) {
   const groups = new Map<string, { left: RecordRow[]; right: RecordRow[] }>()
-  const missing: { side: string; row_id: string }[] = []
+  const missing: { side: "left" | "right"; row_id: string }[] = []
   function index(rows: RecordRow[], side: "left" | "right", column: string) {
     for (const row of rows) {
       const k = value(row, column)
@@ -53,7 +53,7 @@ export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[])
                   : "matched"
     return {
       key: k,
-      state,
+      state: state as typeof state,
       left: g.left.map((x) => x.id),
       right: g.right.map((x) => x.id),
       ...(left.amount && g.left.length === 1 && g.right.length === 1 ? { amounts: [l, r] } : {}),
@@ -66,7 +66,7 @@ export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[])
   const comparison = {
     left_records: a.length,
     right_records: b.length,
-    basis: left.amount ? "key_and_amount" : "key_only",
+    basis: left.amount ? ("key_and_amount" as const) : ("key_only" as const),
     complete_one_to_one: complete,
     ...(left.amount && right.amount
       ? {
@@ -84,6 +84,6 @@ export function compare(left: Side, right: Side, a: RecordRow[], b: RecordRow[])
   return {
     counts,
     comparison,
-    evidence: [...missing.map((m) => ({ ...m, state: "missing_key" })), ...evidence],
+    evidence: [...missing.map((m) => ({ ...m, state: "missing_key" as const })), ...evidence],
   }
 }
