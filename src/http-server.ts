@@ -42,6 +42,7 @@ import { realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { createServer, makeTaggedFetch } from "./server-factory.js"
+import { createPreviewServer } from "./preview/server.js"
 import { initializeEvent, recordInitialize } from "./initialize-count.js"
 import { DECIDE_SCOPE, tokenHasDecideScope } from "./tools/decision-tasks.js"
 import {
@@ -698,6 +699,7 @@ function asWidgetTemplateRead(parsed: unknown): { uri: string; id: unknown } | n
  *  - POST `/` or `/mcp`                   MCP Streamable HTTP (stateless)
  *  - DELETE `/` or `/mcp`                 no-op 200 (no session to terminate)
  *  - GET `/mcp` (SSE)                     405 (stateless: use POST)
+ *  - POST `/sample`                       fictional data over MCP, no sign-in
  *
  * Serving the MCP protocol at both `/` and `/mcp` keeps the connector
  * working whether a directory entry registers the bare origin or appends
@@ -1050,6 +1052,7 @@ export function createRequestHandler(
             description:
               "Talonic MCP data registry. Find tables and columns across sources, extract data from documents and reconcile records. Inspect a synthetic answer without signing in or check CSV joins on your device.",
             mcp_endpoint: "/mcp",
+            sample_mcp_endpoint: "/sample",
             health_endpoint: "/health",
             oauth_protected_resource_endpoint: "/.well-known/oauth-protected-resource",
             auth: WORKSPACE_AUTH,
@@ -1085,12 +1088,12 @@ export function createRequestHandler(
     // ── Only serve MCP at `/mcp` or `/` ───────────────────────────────
     // Accepting both keeps the connector working whether a directory entry
     // registers `https://mcp.talonic.com` (bare origin) or appends `/mcp`.
-    if (path !== "/mcp" && path !== "/") {
+    if (path !== "/mcp" && path !== "/" && path !== "/sample") {
       res.writeHead(404, { "Content-Type": "application/json" })
       res.end(
         JSON.stringify({
           error: "not_found",
-          message: `No route for ${path}. Use /mcp (or /) for the MCP endpoint or /health for status.`,
+          message: `No route for ${path}. Use /mcp (or /) for the MCP endpoint, /sample to try fictional data without signing in or /health for status.`,
         }),
       )
       return
@@ -1123,6 +1126,42 @@ export function createRequestHandler(
           message: "This MCP endpoint is stateless; send JSON-RPC over POST.",
         }),
       )
+      return
+    }
+
+    // ── Public sample ─────────────────────────────────────────────────
+    // Lets an agent or a directory check try real tool calls before anyone
+    // signs in. It never reads the Authorization header, so a credential sent
+    // here cannot reach a workspace. Single small messages only.
+    if (path === "/sample") {
+      const text = await readBody(req, MAX_ANON_BODY_BYTES)
+      let message: unknown
+      try {
+        message = text === null ? null : JSON.parse(text)
+      } catch {
+        message = null
+      }
+      if (!message || typeof message !== "object" || Array.isArray(message)) {
+        res.writeHead(text === null ? 413 : 400, {
+          "Content-Type": "application/json",
+          Connection: "close",
+        })
+        res.end(
+          JSON.stringify({
+            error: text === null ? "payload_too_large" : "bad_request",
+            message: "Send one JSON-RPC message of up to 64 KB.",
+          }),
+        )
+        return
+      }
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
+      const sample = createPreviewServer(false, true)
+      res.on("close", () => {
+        void transport.close()
+        void sample.close()
+      })
+      await sample.connect(transport)
+      await transport.handleRequest(req, res, message)
       return
     }
 
@@ -1203,7 +1242,9 @@ export function createRequestHandler(
       res.end(
         JSON.stringify({
           error: "unauthorized",
-          message: WORKSPACE_AUTH,
+          message:
+            WORKSPACE_AUTH +
+            " To try fictional data first without signing in, connect to https://mcp.talonic.com/sample.",
         }),
       )
       return

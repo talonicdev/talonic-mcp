@@ -17,7 +17,9 @@ COPY --from=build /app/dist/ dist/
 # The CLI resolves the task index and the weekly CSV files next to dist/.
 COPY --from=build /app/tasks.json ./
 COPY examples/replay-check/weekly.md examples/replay-check/invoiced.csv examples/replay-check/approved.csv examples/replay-check/revised.csv ./examples/replay-check/
-RUN node dist/server.js --guide --json > /dev/null
+# The public /sample endpoint reads the fictional invoices.
+COPY examples/supplier-spend/april.pdf examples/supplier-spend/april.csv examples/supplier-spend/may.pdf examples/supplier-spend/may.csv ./examples/supplier-spend/
+RUN node dist/server.js --guide --json > /dev/null && node dist/server.js try database-query > /dev/null
 
 EXPOSE 3000
 CMD ["node", "dist/http-server.js"]

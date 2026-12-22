@@ -521,6 +521,57 @@ describe("HTTP server routing", () => {
     expect(await res.json()).toMatchObject({ error: "method_not_allowed" })
   })
 
+  it("serves the fictional sample at /sample without a credential", async () => {
+    const { Client } = await import("@modelcontextprotocol/sdk/client/index.js")
+    const { StreamableHTTPClientTransport } =
+      await import("@modelcontextprotocol/sdk/client/streamableHttp.js")
+    const client = new Client({ name: "sample-check", version: "1" })
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${h.baseUrl}/sample`)))
+    try {
+      expect(client.getInstructions()).toMatch(/^Synthetic sample, no sign-in/)
+      const { tools } = await client.listTools()
+      expect(tools.length).toBeGreaterThan(3)
+      expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true)
+      const overview = await client.callTool({ name: "talonic_explore", arguments: {} })
+      expect(overview.structuredContent).toMatchObject({ synthetic: true })
+      expect(JSON.stringify(overview)).not.toMatch(/been sent|[Oo]ffline sample/)
+      const { quickstarts } = (
+        await client.callTool({ name: "talonic_explore", arguments: { view: "quickstarts" } })
+      ).structuredContent as { quickstarts: { id: string }[] }
+      const linked = await client.callTool({ name: "talonic_discover_data", arguments: {} })
+      expect(linked.structuredContent).toMatchObject({ scope: "Synthetic demonstration only." })
+      for (const { id } of quickstarts) {
+        const run = await client.callTool({ name: "talonic_explore", arguments: { view: id } })
+        expect(run.isError, id).toBeFalsy()
+      }
+    } finally {
+      await client.close()
+    }
+  })
+
+  it("keeps /sample apart from workspaces and limits what it accepts", async () => {
+    const post = (path: string, body: string, headers = {}) =>
+      fetch(h.baseUrl + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          ...headers,
+        },
+        body,
+      })
+    const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })
+    const listed = await (await post("/sample", call, { Authorization: "Bearer tlnc_x" })).text()
+    expect(listed).toContain("talonic_sample_search")
+    expect(listed).not.toContain("talonic_extract")
+    expect((await post("/sample", `[${call}]`)).status).toBe(400)
+    expect((await post("/sample", "x".repeat(65 * 1024))).status).toBe(413)
+    expect((await fetch(`${h.baseUrl}/sample`)).status).toBe(405)
+    const refused = await post("/mcp", initializeBody())
+    expect(refused.status).toBe(401)
+    expect(await refused.text()).toContain("https://mcp.talonic.com/sample")
+  })
+
   it("GET /health returns ok (regression)", async () => {
     const res = await fetch(`${h.baseUrl}/health`)
     expect(res.status).toBe(200)

@@ -218,10 +218,15 @@ export function previewHandoff(task?: "approvals" | "reconcile") {
   return { ...ownData, no_account: { ...ownData.no_account, sign_up: signUp.href } }
 }
 
-export function createPreviewServer(approvals = false) {
-  const { sample, snapshot, catalog, links, trace, result, page, offset, all } = approvals
-    ? approval
-    : standard
+// `hosted` serves the same fictional data over HTTP. Its wording must not say
+// that calls stay on the device, because the inputs do reach our server.
+export function createPreviewServer(approvals = false, hosted = false) {
+  const base = approvals ? approval : standard
+  const { sample, snapshot, catalog, links, trace, page, offset, all } = base
+  const result: typeof base.result = (payload) =>
+    base.result(
+      hosted ? { scope: "Fictional sample only. No workspace was queried.", ...payload } : payload,
+    )
   const choices = approvals ? [] : ["quickstarts", ...trialMenu.map(({ id }) => id)]
   const hint = approvals
     ? ""
@@ -230,7 +235,8 @@ export function createPreviewServer(approvals = false) {
     { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {
       instructions:
-        'Offline synthetic sample. Call talonic_explore with {"view":"tasks"} for five runnable examples. ' +
+        (hosted ? "Synthetic sample, no sign-in. " : "Offline synthetic sample. ") +
+        'Call talonic_explore with {"view":"tasks"} for five runnable examples. ' +
         GUIDE_HINT +
         hint +
         ` Read ${SAMPLE_TASKS_URI} for the JSON task index.` +
@@ -241,12 +247,13 @@ export function createPreviewServer(approvals = false) {
   const comparison = { tool: "talonic_reconcile_records", arguments: { left, right } }
   const approvalPair = approvals ? comparison.arguments : undefined
   const examples = guideTasks(approvalPair)
-  const approvalHint = approvals
-    ? {}
-    : {
-        approval_sample:
-          "Restart offline with --sample-approvals to compare billed and approved amounts.",
-      }
+  const approvalHint =
+    approvals || hosted
+      ? {}
+      : {
+          approval_sample:
+            "Restart offline with --sample-approvals to compare billed and approved amounts.",
+        }
   registerRegistryGuide(server, true, approvalPair)
   registerSampleTasks(server, snapshot)
   if (!approvals) {
@@ -297,7 +304,14 @@ export function createPreviewServer(approvals = false) {
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
-        own_data: previewHandoff(approvals ? "approvals" : "reconcile"),
+        own_data: {
+          ...previewHandoff(approvals ? "approvals" : "reconcile"),
+          ...(hosted
+            ? {
+                when: "The person wants this on their own data. Ask them first. Do not put private data in sample calls.",
+              }
+            : {}),
+        },
       })
     },
   )
@@ -343,6 +357,6 @@ export function createPreviewServer(approvals = false) {
     },
     async ({ value, offset }) => result(trace(value, offset)),
   )
-  registerRegistryJobs(server, previewRegistry(approvals), examples)
+  registerRegistryJobs(server, { ...previewRegistry(approvals), hosted }, examples)
   return server
 }

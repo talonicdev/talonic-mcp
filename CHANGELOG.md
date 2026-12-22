@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Try the fictional examples over MCP without installing or signing in at `https://mcp.talonic.com/sample`. It is read-only, ignores credentials and never opens a workspace.
+- Find the hosted server, as well as the npm package, in the MCP Registry.
 - Use the portable `talonic-csv-join` skill to check which records a join would skip or repeat before summing amounts. It needs no workspace connection.
 - Read the current task menu, schema guide and CSV join check from the public server homepage, the MCP Registry or `npm view @talonic/mcp quickstarts --json` before connecting a workspace.
 - Try seven tasks locally with `talonic-mcp try` or `talonic_explore` on the offline sample. Each result starts with a worked answer, links the evidence and names the next workspace check.

@@ -16,6 +16,8 @@ export type Table = {
 }
 export interface Registry {
   sample?: string
+  /** The sample is served over HTTP, so results must not call it offline. */
+  hosted?: boolean
   scenario?: "approvals"
   inventory: () => Promise<{ tables: Table[]; access: unknown; sources: unknown }>
   table: (id: string) => Promise<Table>
@@ -259,7 +261,12 @@ export function registerRegistryJobs(
       ...(await fn()),
       synthetic,
       ...(synthetic
-        ? { snapshot: registry.sample, scope: "Offline synthetic demonstration only." }
+        ? {
+            snapshot: registry.sample,
+            scope: registry.hosted
+              ? "Synthetic demonstration only."
+              : "Offline synthetic demonstration only.",
+          }
         : {}),
     }))
   const tableId = synthetic ? field : z.string().uuid()
