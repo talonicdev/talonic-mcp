@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.173] - 2026-12-22
+
 ### Fixed
 
 - Read CSV files with mixed line endings correctly in `--inspect-csv`, `--compare-csv`, the CSV import and the browser checker. Before, a file that used more than one kind of line ending could report missing matches or too few records without an error. Files with one kind of line ending give the same results as before.
