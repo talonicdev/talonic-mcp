@@ -230,7 +230,7 @@ export function createPreviewServer(approvals = false, hosted = false) {
   const choices = approvals ? [] : ["quickstarts", ...trialMenu.map(({ id }) => id)]
   const hint = approvals
     ? ""
-    : ' For offline task examples, call talonic_explore with {"view":"quickstarts"} and follow the chosen mcp arguments.'
+    : ' For more task examples, call talonic_explore with {"view":"quickstarts"} and follow the chosen mcp arguments.'
   const server = new McpServer(
     { ...SERVER_BRAND, name: SERVER_NAME, version: VERSION, websiteUrl: REGISTRY_DOCS },
     {

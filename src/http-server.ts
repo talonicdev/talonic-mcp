@@ -774,11 +774,37 @@ export interface CreateRequestHandlerOptions {
   toolGroupsAccess?: (token: string) => Promise<readonly string[]>
   /** Override the credential check that answers 401 (primarily for tests). */
   tokenAccepted?: (token: string) => Promise<boolean>
+  /** Monotonic clock for exercising the public sample budget. */
+  sampleClock?: () => number
 }
 
 export function createRequestHandler(
   options: CreateRequestHandlerOptions = {},
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
+  // Share one small budget across anonymous previews per server. No IP, client
+  // ID or credential is needed. A burst can accommodate several complete tours.
+  const sampleClock = options.sampleClock ?? (() => performance.now())
+  const sampleBurst = 64
+  const samplesPerSecond = 32
+  let available = sampleBurst
+  let last = sampleClock()
+  let inFlight = 0
+  function admitSample(res: ServerResponse) {
+    const now = sampleClock()
+    available = Math.min(sampleBurst, available + ((now - last) * samplesPerSecond) / 1000)
+    last = now
+    if (available < 1 || inFlight >= 32) return false
+    available--
+    inFlight++
+    // Include slow bodies and clients that disconnect before parsing finishes.
+    const deadline = setTimeout(() => res.destroy(), 10_000).unref()
+    res.once("close", () => {
+      clearTimeout(deadline)
+      inFlight--
+    })
+    return true
+  }
+
   // The handshake advertises capabilities and instructions, never a tool list.
   // Limit it to the flags used by buildServerInstructions. A slow workspace
   // report must not time out initialize before the first prompt can be seen.
@@ -1134,7 +1160,30 @@ export function createRequestHandler(
     // signs in. It never reads the Authorization header, so a credential sent
     // here cannot reach a workspace. Single small messages only.
     if (path === "/sample") {
+      if (req.method !== "POST") {
+        res.writeHead(405, { Allow: "POST, DELETE, OPTIONS" })
+        res.end()
+        return
+      }
+      if (!admitSample(res)) {
+        res.writeHead(429, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": "1",
+          "Access-Control-Expose-Headers": "Retry-After",
+          Connection: "close",
+        })
+        res.end(
+          JSON.stringify({
+            error: "sample_busy",
+            message:
+              "Retry after one second or run npx -y @talonic/mcp@latest --try for fictional examples.",
+          }),
+        )
+        return
+      }
       const text = await readBody(req, MAX_ANON_BODY_BYTES)
+      if (res.destroyed) return
       let message: unknown
       try {
         message = text === null ? null : JSON.parse(text)

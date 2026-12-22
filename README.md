@@ -20,7 +20,9 @@ Other clients: add `https://mcp.talonic.com/mcp` as a remote (Streamable HTTP) s
 claude mcp add --transport http talonic-sample https://mcp.talonic.com/sample
 ```
 
-**What to ask once connected**
+On the sample, call `talonic_explore` with `{"view":"quickstarts"}`. Choose a task and use its MCP arguments on the same connection. For HTTP 429, wait for `Retry-After` or run `npx -y @talonic/mcp@latest --try` locally. Send one message at a time, up to 64 KiB.
+
+**What to ask once connected to a workspace**
 
 - Which tables and columns do we have about suppliers, and which keys join them? `talonic_discover_data`
 - Which invoices and lines explain the change in spend, with sources? `talonic_ask`

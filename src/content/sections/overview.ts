@@ -18,7 +18,7 @@ export const sections: RawSection[] = [
     content: [
       {
         type: "paragraph",
-        text: "Talonic gives agents one data layer over tables, documents, mail and business systems. Connect `https://mcp.talonic.com/mcp` and sign in, then ask which tables and fields exist, which records explain a number or what a person can see. To try it on fictional data without an account, connect to `https://mcp.talonic.com/sample`.",
+        text: 'Talonic gives agents one data layer over tables, documents, mail and business systems. Connect `https://mcp.talonic.com/mcp` and sign in, then ask which tables and fields exist, which records explain a number or what a person can see. To try it on fictional data without an account, connect to `https://mcp.talonic.com/sample`. Call talonic_explore with {"view":"quickstarts"} and use the selected task on the same connection. Send only fictional inputs. If the sample returns HTTP 429, wait for Retry-After or run npx -y @talonic/mcp@latest --try locally.',
       },
       {
         type: "paragraph",

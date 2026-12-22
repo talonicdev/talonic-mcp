@@ -572,6 +572,37 @@ describe("HTTP server routing", () => {
     expect(await refused.text()).toContain("https://mcp.talonic.com/sample")
   })
 
+  it("limits the sample before reading bodies and restores capacity without affecting /mcp", async () => {
+    await stopHarness(h)
+    let now = 0
+    h = await startHarness({ sampleClock: () => now })
+    const post = (path = "/sample", body = "[]") =>
+      fetch(h.baseUrl + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+        },
+        body,
+      })
+    expect((await fetch(h.baseUrl + "/sample", { method: "PUT" })).status).toBe(405)
+    for (let i = 0; i < 64; i++) {
+      const rejected = await post()
+      await rejected.text()
+      expect(rejected.status).toBe(400)
+    }
+    const limited = await post("/sample", initializeBody())
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get("retry-after")).toBe("1")
+    expect(await limited.text()).toContain("--try")
+    expect((await post("/mcp", initializeBody())).status).toBe(401)
+    expect((await fetch(h.baseUrl + "/health")).status).toBe(200)
+    now = 1000
+    const accepted = await post("/sample", initializeBody())
+    expect(accepted.status).toBe(200)
+    expect(await accepted.text()).toContain("Synthetic sample")
+  })
+
   it("GET /health returns ok (regression)", async () => {
     const res = await fetch(`${h.baseUrl}/health`)
     expect(res.status).toBe(200)
