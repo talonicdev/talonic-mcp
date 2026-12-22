@@ -1,3 +1,4 @@
+import { addApp } from "../../app-creation-guide"
 import type { RawSection } from "../types"
 
 // The Apps tools (src/tools/apps-toolset.ts) and the rule-finding round
@@ -10,23 +11,22 @@ export const sections: RawSection[] = [
     slug: "talonic-create-app",
     parentSlug: "tools",
     title: "talonic_create_app",
-    seoTitle: "talonic_create_app — Create app | Talonic MCP Tool",
+    seoTitle: "talonic_create_app — Add a Catalog App or Integration",
     description:
-      "Create a new app. It starts disabled with no versions; the slug can no longer change once a version is published. Part of the Talonic MCP tools for building…",
+      "Use this MCP tool to add a catalog app or register an integration. Ask Tee for a new custom app or dashboard with the sources and readers you specify.",
     content: [
       {
         type: "paragraph",
-        text: "Create a new app. It starts disabled with no versions; the slug can no longer change once a version is published. Listed only when the credential can read the workspace's apps. The platform checks the caller's role, per-app access and key scopes on every call.",
+        text: addApp.custom,
+      },
+      {
+        type: "paragraph",
+        text: "When your client lists talonic_thread_send, you can send the agreed request to Tee with that tool. It uses the workspace agent budget. If the reply is still pending, follow the cursor with talonic_thread_events. Verify the resulting app and its sources as the intended reader.",
       },
       {
         type: "list",
         ordered: false,
-        items: [
-          "USE WHEN: the user asks to set up a new app. ARGS: slug (lowercase letters, digits, hyphens, 3-64 chars), display_name, mode, optional one-sentence description.",
-          "Modes: rules (decides from written rules), assisted (rules with people confirming), external (an outside agent decides through the decision-task tools), autonomous (finds candidate rules in the app's data).",
-          "RETURNS: the manifest; use its `id` (UUID) with every other app tool.",
-          "FLOW: talonic_create_app -> talonic_save_app_draft -> talonic_interpret_app_rules -> talonic_publish_app -> talonic_run_app (dry_run first) -> talonic_get_app_run / talonic_get_run_verdicts -> talonic_save_app_acceptance + talonic_check_app_acceptance -> talonic_enable_app.",
-        ],
+        items: [addApp.purpose, addApp.modes, addApp.result, addApp.stop],
       },
       {
         type: "param-table",
@@ -36,7 +36,7 @@ export const sections: RawSection[] = [
             name: "slug",
             type: "string",
             required: true,
-            description: "Lowercase letters, digits and hyphens, 3-64 chars.",
+            description: addApp.slug,
           },
           {
             name: "display_name",
@@ -48,7 +48,7 @@ export const sections: RawSection[] = [
             name: "mode",
             type: '"rules" | "assisted" | "external" | "autonomous"',
             required: true,
-            description: "",
+            description: addApp.modes,
           },
           {
             name: "description",
@@ -60,6 +60,7 @@ export const sections: RawSection[] = [
       },
     ],
     related: [
+      { label: "talonic_thread_send", slug: "talonic-thread-send" },
       {
         label: "talonic_get_app",
         slug: "talonic-get-app",

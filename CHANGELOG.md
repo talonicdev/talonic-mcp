@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Fixed
+
+- Point new custom app requests to Tee. The catalog tool explains which modes still apply and when a request needs a different path. Existing checks and supported integrations remain available.
+
 ## [0.1.174] - 2026-12-22
 
 ### Added

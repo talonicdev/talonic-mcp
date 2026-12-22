@@ -124,7 +124,7 @@ export function handleEvents(
 
 const SEND_DESCRIPTION = [
   "Send one message to the person's thread, as them, and wait up to `wait_seconds` for the answer. Uses the workspace agent budget.",
-  "USE WHEN: the person wants to ask Talonic something or hand it a task in their own conversation.",
+  "USE WHEN: the person asks to contact Tee or hand it a task, including building a new custom app or dashboard. Confirm the request, intended readers and data first.",
   "NOT FOR: deciding a card (talonic_thread_decide_draft / talonic_thread_decide_approval); handing in files (talonic_thread_send_files).",
   "",
   "ARGS: `text`, optional `tz` (IANA, e.g. Europe/Berlin), `reply_to` (a card event id this answers), `idempotency_key` (repeat it on a retry: the message is stored and answered once), `wait_seconds` (0-60, default 20).",

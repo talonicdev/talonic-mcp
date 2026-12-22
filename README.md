@@ -156,6 +156,14 @@ If `talonic-mcp --help` lists `--guide --json`, run `talonic-mcp --guide --json`
 
 The registry examples run offline after installation. Workspace calls require permission and can cost credits.
 
+## Build a new internal app with Tee
+
+Ask Tee in Talonic for a private first version. Name the sources, the question and who needs to see the result. For example, “Show the invoices whose amounts differ from approvals. Let me open each supporting row. Keep this dashboard private for my review.”
+
+With the person's approval, a client that lists [`talonic_thread_send`](https://talonic.com/docs/mcp/tools/thread-send) can send the request to Tee. This uses the workspace agent budget. If `done` is false, follow the returned cursor with `talonic_thread_events` and check for the finished result before sharing. Check access as the intended reader.
+
+Use `talonic_create_app` for standard catalog apps and integrations. Existing checks still work. New custom rules and assisted apps are retired.
+
 ## Which apps share the same data?
 
 When you have several vibe-coded apps, start with a read-only inventory. This covers apps and screens visible in Talonic. Check external projects separately.
