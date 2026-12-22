@@ -10,6 +10,8 @@ talonic-mcp --inspect-csv orders.csv payments.csv
 
 Look at each candidate pair. If `first_multiplied_left` contains `{"record":2,"copies":3}`, the second order would appear three times. If `unmatched_left` is 1, one order would disappear. Check which columns describe the same thing before summing amounts. Keep the report private.
 
+**Working with a coding agent?** [Read the CSV join skill](./skills/talonic-csv-join/SKILL.md) or add just this skill to your project with `npx skills add talonicdev/talonic-mcp --skill talonic-csv-join`. Ask which records would disappear or count twice. The skill is a guide. It installs no server and grants no file access.
+
 **Prefer SQL?** [Run the join cardinality check](./examples/join-check/README.md) with one read-only statement in SQLite, PostgreSQL or DuckDB. See why a report can drop from 42 units to 24 while counting a shipment twice.
 
 **Using Python?** [Recheck a saved join report against both files](https://talonic.com/docs/workflows/check-data-quality#python) with the standard library. The script flags a changed file or a reversed pair before it counts matches.

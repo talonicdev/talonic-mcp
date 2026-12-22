@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Use the portable `talonic-csv-join` skill to check which records a join would skip or repeat before summing amounts. It needs no workspace connection.
 - Read the current task menu, schema guide and CSV join check from the public server homepage, the MCP Registry or `npm view @talonic/mcp quickstarts --json` before connecting a workspace.
 - Try seven tasks locally with `talonic-mcp try` or `talonic_explore` on the offline sample. Each result starts with a worked answer, links the evidence and names the next workspace check.
 - Follow a work order through three related tables in `examples/schema-discovery`. Inspect the fields, verify one relationship and check access as the intended reader.

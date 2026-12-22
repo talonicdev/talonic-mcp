@@ -126,8 +126,15 @@ assert.deepEqual(firstLink.recipe.right, { table_id: "Maintenance/issues", key: 
 const exampleDoc = read("examples/join-check/README.md").toString()
 assert(exampleDoc.includes("--inspect-csv shipments.csv updates.csv"))
 for (const doc of [guide, exampleDoc]) assert(doc.includes("When to use a different tool"))
+const joinSkill = read("skills/talonic-csv-join/SKILL.md").toString()
+const joinPrompt = read("skills/talonic-csv-join/agents/openai.yaml").toString()
+assert(joinPrompt.includes("$talonic-csv-join"))
+assert(joinSkill.startsWith("---\nname: talonic-csv-join\n"))
+assert(cli("--help").includes("--inspect-csv"))
 const offlineMenu = JSON.parse(cli("try"))
 const { quickstarts } = offlineMenu
+for (const url of [manifest.quickstarts.csvJoinCheck, manifest.quickstarts.schemaDiscovery])
+  assert(joinSkill.includes("(" + url + ")"))
 assert.deepEqual(
   manifest.quickstarts.tasks,
   quickstarts.map((task) => task.id),
