@@ -470,10 +470,77 @@ describe("Apps toolset: each tool hits the verified platform route", () => {
   })
 })
 
-describe("acceptance: an agent builds, validates, runs, inspects and gets a review answered", () => {
+describe("Creating a custom app and maintaining an existing check", () => {
+  it.each([true, false])("describes the available path with thread access %s", async (thread) => {
+    const { client } = await connect(thread)
+    try {
+      const tools = (await client.listTools()).tools
+      const create = tools.find((t) => t.name === "talonic_create_app")
+      expect(create?.description).toContain("standard catalog app")
+      expect(create?.description).toContain("ask Tee")
+      expect(create?.description).toContain("HTTP 410")
+      expect(create?.inputSchema.properties?.mode).toMatchObject({
+        description: expect.stringContaining("matching standard catalog entry"),
+        enum: expect.arrayContaining(["rules", "assisted", "external", "autonomous"]),
+      })
+      const instructions = client.getInstructions() ?? ""
+      expect(instructions).not.toContain("talonic_create_app ->")
+      expect(instructions).toContain("ask Tee")
+      expect(instructions.includes("talonic_thread_send ")).toBe(thread)
+      if (thread) {
+        const send = tools.find((t) => t.name === "talonic_thread_send")
+        expect(send?.description).toContain("ask Talonic something")
+        expect(send?.description).toContain("new custom app")
+        expect(send?.description).toContain("Ask only for missing details")
+        expect(send?.description).toContain("workspace agent budget")
+      }
+    } finally {
+      await client.close()
+    }
+  })
+
+  it.each(["rules", "assisted"])(
+    "preserves the retirement notice without retrying %s",
+    async (mode) => {
+      const calls = stubApi({
+        "POST /v1/apps": [
+          410,
+          { message: "Create a custom app with Tee through POST /v1/thread/messages." },
+        ],
+      })
+      const { client, call } = await connect(true)
+      try {
+        const args = { slug: "freight-check", display_name: "Freight check", mode }
+        const result = await call("talonic_create_app", args)
+        expect(result.isError).toBe(true)
+        expect(String(result.data)).toMatch(/410.+Tee/)
+        expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([["POST", "/v1/apps", args]])
+      } finally {
+        await client.close()
+      }
+    },
+  )
+
+  it("can still add an authorized catalog entry and report its active state", async () => {
+    const args = { slug: "sample-catalog-entry", display_name: "Catalog entry", mode: "rules" }
+    const calls = stubApi({
+      "POST /v1/apps": { id: APP, standard: true, enabled: true },
+    })
+    const { client, call } = await connect()
+    try {
+      const result = await call("talonic_create_app", args)
+      expect(result.data).toMatchObject({ id: APP, standard: true, enabled: true })
+      expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([["POST", "/v1/apps", args]])
+    } finally {
+      await client.close()
+    }
+  })
+})
+
+describe("acceptance: maintain an existing check, inspect a run and resolve a review", () => {
   it("create draft → interpret → publish → dry run → inspect → acceptance → raise + resolve review → read the result", async () => {
     const calls = stubApi({
-      "POST /v1/apps": { id: APP, app_id: "app_x", slug: "freight-check", enabled: false },
+      [`GET /v1/apps/${APP}`]: { id: APP, app_id: "app_x", slug: "freight-check", enabled: true },
       [`PATCH /v1/apps/${APP}`]: { version: 1, status: "draft", content_hash: "h1" },
       [`POST /v1/apps/${APP}/logic/compile`]: {
         cards: [{ id: "c1", state: "ready" }],
@@ -502,11 +569,7 @@ describe("acceptance: an agent builds, validates, runs, inspects and gets a revi
       return r.data as any
     }
 
-    const app = await ok("talonic_create_app", {
-      slug: "freight-check",
-      display_name: "Freight check",
-      mode: "rules",
-    })
+    const app = await ok("talonic_get_app", { app_id: APP, app_kind: "classic" })
     const draft = await ok("talonic_save_app_draft", {
       app_id: app.id,
       content: { logic: { kind: "rules", cards: [{ sentence: "Weight under 30 kg" }] } },
@@ -539,7 +602,7 @@ describe("acceptance: an agent builds, validates, runs, inspects and gets a revi
     expect(inbox.reviews[0].values).toEqual({ ok: true })
 
     expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
-      "POST /v1/apps",
+      `GET /v1/apps/${APP}`,
       `PATCH /v1/apps/${APP}`,
       `POST /v1/apps/${APP}/logic/compile`,
       `POST /v1/apps/${APP}/versions/1/publish`,

@@ -506,6 +506,11 @@ export function buildServerInstructions(opts: {
     // of the instructions (see INSTRUCTIONS_KEPT_BY_EVERY_CLIENT), and a rule
     // the assistant never received is a status nobody ever gets.
     ...(opts.includeThreadTools ? WORK_STATUS_INSTRUCTIONS : []),
+    ...(opts.includeThreadTools
+      ? [
+          "For a new custom app or dashboard, ask Tee with talonic_thread_send when authorized. This uses the workspace agent budget. Describe the data, result and intended readers.",
+        ]
+      : []),
     "Which tool for which question:",
     "(0) any question about what the documents contain (counts, totals, duplicates,",
     "comparisons, anomalies) -> talonic_ask FIRST, in one call; do not explore fields,",
@@ -557,10 +562,14 @@ export function buildServerInstructions(opts: {
     ...(opts.includeAppsToolset
       ? [
           "Find apps and screens with talonic_list_apps. Pass app_kind to talonic_get_app.",
-          "For screen lists, use talonic_kept_lists and talonic_list_rows before talonic_write_list_rows.",
-          "To build a classic app: talonic_create_app -> talonic_save_app_draft ->",
-          "talonic_interpret_app_rules -> talonic_publish_app -> talonic_run_app (dry_run first) ->",
-          "talonic_get_app_run or talonic_get_run_verdicts -> talonic_check_app_acceptance.",
+          ...(opts.includeThreadTools
+            ? [
+                "For screen lists, use talonic_kept_lists and talonic_list_rows before talonic_write_list_rows.",
+              ]
+            : [
+                "For a new custom app or dashboard, ask Tee in Talonic. Name the data, the result and the intended readers.",
+              ]),
+          "talonic_create_app adds a standard catalog app or registers an integration. Existing checks can still run.",
           "Human Reviews: talonic_list_app_reviews -> talonic_resolve_app_review.",
         ]
       : []),

@@ -1,3 +1,4 @@
+import { addApp } from "../app-creation-guide.js"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiJson, probeAccessState, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
@@ -337,21 +338,12 @@ export const handleCheckAcceptance = (t: Get, b: Base, a: { app_id: string; run_
 /* Descriptions                                                        */
 /* ------------------------------------------------------------------ */
 
-const BUILD_FLOW =
-  "FLOW: talonic_create_app -> talonic_save_app_draft -> talonic_interpret_app_rules -> talonic_publish_app -> talonic_run_app (dry_run first) -> talonic_get_app_run / talonic_get_run_verdicts -> talonic_save_app_acceptance + talonic_check_app_acceptance -> talonic_enable_app."
-
 const D = {
   get: [
     "Read a classic app manifest or a personal agent screen by app_id. Pass app_kind from talonic_list_apps when known.",
     "USE WHEN: inspecting an app. For screens, app_list_keys are the lists the app keeps. list_keys also includes any lists it reads. Use talonic_list_rows under your own access or talonic_thread_get_sheet to read visible records. Only classic apps support the manifest, draft and run tools.",
   ].join("\n"),
-  create: [
-    "Create a new app. It starts disabled with no versions; the slug can no longer change once a version is published.",
-    "USE WHEN: the user asks to set up a new app. ARGS: slug (lowercase letters, digits, hyphens, 3-64 chars), display_name, mode, optional one-sentence description.",
-    "Modes: rules (decides from written rules), assisted (rules with people confirming), external (an outside agent decides through the decision-task tools), autonomous (finds candidate rules in the app's data).",
-    "RETURNS: the manifest; use its `id` (UUID) with every other app tool.",
-    BUILD_FLOW,
-  ].join("\n"),
+  create: [addApp.purpose, addApp.custom, addApp.modes, addApp.result, addApp.stop].join("\n"),
   saveDraft: [
     "Create or replace the app's single draft version: logic (rule sentences, or the external connection), input bindings, output contract (JSON Schema 2020-12), thresholds, triggers, fallback. Drafts are the only versions that can change.",
     "USE WHEN: authoring configuration in full. For a plain-language change to an existing draft prefer talonic_propose_app_edit + talonic_apply_app_edit.",
@@ -517,15 +509,15 @@ export function registerAppsToolset(
   // Builder
   reg(
     "talonic_create_app",
-    "Create App",
+    "Add a Catalog App or Integration",
     D.create,
     {
       slug: z
         .string()
         .regex(/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/)
-        .describe("Lowercase letters, digits and hyphens, 3-64 chars."),
+        .describe(addApp.slug),
       display_name: z.string().min(1).max(200),
-      mode: z.enum(APP_MODES),
+      mode: z.enum(APP_MODES).describe(addApp.modes),
       description: z.string().max(2000).optional().describe("One sentence about the app."),
     },
     MUTATING,
