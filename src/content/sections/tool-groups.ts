@@ -9,6 +9,7 @@ import { section as compliance } from "./groups/compliance"
 import { section as moneyFound } from "./groups/money-found"
 import { section as customsDeclaration } from "./groups/customs-declaration"
 import { section as collectionsConfig } from "./groups/collections-config"
+import { section as agenticSources } from "./groups/agentic-sources"
 
 /**
  * One page per probe-gated tool group (src/tools/tool-groups.ts). Each group
@@ -26,4 +27,5 @@ export const sections: RawSection[] = [
   moneyFound,
   customsDeclaration,
   collectionsConfig,
+  agenticSources,
 ]
