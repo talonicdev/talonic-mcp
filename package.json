@@ -1,6 +1,6 @@
 {
   "name": "@talonic/mcp",
-  "version": "0.1.169",
+  "version": "0.1.170",
   "mcpName": "io.github.talonicdev/talonic-mcp",
   "description": "MCP data registry for AI agents. With Talonic MCP, search tables, documents and apps in a shared data layer. Use MCP data reconciliation to compare CSV files. Extract invoice lines from PDFs. Run npm view @talonic/mcp examples --json for samples.",
   "examples": {
