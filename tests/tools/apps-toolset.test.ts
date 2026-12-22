@@ -489,7 +489,9 @@ describe("Creating a custom app and maintaining an existing check", () => {
       expect(instructions.includes("talonic_thread_send ")).toBe(thread)
       if (thread) {
         const send = tools.find((t) => t.name === "talonic_thread_send")
+        expect(send?.description).toContain("ask Talonic something")
         expect(send?.description).toContain("new custom app")
+        expect(send?.description).toContain("Ask only for missing details")
         expect(send?.description).toContain("workspace agent budget")
       }
     } finally {
