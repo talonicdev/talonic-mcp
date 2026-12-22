@@ -2,13 +2,35 @@
 
 Which property is work order `WO-50480` for? The jobs table has no property column. Guessing a column name would give the agent the wrong query.
 
-## Try schema discovery without an account
+## Ask the hosted MCP sample
+
+Which tables and columns connect the job to its property? The public [sample server](https://mcp.talonic.com/) accepts this read-only request with fictional data. Keep private values out of the sample.
+
+```sh
+curl -fsS https://mcp.talonic.com/sample \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"talonic_sample_trace","arguments":{"value":"WO-50480"}}}'
+```
+
+Look for `result.structuredContent.evidence` in the response. The property is `PRP-21346`, record 448. The link uses two differently named columns, `PropertyRef` and `Property ID`. A record ID can be larger than the number of rows.
+
+## Verify the field names and both joins
+
+The [Node.js example](./check.mjs) connects to the sample, reads its catalog with `talonic_discover_data`, then calls `talonic_sample_trace`. It checks that both answers refer to the same fictional dataset, each field exists and the two pairs of values agree. If a check fails it exits with an error. It takes no input and needs no account. Run in an empty directory with Node.js 18 or newer.
+
+```sh
+npm install --ignore-scripts @talonic/mcp
+node node_modules/@talonic/mcp/examples/schema-discovery/check.mjs
+```
+
+## Inspect the sample offline
 
 Read the [sample inventory](../../skills/talonic-registry/references/talonic_discover_data.json) and [key comparison](../../skills/talonic-registry/references/talonic_reconcile_records.json) directly. Or, with Node.js 18 or newer, run these two commands without setting an API key. The first download needs network access. Both commands use fictional records.
 
 ```sh
-npx -y @talonic/mcp@0.1.167 --try talonic_discover_data
-npx -y @talonic/mcp@0.1.167 --check-sample
+npx -y @talonic/mcp@latest --try talonic_discover_data
+npx -y @talonic/mcp@latest --check-sample
 ```
 
 Look at the returned table IDs, status and field names. In the [three source tables](https://talonic.com/registry-sample.json), each row starts with a record ID. The remaining values follow the listed columns.

@@ -12,6 +12,31 @@
  * typically send no `Origin` header and are not affected.
  */
 
+import type { IncomingMessage } from "node:http"
+
+/**
+ * The public site's example only needs one anonymous JSON POST. It never
+ * becomes a trusted origin for workspace, authorization or other requests.
+ */
+export function isPublicExample(req: Pick<IncomingMessage, "url" | "method" | "headers">): boolean {
+  const { headers, url, method } = req
+  if (headers.origin !== "https://talonic.com" || url !== "/sample") return false
+  if (
+    ["authorization", "cookie", "proxy-authorization", "x-api-key", "mcp-session-id"].some(
+      (name) => headers[name] !== undefined,
+    )
+  )
+    return false
+  if (method === "POST") return headers["content-type"] === "application/json"
+  return (
+    method === "OPTIONS" &&
+    headers["access-control-request-method"] === "POST" &&
+    String(headers["access-control-request-headers"] ?? "")
+      .trim()
+      .toLowerCase() === "content-type"
+  )
+}
+
 export const ALLOWED_ORIGINS: ReadonlySet<string> = new Set([
   "https://claude.ai",
   "https://www.claude.ai",

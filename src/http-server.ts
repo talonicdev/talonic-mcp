@@ -63,7 +63,7 @@ import {
   probeOperationsFamily,
   type OperationsFamily,
 } from "./tools/workspace-operations.js"
-import { isOriginAllowed } from "./origin.js"
+import { isOriginAllowed, isPublicExample } from "./origin.js"
 import { GOVERNANCE_PROBES } from "./tools/governance.js"
 import { getWidgetTemplateHtml, getWidgetTemplateMeta } from "./widgets/register.js"
 import { FAVICON_BYTES } from "./favicon.js"
@@ -968,7 +968,8 @@ export function createRequestHandler(
     // request that includes an Origin we don't recognise. See ALLOWED_ORIGINS.
     const incomingOrigin = req.headers["origin"]
     const incomingOriginValue = typeof incomingOrigin === "string" ? incomingOrigin : undefined
-    if (!isOriginAllowed(incomingOriginValue)) {
+    const publicExample = isPublicExample(req)
+    if (!isOriginAllowed(incomingOriginValue) && !publicExample) {
       res.writeHead(403, { "Content-Type": "application/json" })
       res.end(
         JSON.stringify({
@@ -1101,9 +1102,14 @@ export function createRequestHandler(
       res.setHeader("Access-Control-Allow-Origin", incomingOriginValue)
       res.setHeader("Vary", "Origin")
     }
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id")
-    res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id")
+    if (publicExample) {
+      res.setHeader("Access-Control-Allow-Methods", "POST")
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type")
+    } else {
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id")
+      res.setHeader("Access-Control-Expose-Headers", "Mcp-Session-Id")
+    }
 
     if (req.method === "OPTIONS") {
       res.writeHead(204)
