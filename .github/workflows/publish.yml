@@ -39,67 +39,10 @@ jobs:
       - name: Upgrade npm for trusted publishing
         run: npm install -g npm@latest && npm --version
 
-      # Docs-drift guard.
-      #
-      # docs/sections.json is a hand-maintained mirror that the platform syncs
-      # into @talonic/docs; nothing renders it (talonic.com/docs/mcp renders
-      # src/content/, see docs/architecture/docs-pipeline.md). The live surface
-      # is held by tests/content/tool-sections.test.ts (run in "Test" below):
-      # it fails when a tool is documented only in docs/sections.json, when a
-      # public tool lacks a rendered section, or when a process tool's page
-      # drifts from its parameters.
-      #
-      # Rule here: if any "documentable" source path changed in this push but
-      # docs/sections.json did not, fail loudly. Genuinely-non-doc-affecting
-      # changes (refactors, internal-only fixes, CI) can opt out by including
-      # `[skip docs]` anywhere in any commit message in the push.
       - name: Docs-drift guard
-        run: |
-          set -euo pipefail
-          # Range to inspect: everything new in this push. Fall back to the
-          # last commit if the before-ref is unavailable (e.g. first push).
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            BEFORE="HEAD~1"
-          fi
-          RANGE="${BEFORE}..HEAD"
-          echo "Inspecting range: $RANGE"
-
-          CHANGED_FILES="$(git diff --name-only "$RANGE")"
-          echo "Changed files:"
-          echo "$CHANGED_FILES" | sed 's/^/  /'
-
-          # Documentable paths — changes here typically need docs updates.
-          DOCUMENTABLE_REGEX='^(src/tools/|src/http-server\.ts$|src/server-factory\.ts$|src/resources/)'
-
-          if ! echo "$CHANGED_FILES" | grep -qE "$DOCUMENTABLE_REGEX"; then
-            echo "No documentable source paths changed. Skipping check."
-            exit 0
-          fi
-
-          if echo "$CHANGED_FILES" | grep -q '^docs/sections.json$'; then
-            echo "docs/sections.json updated alongside source. OK."
-            exit 0
-          fi
-
-          # Allow opt-out via [skip docs] in any commit message in this push.
-          if git log --format=%B "$RANGE" | grep -qiF '[skip docs]'; then
-            echo "Found [skip docs] opt-out in commit message. Skipping check."
-            exit 0
-          fi
-
-          echo "::error::Documentable source paths changed but docs/sections.json was not updated."
-          echo ""
-          echo "docs/sections.json is the mirror the platform syncs into @talonic/docs."
-          echo "Keep it in step with src/tools/**; the rendered pages come from"
-          echo "src/content/sections/*.ts, and tests/content/tool-sections.test.ts"
-          echo "fails when a tool is documented only in the mirror."
-          echo ""
-          echo "Either update docs/sections.json with the corresponding content,"
-          echo "or include [skip docs] in a commit message in this push if the"
-          echo "change is genuinely not docs-affecting (refactors, internal-only"
-          echo "fixes, etc.)."
-          exit 1
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: bash scripts/check-docs-drift.sh "$BEFORE"
 
       # The only direct remote archive is the SHA-512 pinned SDK release.
       # Remove this option when @talonic/node is available from npm again.
