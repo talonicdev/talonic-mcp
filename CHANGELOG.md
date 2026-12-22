@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.169] - 2026-12-22
+
 ### Added
 
 - Try the fictional examples over MCP without installing or signing in at `https://mcp.talonic.com/sample`. It is read-only, ignores credentials and never opens a workspace. When the sample is busy, HTTP 429 includes a retry delay and a local option.
