@@ -146,6 +146,18 @@ assert.deepEqual(firstLink.recipe.right, { table_id: "Maintenance/issues", key: 
 const exampleDoc = read("examples/join-check/README.md").toString()
 assert(exampleDoc.includes("--inspect-csv shipments.csv updates.csv"))
 for (const doc of [guide, exampleDoc]) assert(doc.includes("When to use a different tool"))
+const { MCP_SCHEMA_DISCOVERY_SKILL: schemaSkill } = await import("@talonic/mcp/content")
+const schemaGuide = read("skills/talonic-schema-discovery/SKILL.md").toString()
+assert.equal(schemaSkill.name, "talonic-schema-discovery")
+assert.equal(
+  schemaGuide,
+  `---\nname: ${schemaSkill.name}\ndescription: ${JSON.stringify(schemaSkill.description)}\nlicense: ${schemaSkill.license}\n---\n\n${schemaSkill.body}`,
+)
+assert(read("skills/talonic-schema-discovery/agents/openai.yaml").toString().includes("$talonic-schema-discovery"))
+for (const term of ["talonic_discover_data", "talonic_sample_trace", "WO-50480", "FX-101839", "PRP-21346"]) {
+  assert(schemaGuide.includes(term), term)
+}
+
 const joinSkill = read("skills/talonic-csv-join/SKILL.md").toString()
 const joinPrompt = read("skills/talonic-csv-join/agents/openai.yaml").toString()
 assert(joinPrompt.includes("$talonic-csv-join"))

@@ -34,6 +34,8 @@ To see the answer and all three citations without configuring a client, use `npx
 - What can this person see, and what is missing? `talonic_discover_data`
 - Which of our apps use the same data? `talonic_list_apps`
 
+**Need the schema before writing a query?** [Inspect the skill](./skills/talonic-schema-discovery/SKILL.md) or install it in your project with `npx skills add talonicdev/talonic-mcp --skill talonic-schema-discovery`. Start with visible tables and fields. Verify candidate join keys and report any gaps in the reader’s access.
+
 **Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
 
 **No files handy?** [Read seven worked answers as JSON](https://talonic.com/examples/agent-tasks/index.json) or [replay one locally](#try-a-task-before-connecting). No sign-in is needed. Use `npm view @talonic/mcp quickstarts --json` for the menu or `npm view @talonic/mcp guides --json` for the task guides.
