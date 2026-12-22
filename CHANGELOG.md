@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Compare two CSV exports in a Node or browser project with the typed `@talonic/mcp/csv` import. It uses the same local checks, limits and report format as the command line.
+- Compare two CSV exports in a Node or browser project with the typed `@talonic/mcp/csv` import. It uses the CLI rules and report format. The import and browser have [extra limits on wide files](./examples/replay-check/import.md).
 - Follow a job through work orders, approvals and invoices in six fictional examples. Rerun a correction and see which jobs still need review in two views of the same records.
 
 ### Changed
