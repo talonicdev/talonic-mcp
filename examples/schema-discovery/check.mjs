@@ -1,10 +1,11 @@
-// Run with Node.js 18+ from the installed package. The only input is a fictional work order.
+// Node.js 18+. Use the fixed fictional column or work order only.
 import assert from "node:assert/strict"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 
-if (process.argv.length !== 2)
-  throw Error("This example accepts no files, credentials or other input.")
+const fieldsOnly = process.argv.length === 3 && process.argv[2] === "--fields"
+if (process.argv.length !== 2 && !fieldsOnly)
+  throw Error("Only --fields is accepted. Do not pass files, credentials or workspace values.")
 const endpoint = new URL("https://mcp.talonic.com/sample")
 const client = new Client({ name: "schema-discovery-example", version: "1.0.0" })
 const options = { timeout: 15_000 }
@@ -15,7 +16,7 @@ async function read(name, args) {
   return result.structuredContent
 }
 
-try {
+async function check() {
   await client.connect(
     new StreamableHTTPClientTransport(endpoint, {
       requestInit: { credentials: "omit", redirect: "error" },
@@ -23,11 +24,33 @@ try {
     options,
   )
   const { tools } = await client.listTools({}, options)
-  for (const name of ["talonic_discover_data", "talonic_sample_trace"]) {
+  const required = fieldsOnly
+    ? ["talonic_discover_data"]
+    : ["talonic_discover_data", "talonic_sample_trace"]
+  for (const name of required) {
     assert(
       tools.find((t) => t.name === name)?.annotations?.readOnlyHint,
       "Expected a read-only sample tool",
     )
+  }
+  if (fieldsOnly) {
+    const properties = tools.find((t) => t.name === "talonic_discover_data").inputSchema.properties
+    assert(properties?.view && properties.match, "This server does not offer a field lookup")
+    const field = "IssueId"
+    const found = await read("talonic_discover_data", { view: "tables", match: field })
+    assert(
+      found.view === "tables" && found.total === 2 && found.next === null,
+      "Expected the complete sample lookup",
+    )
+    const tables = found.tables
+      .map((t) => {
+        assert(t.column_preview.includes(field), "Expected an exact column name")
+        return t.id
+      })
+      .sort()
+    assert.deepEqual(tables, ["Maintenance/issues", "Maintenance/jobs"])
+    console.log(JSON.stringify({ synthetic: true, source: endpoint.href, field, tables }, null, 2))
+    return
   }
   const catalog = await read("talonic_discover_data", {})
   const order = "WO-50480"
@@ -84,6 +107,10 @@ try {
       2,
     ),
   )
+}
+
+try {
+  await check()
 } finally {
   await client.close()
 }

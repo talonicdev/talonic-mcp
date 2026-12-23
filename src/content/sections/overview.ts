@@ -22,6 +22,10 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
+        text: 'Which tables contain `IssueId`? On the public sample, call `talonic_discover_data` with `{"view":"tables","match":"IssueId"}`. Expect `Maintenance/issues` and `Maintenance/jobs`. The lookup returns column names without opening records. To check this with Node.js 18 or later, install `@talonic/mcp` and run `node node_modules/@talonic/mcp/examples/schema-discovery/check.mjs --fields`.',
+      },
+      {
+        type: "paragraph",
         text: 'Which property is work order `WO-50480` for? On the public sample, call `talonic_sample_trace` with `{"value":"WO-50480"}`. Follow `IssueId` to the issue and `PropertyRef` to the property. Cite all three records. To check both links with Node.js 18 or later, install `@talonic/mcp` and run `node node_modules/@talonic/mcp/examples/schema-discovery/check.mjs`. This example sends a fictional order to the sample. It uses no files or credentials.',
       },
       {
@@ -200,7 +204,7 @@ export const sections: RawSection[] = [
         type: "list",
         ordered: true,
         items: [
-          "Sign in at [app.talonic.com](https://app.talonic.com) and check the workspace. A new workspace may need approval. You can compare your own CSV files locally while you wait.",
+          "Sign in at [app.talonic.com](https://app.talonic.com) and check the workspace. A workspace created at sign-up may need approval. You can compare your own CSV files locally while you wait.",
           "Open **Settings → API Keys** and choose **Create key**.",
           "Copy the key. It starts with `tlnc_` and is shown once.",
           `Put it in your client's config as \`TALONIC_API_KEY\` (local) or an \`Authorization: Bearer\` header (hosted). ${link("install-overview", "Connect your agent")} has the snippets.`,
@@ -213,7 +217,7 @@ export const sections: RawSection[] = [
       {
         type: "callout",
         variant: "warning",
-        text: "Keep keys out of source control and screenshots. If a key leaks, revoke it under **Settings → API Keys** and create a new one.",
+        text: "For a separate trial, [see the quickstart](https://talonic.com/docs/quickstart). Agents need permission to create a workspace and separate permission to upload files. Keep keys out of source control and screenshots. If a key leaks, revoke it under **Settings → API Keys** and create a new one.",
       },
     ],
     related: [

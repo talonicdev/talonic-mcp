@@ -57,12 +57,16 @@ it.each(["sample", "approvals", "workspace", "with-history"])(
       )
       if (!sample) {
         const opening = client.getInstructions()?.slice(0, 360)
-        expect(opening).toContain("talonic_discover_data with {}")
+        expect(opening).toContain('talonic_discover_data with {"view":"tables"}')
+        expect(opening).toContain("Add match")
+        expect(opening).toContain("{} for full inventory")
         expect(opening).toContain("Verify row access separately")
         const { tools } = await client.listTools()
         const discover = tools.find((t) => t.name === "talonic_discover_data")
         expect(discover).toBeDefined()
         expect(discover?.inputSchema.required ?? []).toEqual([])
+        expect(discover?.inputSchema.properties).toHaveProperty("view")
+        expect(discover?.inputSchema.properties).toHaveProperty("match")
         expect(discover?.annotations?.readOnlyHint).toBe(true)
       }
       const resources = listed.resources.filter((item) => item.uri === tasksUri)

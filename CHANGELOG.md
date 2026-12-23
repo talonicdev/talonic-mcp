@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Look up a column in the fictional sample without opening a record. The schema discovery skill explains how to narrow a search, and the Node example accepts `--fields` to check both tables that contain `IssueId`.
+
+### Changed
+
+- The sample explains when to connect to an existing workspace and when to request a separate trial. It asks for permission, explains how to protect the one-time key and leaves workspace creation to the caller.
+
 ## [0.1.178] - 2026-12-23
 
 ### Added

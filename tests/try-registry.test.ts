@@ -17,6 +17,7 @@ it("runs the shipped task list without using workspace credentials or network ac
   expect(out).toHaveBeenCalledTimes(1)
   const raw = out.mock.calls[0]![0]
   expect(raw).not.toContain("private-key")
+  expect(raw).not.toContain("private.invalid")
   const { examples, own_data } = JSON.parse(raw)
   expect(examples.map((e: any) => e.name)).toEqual(tasks.map((t) => t.name))
   for (const example of examples) {
@@ -38,6 +39,12 @@ it("runs the shipped task list without using workspace credentials or network ac
     saved: false,
   })
   expect(own_data.has_account.codex).toContain("talonic-workspace")
+  expect(own_data.agent_trial).toMatchObject({
+    requires_permission: true,
+    url: "https://api.talonic.com/v1/auth/trial",
+    method: "POST",
+  })
+  expect(own_data.agent_trial).not.toHaveProperty("key")
 })
 it("only resumes a specifically requested comparison at signup", async () => {
   const base = "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview"

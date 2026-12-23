@@ -47,6 +47,14 @@ assert(read("examples/join-check/check-join.sql").toString().includes("units_aft
 const example = "examples/schema-discovery/check.mjs"
 const sampleGuide = read("examples/schema-discovery/README.md").toString()
 assert(sampleGuide.includes(example))
+assert(sampleGuide.includes(example + " --fields"))
+// Extra inputs must fail before any connection. The public example has a fixed question.
+const disallowed = spawnSync(process.execPath, [
+  "--require", join(root, "scripts/offline/block.cjs"), join(root, example), "--fields", "private.csv",
+], {encoding: "utf8", timeout: 5000})
+assert.equal(disallowed.status, 1)
+assert.match(disallowed.stderr, /Only --fields is accepted/)
+assert(!disallowed.stderr.includes("private.csv"))
 for (const command of ["npx @talonic/node@latest sample", "python -m talonic sample --pretty"]) {
   assert(sampleGuide.includes(command))
   assert(read("README.md").toString().includes(command))
@@ -205,7 +213,12 @@ const weekly = runnable.weekly_csv
 assert.equal(weekly.synthetic, true)
 for (const path of ["README.md", "llms.txt"]) {
   const instructions = read(path).toString()
-  assert(instructions.includes("A new workspace may need approval."), path)
+  assert(instructions.includes("A workspace created at sign-up may need approval."), path)
+  const trial = instructions.indexOf("POST https://api.talonic.com/v1/auth/trial")
+  assert(trial >= 0 && /permission/i.test(instructions.slice(Math.max(0, trial - 210), trial)), path)
+  assert(instructions.includes("shared daily limit, the reply says when they resume"), path)
+  assert(instructions.includes("the fictional sample works without a key"), path)
+  assert.doesNotMatch(instructions, /curl[^\n]*\/v1\/auth\/trial/i)
   assert.doesNotMatch(instructions, /50 extractions\/day|Get an API key \(30 seconds\)/i)
 }
 assert.deepEqual(weekly.integration, preview.csv)
@@ -311,6 +324,27 @@ try {
   const uri = "talonic://docs/registry/quickstarts.json"
   const [{ text }] = (await sampleClient.readResource({ uri })).contents
   assert.deepEqual(JSON.parse(text), offlineMenu)
+  // Run the two lookups printed in the installed skill against the packaged sample.
+  const lookup = async (args) => {
+    assert(schemaGuide.includes(JSON.stringify(args)))
+    assert(sampleGuide.includes(JSON.stringify(args)))
+    const answer = await sampleClient.callTool({ name: "talonic_discover_data", arguments: args })
+    const data = answer.structuredContent
+    assert(!answer.isError && data?.synthetic && data.next === null)
+    for (const key of ["rows", "sources", "access"]) assert(!(key in data))
+    return data
+  }
+  const found = await lookup({ view: "tables", match: "IssueId" })
+  const ids = found.tables.map(t => t.id)
+  assert.deepEqual(ids, ["Maintenance/issues", "Maintenance/jobs"])
+  assert(found.tables.every(t => t.column_preview.includes("IssueId")))
+  for (const guide of [schemaGuide, sampleGuide]) {
+    assert(guide.includes("`tables[].id` into `table_id`"))
+    assert(guide.includes("without `match`, `offset` or `digest`"))
+  }
+  const details = await lookup({ view: "tables", table_id: ids[1] })
+  assert(details.columns.includes("IssueId") && details.columns.includes("JobRef"))
+  console.log("The installed skill found IssueId in two tables without a record lookup")
   assert.match(offlineMenu.scope, /Read-only/)
   const menu = await sampleClient.callTool({
     name: "talonic_explore",

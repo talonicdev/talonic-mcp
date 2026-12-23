@@ -34,6 +34,17 @@ curl -fsS https://mcp.talonic.com/sample \
 
 Look for `result.structuredContent.evidence` in the response. The property is `PRP-21346`, record 448. The link uses two differently named columns, `PropertyRef` and `Property ID`. A record ID can be larger than the number of rows.
 
+## Which tables contain IssueId?
+
+If you only need column names, stop after this step. On the fictional sample, call `talonic_discover_data` with `{"view":"tables","match":"IssueId"}`. The two exact matches are `Maintenance/issues` and `Maintenance/jobs`. The following example makes one tool call and reads no records.
+
+```sh
+npm install --ignore-scripts @talonic/mcp
+node node_modules/@talonic/mcp/examples/schema-discovery/check.mjs --fields
+```
+
+To list the columns of the second table, call the same tool with `{"view":"tables","table_id":"Maintenance/jobs"}`. Copy the chosen `tables[].id` into `table_id`. Start the new lookup without `match`, `offset` or `digest`. Use the new digest if there are more pages of columns.
+
 ## Verify the field names and both joins
 
 The [Node.js example](./check.mjs) connects to the sample, reads its catalog with `talonic_discover_data`, then calls `talonic_sample_trace`. It checks that both answers refer to the same fictional dataset, each field exists and the two pairs of values agree. If a check fails it exits with an error. It takes no input and needs no account. Run in an empty directory with Node.js 18 or newer.
@@ -66,7 +77,7 @@ The comparison checks the **first** relationship. All 32 jobs match an issue by 
 
 With permission, connect the [Talonic MCP server](https://talonic.com/docs/data-registry/discover-tables-and-permissions) as the intended reader. Ask your agent to find the table IDs and fields needed to answer the question, check access, then cite the records behind each link. You can start without supplying a schema.
 
-1. Call `talonic_discover_data` with `{}`. Inspect available tables, their IDs, columns, source types and status. A null `sources` value means the list of connections is unknown.
+1. Check the current inputs of `talonic_discover_data`. If it accepts `view`, use `{"view":"tables"}` and add `match` for a known name. Inspect the returned table IDs, status and exact columns. When `next` is a number, pass it as `offset` with the returned `digest` and the same arguments until `next` is null. Use `{}` for a full inventory or on older servers. A null `sources` value means the list of connections is unknown.
 2. Check what each row represents. Metadata visibility does not establish access to a record. Stop at a denied read and explain what remains unverified.
 3. For an expected one-to-one link between two ready tables of up to 2,000 rows each, use `talonic_reconcile_records`. The sample arguments below work on the sample server. Use current authorized table IDs and field names on the connected server.
 
