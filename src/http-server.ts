@@ -1299,7 +1299,8 @@ export function createRequestHandler(
           error: "unauthorized",
           message:
             WORKSPACE_AUTH +
-            " To try fictional data first without signing in, connect to https://mcp.talonic.com/sample.",
+            " To try fictional data first without signing in, connect to https://mcp.talonic.com/sample." +
+            " No account? With the person's permission, start a separate free trial with POST https://api.talonic.com/v1/auth/trial. Steps: https://talonic.com/agents#trial.",
         }),
       )
       return

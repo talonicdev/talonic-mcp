@@ -247,6 +247,12 @@ export async function main(
   }
   const authProbe: { status?: number } = {}
   const baseUrl = env["TALONIC_BASE_URL"]
+  // Ask once with the key before the other access checks: a refused key would only repeat the 401 on each of them.
+  const includeThreadTools = await probeThreadAccess(apiKey, baseUrl, authProbe)
+  if (authProbe.status === 401) {
+    err("Talonic rejected TALONIC_API_KEY. Check the credential and API origin.")
+    return 1
+  }
   // Talonic-internal growth tools appear only when this key's creator is an
   // active superadmin (probe never throws; customers just skip registration).
   // Cross-tenant Agent-task tools use the same visibility model; payload calls
@@ -283,7 +289,6 @@ export async function main(
     includeTeamAdminTools,
     includeRecordsAdminTools,
     includeWorkspaceTools,
-    includeThreadTools,
     includeAgentTurnTools,
     includeMyDataTools,
     appWorkflowGroups,
@@ -314,15 +319,10 @@ export async function main(
     probeTeamAdminAccess(apiKey, baseUrl),
     probeRecordsAdminAccess(apiKey, baseUrl),
     probeWorkspaceAccess(apiKey, baseUrl),
-    probeThreadAccess(apiKey, baseUrl, authProbe),
     probeAgentTurnsAccess(apiKey, baseUrl),
     probeMyDataAccess(apiKey, baseUrl),
     probeAppWorkflowGroups(apiKey, baseUrl),
   ])
-  if (authProbe.status === 401) {
-    err("Talonic rejected TALONIC_API_KEY. Check the credential and API origin.")
-    return 1
-  }
   // Unreachable platform at boot ("unknown") lists nothing; the boot probe has no cache to fall back on.
   const includeAppsToolset = appsToolsetAnswer === true
   const includeMiningDriverTools = miningAnswer === true
