@@ -34,7 +34,7 @@ To see the answer and all three citations without configuring a client, use `npx
 - What can this person see, and what is missing? `talonic_discover_data`
 - Which of our apps use the same data? `talonic_list_apps`
 
-**Need the schema before writing a query?** [Inspect the skill](./skills/talonic-schema-discovery/SKILL.md) or install it in your project with `npx skills add talonicdev/talonic-mcp --skill talonic-schema-discovery`. Start with visible tables and fields. Verify candidate join keys and report any gaps in the reader’s access.
+**Need the schema before writing a query?** [Inspect the skill](./skills/talonic-schema-discovery/SKILL.md) or install it in your project with `npx skills add talonicdev/talonic-mcp --skill talonic-schema-discovery`. [Find a column by name](./examples/schema-discovery/README.md#which-tables-contain-issueid) without reading records. Verify candidate join keys and report any gaps in the reader’s access.
 
 **Working across business systems?** [Find real tables and fields with MCP](./examples/schema-discovery/README.md). Follow a work order through three tables, then check the relationship as the intended reader. For local exports, [compare CSVs with different ID columns](./examples/join-check/README.md).
 
@@ -493,15 +493,26 @@ Use `session_name` for a title such as “🎼 Spring Recital”. The title can 
 { "type": "http", "url": "https://mcp.talonic.com/mcp" }
 ```
 
-No `headers`, no `Authorization`, no query string. A connection that carries a fixed API key keeps that key's scopes: a key without `thread:read` and `thread:write` cannot reach your personal agent, and the server then lists one tool, `talonic_thread_reconnect`, that says so.
+For browser sign-in, omit headers and query parameters. If a client uses a fixed API key, its scopes determine what it can do. A key without `thread:read` and `thread:write` cannot reach your personal agent. The hosted server can offer `talonic_thread_reconnect` in place of the personal agent tools.
 
-Use an API key only where signing in is not possible: a client that can only launch a local process, CI, or automation.
+Use API keys for a trial or for clients that cannot sign in, such as a local process or a CI job.
+
+### Trying a separate workspace
+
+Use this route only when the person explicitly asks for a new trial. To work with their existing data, connect to the intended workspace instead. The examples create no account.
+
+1. Get permission to create the trial. Use a client that can store credentials privately without displaying the response. Send an empty `POST https://api.talonic.com/v1/auth/trial`. No email or private file is required.
+2. Save the one-time `key` directly to a secret store. Keep the response out of terminal output, chat and logs. Proceed only if `status` is `created` and `waitlisted` is false. Check `scopes` before using the key. If access is pending, a limit applies or the outcome is uncertain, stop. Do not create another trial.
+3. For an active trial, use the key as a bearer token with the Talonic API or `https://mcp.talonic.com/mcp`. Confirm the available tools. Obtain separate permission before uploading files.
+4. Only if the person wants to keep the workspace, ask before sending email with `talonic_claim_workspace`. Confirm the code with `talonic_claim_workspace_verify`.
+
+When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key.
 
 ### Alternative: local install with an API key
 
 #### 1. Create a key in an active workspace
 
-A new workspace may need approval. While you wait, [check your own exports locally](#compare-two-local-csv-files) or connect to `https://mcp.talonic.com/sample` with fictional data only. Keep private files off the sample server.
+A workspace created at sign-up may need approval. While you wait, [check your own exports locally](#compare-two-local-csv-files) or connect to `https://mcp.talonic.com/sample` with fictional data only. Keep private files off the sample server.
 
 1. Sign in at **[app.talonic.com](https://app.talonic.com)** and confirm you have access to the intended workspace.
 2. Open **Settings → API Keys** and create a key with the permissions you need.

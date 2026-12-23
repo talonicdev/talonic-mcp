@@ -5,6 +5,7 @@ import {
   sampleAnnotations as annotations,
   trialMenu,
 } from "./menu.js"
+import { DEFAULT_BASE } from "../tools/_http.js"
 import { createHash } from "node:crypto"
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -205,9 +206,23 @@ const ownData = {
   },
   resume:
     "After permission and sign-in, list the workspace tools. Start with talonic_discover_data for table tasks. Use only visible workspace IDs and columns. Never reuse sample identifiers, evidence, recipes or cursors. Workspace calls may cost credits.",
+  // Public instructions only. Neither preview client performs this write.
+  agent_trial: {
+    requires_permission: true,
+    method: "POST",
+    url: DEFAULT_BASE + "/v1/auth/trial",
+    guide: "https://talonic.com/docs/quickstart",
+    before:
+      "Only when the person explicitly asks for a separate trial workspace. Send no email address or file. Obtain separate permission before uploading files.",
+    key_handling:
+      "Use a client that saves the one-time key directly to private credential storage. Never print the reply or put the key in chat, logs or sample calls.",
+    next: "Continue only if status is created and waitlisted is false. Check scopes. Use the key privately as a bearer token for the Talonic API or https://mcp.talonic.com/mcp. It grants no access to existing workspaces.",
+    limits:
+      "When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key. Stop if access is pending, a limit applies or the outcome is uncertain. Do not retry creation. Local CSV inspection remains available.",
+  },
   no_account: {
     sign_up: "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview",
-    note: "Free plan, no card. The person signs up themselves. A new workspace may have to wait before it opens.",
+    note: "Free plan, no card. The person signs up themselves. A workspace created at sign-up may need approval. The person can use the local checks while they wait.",
   },
 }
 // Signup can resume the sample comparison. Pass only a known task, never its inputs.
@@ -240,7 +255,7 @@ export function createPreviewServer(approvals = false, hosted = false) {
         GUIDE_HINT +
         hint +
         ` Read ${SAMPLE_TASKS_URI} for the JSON task index.` +
-        " Call talonic_explore with {} for linked records and row evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from the overview. Sign in at https://mcp.talonic.com/mcp, or sign up first.",
+        " Call talonic_explore with {} for linked records and row evidence. Search by an example fragment, then trace a returned exact value across linked records. Label results synthetic. Never ask for secrets or send private data. When the person wants their own data, offer the own_data steps from the overview. For an existing workspace, sign in at https://mcp.talonic.com/mcp. Creating a separate trial requires explicit permission.",
     },
   )
   const { left, right } = previewRecipe(approvals)

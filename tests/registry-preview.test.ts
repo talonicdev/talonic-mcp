@@ -42,6 +42,9 @@ it("exposes only offline evidence and paginates without duplicating linked rows"
     const first = await call("talonic_explore")
     expect(first.snapshot).toBe("0aecfeca15f27061786acace56c8d9a9e942760fd6a6ac7b76ad6e84a5e3bef7")
     expect(first.relationships).toHaveLength(2)
+    expect(first.own_data.agent_trial.requires_permission).toBe(true)
+    expect(first.own_data.no_account.note).toContain("approval")
+    expect(client.getInstructions()).toContain("explicit permission")
     const signUp = new URL(first.own_data.no_account.sign_up)
     expect(signUp.origin + signUp.pathname).toBe("https://app.talonic.com/signup")
     expect(signUp.searchParams.get("landing_page")).toBe("/mcp-preview")
@@ -198,6 +201,7 @@ it("exposes the approval comparison from discovery through both evidence pages",
       "https://app.talonic.com/signup?landing_page=%2Fmcp-preview&utm_source=mcp_preview&task=approvals",
     )
     expect(own_data.no_account.note).toContain("wait")
+    expect(own_data.agent_trial.url).toBe("https://api.talonic.com/v1/auth/trial")
     const first = await call(comparison.tool, comparison.arguments)
     expect(first).toMatchObject({
       snapshot,

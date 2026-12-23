@@ -737,7 +737,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         question: "Where does a trial workspace come from?",
         answer:
-          "An agent can request a trial with POST /v1/auth/trial. A new workspace may need approval. Once it opens, this tool starts the process of transferring the workspace to the person who wants to keep it.",
+          "With the person's permission, an agent can start a separate trial with POST /v1/auth/trial. Store the one-time key privately. When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key. Only send the claim email if the person wants to keep that workspace.",
       },
     ],
     related: [{ label: "talonic_claim_workspace_verify", slug: "talonic-claim-workspace-verify" }],

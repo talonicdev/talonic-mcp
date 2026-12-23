@@ -619,7 +619,15 @@ describe("HTTP server routing", () => {
       expect(tools.length).toBeGreaterThan(3)
       expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true)
       const overview = await client.callTool({ name: "talonic_explore", arguments: {} })
-      expect(overview.structuredContent).toMatchObject({ synthetic: true })
+      const agentTrial = {
+        url: "https://api.talonic.com/v1/auth/trial",
+        method: "POST",
+        requires_permission: true,
+      }
+      expect(overview.structuredContent).toMatchObject({
+        synthetic: true,
+        own_data: { agent_trial: agentTrial },
+      })
       expect(JSON.stringify(overview)).not.toMatch(/been sent|[Oo]ffline sample/)
       const { quickstarts } = (
         await client.callTool({ name: "talonic_explore", arguments: { view: "quickstarts" } })
@@ -630,7 +638,10 @@ describe("HTTP server routing", () => {
         const run = await client.callTool({ name: "talonic_explore", arguments: { view: id } })
         expect(run.isError, id).toBeFalsy()
         expect(run.structuredContent).toMatchObject({
-          own_data: { when: expect.stringContaining("Do not send private data") },
+          own_data: {
+            when: expect.stringContaining("Do not send private data"),
+            agent_trial: agentTrial,
+          },
         })
         expect(JSON.stringify(run), id).not.toMatch(/nothing here has been sent|local calculation/i)
       }
@@ -1231,6 +1242,8 @@ describe("personal agent on a grant without the thread scopes", () => {
     ).text()
     expect(list).toContain("talonic_thread_reconnect")
     expect(list).toContain("thread:read")
+    expect(list).toContain("talonic_discover_data")
+    expect(list).toContain("talonic_claim_workspace")
     expect(list).not.toContain("talonic_thread_open_asks")
     // A key cannot re-consent: the call answers with the text, not a step-up challenge.
     const call = await post(h, "tlnc_test", {

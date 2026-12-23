@@ -496,7 +496,7 @@ export function buildServerInstructions(opts: {
 }): string {
   return [
     GUIDE_HINT,
-    "For schema discovery, call talonic_discover_data with {} to find accessible tables and columns. Verify row access separately.",
+    'For schema discovery, call talonic_discover_data with {"view":"tables"}. Add match for a known name. Use {} for full inventory. Verify row access separately.',
     "Use talonic_search_across_sources for table and document evidence. Check exact one-to-one keys with talonic_reconcile_records.",
     "Extract schema-validated JSON with per-field confidence and source provenance, or ask questions about workspace documents.",
     ...(opts.includeThreadTools

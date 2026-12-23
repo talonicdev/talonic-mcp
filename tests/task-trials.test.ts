@@ -52,6 +52,20 @@ it("lists and runs all seven independent tasks offline with evidence and a hando
       workspace: { tool: t.workspace_tool, guide: t.guide, check: t.check },
     })
     expect(payload.own_data.when).toContain("Do not send private data")
+    expect(payload.own_data.agent_trial).toMatchObject({
+      requires_permission: true,
+      url: "https://api.talonic.com/v1/auth/trial",
+      method: "POST",
+      guide: "https://talonic.com/docs/quickstart",
+      before: expect.stringContaining("separate permission before uploading"),
+      key_handling: expect.stringContaining("Never print"),
+      next: expect.stringContaining("waitlisted is false"),
+      limits: expect.stringContaining("Do not retry creation"),
+    })
+    expect(payload.own_data.agent_trial.limits).toContain("the reply says when they resume")
+    expect(payload.own_data.agent_trial.limits).toContain(
+      "the fictional sample works without a key",
+    )
     expect(payload.workspace.guide).toMatch(/^https:\/\/talonic\.com\/docs\//)
     expect(typeof payload.result.answer).toBe("string")
     if (["data-quality", "schema-discovery", "spreadsheet-reconciliation"].includes(t.id)) {
