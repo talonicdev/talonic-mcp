@@ -11,6 +11,7 @@ import {
   type CsvReport,
   type CsvTable,
 } from "./csv-check.js"
+import { sizeError } from "./csv-size.js"
 
 // Structural so a Node project does not need DOM declarations to use the import.
 type NamedFile = {
@@ -43,12 +44,7 @@ export async function readInput(file: CsvInput, label: string, limit: number) {
   )
     throw new InputError(label + " must be a File or UTF-8 bytes.")
   const size = view ? file.byteLength : file.size
-  if (size > limit)
-    throw new InputError(
-      label +
-        " is too large. Maximum " +
-        (limit === maxBytes ? "8 MiB per export." : "16 KiB for rules."),
-    )
+  if (size > limit) throw new InputError(sizeError(label, limit))
   try {
     // Capture only the supplied view. A Buffer can be a slice of a much larger pool.
     const bytes = view ? new Uint8Array(file) : new Uint8Array(await file.arrayBuffer())
@@ -70,13 +66,18 @@ export async function loadCsv(file: CsvInput, side: Side, runtime: CsvRuntime): 
   return { table: parseInputTable(text, side, runtime.parse), sha256: await runtime.digest(bytes) }
 }
 
-export function parseInputTable(text: string, side: Side, parse: typeof parseCsv) {
+export function parseInputTable(
+  text: string,
+  side: Side,
+  parse: typeof parseCsv,
+  displayHeader?: (name: string) => string,
+) {
   // Bound allocation and per-record fingerprint work on both import paths.
   let commas = 0
   for (const c of text)
     if (c === "," && ++commas > 400000)
       throw new InputError("Too many commas for this check. Choose fewer columns or use the CLI.")
-  const table = parseTable(text, label(side), parse)
+  const table = parseTable(text, label(side), parse, displayHeader)
   const width = new TextEncoder().encode(JSON.stringify(table.header)).byteLength
   if (table.header.length > 512 || width * Math.max(1, table.data.length) > 32000000)
     throw new InputError(

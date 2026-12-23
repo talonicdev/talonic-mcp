@@ -1,3 +1,4 @@
+import { pack, buffers, ReadError } from "./transfer.js"
 import type { Request, Result } from "./engine.js"
 import type { CsvRecipe, CsvReport } from "../../src/csv-check.js"
 import { amountTotals } from "../../src/tools/amount-totals.js"
@@ -87,11 +88,13 @@ function run(job: Job, request: Request, done: (result: Result) => void) {
   worker.onmessage = ({ data }) => finish(data)
   worker.onerror = () => finish(unavailable)
   worker.onmessageerror = () => finish(unavailable)
-  try {
-    worker.postMessage(request)
-  } catch {
-    finish(unavailable)
-  }
+  void pack(request)
+    .then((packet) => {
+      if (pending.get(job) === worker) worker.postMessage(packet, buffers(packet))
+    })
+    .catch((error: unknown) =>
+      finish(error instanceof ReadError ? { kind: "error", message: error.message } : unavailable),
+    )
   sync()
 }
 
@@ -178,6 +181,16 @@ function binding(s: Slot) {
 }
 function resetOverlap() {
   cancel("overlap")
+  show("profile", false)
+  show("fieldReport", false)
+  say("profileFile", "")
+  say("profileTitle", "")
+  say("profileNote", "")
+  byId("fieldRows").replaceChildren()
+  button("saveFields").onclick = null
+  button("allColumns").onclick = null
+  show("allColumns", false)
+  button("addCsv").onclick = null
   show("overlap", false)
   say("overlapTitle", "")
   say("overlapFiles", "")
@@ -188,9 +201,79 @@ function resetOverlap() {
   button("saveCheck").onclick = null
 }
 
-function inspectPair() {
+function showInspection(id: string) {
+  const title = byId(id)
+  if (id === "profileTitle") title.focus({ preventScroll: true })
+  const bounds = title.getBoundingClientRect()
+  if (bounds.top < 0 || bounds.bottom > window.innerHeight) title.scrollIntoView({ block: "start" })
+}
+
+function inspectOne(slot: Slot, other: Slot) {
+  const file = slot.file
+  if (!file || other.issue.textContent) return
+  run("overlap", { kind: "profile", file, side: slot.side }, (result) => {
+    show("profile", true)
+    say("profileFile", safe(file.name))
+    button("addCsv").onclick = () => other.input.click()
+    if (result.kind !== "profile") {
+      say("profileTitle", "No column summary")
+      say("profileNote", result.kind === "error" ? result.message : "Choose the file again.")
+      showInspection("profileTitle")
+      return
+    }
+    const { check } = result
+    const { columns, records } = check.left
+    say("profileTitle", count(columns.length, "column") + " · " + count(records, "record"))
+    say(
+      "profileNote",
+      records
+        ? "Distinct counts skip blanks. Repeats count each appearance after the first. Zero is a value."
+        : "This file has headers only. Add records to check for blanks and repeated values.",
+    )
+    const list = byId<HTMLTableSectionElement>("fieldRows")
+    for (const column of columns) {
+      const row = list.insertRow()
+      const cell = (label: string, value: string | number) => {
+        const td = row.insertCell()
+        td.dataset.label = label
+        td.textContent = String(value)
+      }
+      cell("Column", safe(column.name))
+      cell("Distinct", column.distinct)
+      cell("Blanks", column.missing)
+      cell("Repeats", column.duplicate_extras)
+      const clues = []
+      if (column.missing) clues.push("Blank at " + column.first_blank_records.join(", "))
+      for (const [first, repeated] of column.first_duplicate_pairs)
+        clues.push("Record " + repeated + " repeats " + first)
+      cell("Records to check", clues.join("\n") || "—")
+    }
+    const preview = 10
+    if (columns.length > preview) {
+      const more = button("allColumns")
+      const expand = (all: boolean) => {
+        for (const row of Array.from(list.rows)) row.hidden = !all && row.sectionRowIndex >= preview
+        more.setAttribute("aria-expanded", String(all))
+        more.textContent = all
+          ? "Show first " + preview + " columns"
+          : "Show all " + columns.length + " columns"
+      }
+      more.onclick = () => expand(more.getAttribute("aria-expanded") !== "true")
+      expand(false)
+      show("allColumns", true)
+    }
+    button("saveFields").onclick = () =>
+      download("columns.json", JSON.stringify(check, null, 2) + "\n", "application/json")
+    show("fieldReport", true)
+    showInspection("profileTitle")
+  })
+}
+
+function inspectFiles() {
   resetOverlap()
-  if (!left.file || !right.file || baseline) return
+  if (baseline || pending.has("left") || pending.has("right")) return
+  if (!left.file) return inspectOne(right, left)
+  if (!right.file) return inspectOne(left, right)
   run("overlap", { kind: "overlap", left: left.file, right: right.file }, (r) => {
     show("overlap", true)
     if (r.kind !== "overlap") {
@@ -328,11 +411,7 @@ function inspectPair() {
       line.append(info, use)
       list.append(line)
     }
-    const heading = byId("overlapTitle")
-    const bounds = heading.getBoundingClientRect()
-    // A replacement may have been chosen below the previous results.
-    if (bounds.top < 0 || bounds.bottom > window.innerHeight)
-      heading.scrollIntoView({ block: "start" })
+    showInspection("overlapTitle")
   })
 }
 
@@ -352,7 +431,6 @@ function choosePair(files: File[]) {
   }
   selectFile(left, files[0]!)
   if (files[1]) selectFile(right, files[1])
-  else right.pick.focus()
 }
 
 function selectFile(s: Slot, file: File) {
@@ -373,14 +451,14 @@ function selectFile(s: Slot, file: File) {
     s.pick.querySelector("span")!.textContent =
       safe(file.name) + " · " + count(result.records, "record")
     populate(s, baseline?.[s.side] ?? previous)
-    inspectPair()
+    inspectFiles()
   })
 }
 function setRules(next?: CsvRecipe) {
   invalidate()
   baseline = next
   if (next) pairMode(false)
-  inspectPair()
+  inspectFiles()
   locale.disabled = currency.disabled = !!next
   const format = next?.locale ?? ""
   if (!Array.from(locale.options).some((o) => o.value === format))
@@ -486,12 +564,12 @@ function mode(demo: boolean) {
   button("sample").setAttribute("aria-pressed", String(demo))
   button("custom").setAttribute("aria-pressed", String(!demo))
   pairMode(true)
-  say("heading", demo ? "Do the invoices match?" : "Will this join count rows twice?")
+  say("heading", demo ? "Do the invoices match?" : "Check a CSV before you join it")
   if (demo) example(false)
   else
     say(
       "subtitle",
-      "Check two CSVs for matching columns, repeated IDs and missing rows. Your files stay on this device.",
+      "Inspect one export for blanks and repeated values. Add another to see which rows a join could drop or count twice. Your files stay on this device.",
     )
 }
 

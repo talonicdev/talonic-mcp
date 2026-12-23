@@ -855,6 +855,7 @@ pre {
   }
 }
 
+#profile,
 #overlap {
   padding: 18px 20px;
   margin-top: 20px;
@@ -862,11 +863,13 @@ pre {
   background: var(--tint);
   overflow-wrap: anywhere;
 }
+#profile h3,
 #overlap h3 {
   scroll-margin-top: 40px;
   font-size: 17px;
   color: var(--dark);
 }
+#profile p,
 #overlap p {
   color: var(--dim);
   font-size: 13px;
@@ -899,12 +902,87 @@ pre {
 #overlap div {
   min-width: 0;
 }
+#profile button,
 #overlap button {
   background: white;
   color: var(--accent);
 }
 #overlap > button {
   margin-top: 12px;
+}
+
+/* The amount controls only apply to a comparison. Keep both file pickers usable. */
+#profile:not([hidden]) ~ .slots .selectors,
+#profile:not([hidden]) ~ .settings,
+#profile:not([hidden]) ~ .help {
+  display: none;
+}
+#allColumns {
+  margin-bottom: 10px;
+}
+#profileTitle:focus-visible {
+  outline-offset: 3px;
+}
+#profile .line > div {
+  min-width: 0;
+  flex: 1;
+}
+#profileFile {
+  unicode-bidi: plaintext;
+}
+#profile #profileNote,
+#saveFields {
+  margin-top: 12px;
+}
+#fieldReport .scroller {
+  margin: 14px 0 10px;
+  overflow-x: auto;
+  background: white;
+  border-radius: 8px;
+}
+#profile th {
+  position: sticky;
+  top: 0;
+}
+#profile th,
+#profile td {
+  padding: 10px 12px;
+  min-width: 0;
+}
+#profile :is(th, td):nth-child(2) {
+  text-align: right;
+}
+#profile :is(th, td):last-child {
+  text-align: left;
+  white-space: pre-line;
+  font-size: 12px;
+  font-weight: 500;
+}
+@media (max-width: 520px) {
+  #profile {
+    padding: 14px;
+  }
+  #profile td {
+    padding: 0;
+  }
+  #profile tbody td:first-child,
+  #profile tbody td:last-child {
+    grid-column: 1/-1;
+  }
+  #profile tbody td:first-child:before {
+    content: none;
+  }
+  #profile tbody td:nth-child(2) {
+    grid-column: auto;
+    text-align: left;
+  }
+  #profile tbody td:nth-child(2):before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--dim);
+    margin-bottom: 3px;
+  }
 }
 
 #startPair {
