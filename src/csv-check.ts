@@ -36,11 +36,16 @@ export const csvRecipe: z.ZodType<CsvRecipe> = z
     right: selection,
   })
   .strict()
-export const maxBytes = 8 * 1024 * 1024
+export { maxBytes } from "./csv-size.js"
 const maxRecords = 2000
 export class InputError extends Error {}
 
-export function parseTable(text: string, label: string, parse: typeof parseCsv) {
+export function parseTable(
+  text: string,
+  label: string,
+  parse: typeof parseCsv,
+  displayHeader?: (name: string) => string,
+) {
   let data: string[][]
   try {
     data = parse(text, {
@@ -57,8 +62,27 @@ export function parseTable(text: string, label: string, parse: typeof parseCsv) 
     )
   }
   const header = data.shift()
-  if (!header || header.some((c) => !c.trim()) || new Set(header).size !== header.length)
-    throw new InputError(label + " needs a header with distinct, nonblank names.")
+  if (!header) throw new InputError(label + " needs a header row.")
+  const positions = new Map<string, number>()
+  for (const [i, name] of header.entries()) {
+    if (!name.trim()) throw new InputError(label + " has a blank header in column " + (i + 1) + ".")
+    const first = positions.get(name)
+    if (first !== undefined) {
+      // Only the local page opts into showing the name. Never echo headers to a CLI error log.
+      const detail = displayHeader ? " " + displayHeader(name) : ""
+      throw new InputError(
+        label +
+          " repeats the header" +
+          detail +
+          " in columns " +
+          first +
+          " and " +
+          (i + 1) +
+          ". Give each column a different name.",
+      )
+    }
+    positions.set(name, i + 1)
+  }
   if (data.length > maxRecords)
     throw new InputError(label + " exceeds 2,000 records. No partial check was produced.")
   return { header, data }

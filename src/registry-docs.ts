@@ -40,6 +40,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
     "[Read the task index](" +
       pkg.examples.url +
       ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
+    "Which fields are in a CSV? With permission, run `talonic-mcp --inspect-csv shipments.csv` with the selected file or open `dist/talonic-csv.html` in the installed package. Read `left.columns` for blank counts and repeated records. A column with unique values still needs a meaningful relationship before you join it.",
     "Will a join count rows twice? With permission, run `talonic-mcp --inspect-csv left.csv right.csv` on your own exports. No upload or account. Inspect `inner_join_rows`, `unmatched_left` and `first_multiplied_left` for possible losses and repeated records. Check both sides. Do not infer a relationship from overlap alone.",
     "For a weekly CSV comparison, open `examples/replay-check/weekly.md` in the installed package. The standalone CLI returns that guide and three fictional files under `weekly_csv` in `talonic-mcp --guide --json`. Use a fresh private directory. No sign-in or upload is needed.",
     ...(approvalPair

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { webcrypto } from "node:crypto"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { checkCsv } from "../src/local-csv.js"
+import { buffers, pack, unpack } from "../offline/csv/transfer.js"
 import { execute } from "../offline/csv/engine.js"
 
 const file = (name: string, body: string) => new File([body], name)
@@ -96,7 +97,13 @@ it("compares formatted currency and withholds a total for a different unit", asy
 it("rejects malformed or oversized inputs and path-bearing rules before comparing", async () => {
   const inspect = (blob: File) => execute({ kind: "inspect", side: "left", file: blob })
   await expect(inspect(file("a", "ID\n" + "1\n".repeat(2001)))).rejects.toThrow("2,000")
-  await expect(inspect(file("a", "ID,ID\n"))).rejects.toThrow("header")
+  await expect(inspect(file("a", "ID,amount,amount\n"))).rejects.toThrow(
+    'header "amount" in columns 2 and 3',
+  )
+  await expect(inspect(file("a", "ID,   ,day\n"))).rejects.toThrow("blank header in column 2")
+  await expect(inspect(file("a", "ID,\u202eA,\u202eA\n"))).rejects.toThrow(
+    '"\\u202eA" in columns 2 and 3',
+  )
   await expect(inspect(file("a", ",".repeat(400001)))).rejects.toThrow("commas")
   await expect(inspect(new File([new Uint8Array([0xff])], "private.csv"))).rejects.toThrow("UTF-8")
   await expect(
@@ -132,4 +139,113 @@ it("reports potential multiplication and gaps before asking for a key or amount"
   ])
   expect(overlap.check.right?.columns[0]?.first_duplicate_pairs).toEqual([[1, 2]])
   expect(JSON.stringify(overlap)).not.toContain("項目")
+})
+
+it("produces the same single-file summary as the CLI without exporting cell values", async () => {
+  const csv = '\ufeffID,Price,Note\r\n001,0,"private\ncell"\n002,0,ok\n001, ,ok\n,00,ok\n'
+  const result = await execute({ kind: "profile", file: file("one.csv", csv), side: "right" })
+  if (result.kind !== "profile") throw Error()
+  expect(result.check.left).toMatchObject({
+    records: 4,
+    columns: [
+      {
+        name: "ID",
+        distinct: 2,
+        missing: 1,
+        duplicate_extras: 1,
+        first_duplicate_pairs: [[1, 3]],
+        first_blank_records: [4],
+      },
+      {
+        name: "Price",
+        distinct: 2,
+        missing: 1,
+        duplicate_extras: 1,
+        first_duplicate_pairs: [[1, 2]],
+        first_blank_records: [3],
+      },
+      {
+        name: "Note",
+        distinct: 2,
+        missing: 0,
+        duplicate_extras: 2,
+        first_duplicate_pairs: [
+          [2, 3],
+          [2, 4],
+        ],
+      },
+    ],
+  })
+  expect(JSON.stringify(result.check)).not.toContain("private")
+  const folder = mkdtempSync(join(tmpdir(), "browser-fields-"))
+  try {
+    const path = join(folder, "one.csv")
+    writeFileSync(path, csv)
+    const output = vi.fn()
+    expect(checkCsv(["--inspect-csv", path], output, vi.fn())).toBe(0)
+    expect(result.check).toEqual(JSON.parse(output.mock.calls[0]![0]))
+    writeFileSync(path, "ID,confidential,confidential\n1,2,3")
+    const error = vi.fn()
+    expect(checkCsv(["--inspect-csv", path], output, error)).toBe(1)
+    expect(error.mock.calls[0]![0]).toContain("columns 2 and 3")
+    expect(error.mock.calls[0]![0]).not.toContain("confidential")
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+})
+
+it("distinguishes no data from unique values, caps examples and rejects invalid headers", async () => {
+  const profile = (csv: string) =>
+    execute({ kind: "profile", side: "left", file: file("x.csv", csv) })
+  const empty = await profile("Code,Count\n")
+  if (empty.kind !== "profile") throw Error()
+  expect(empty.check.left.records).toBe(0)
+  expect(empty.check.left.columns.every((column) => !column.complete_unique)).toBe(true)
+  const repeated = await profile("A,B\n" + "0,\n".repeat(12))
+  if (repeated.kind !== "profile") throw Error()
+  expect(repeated.check.left.columns[0]?.duplicate_extras).toBe(11)
+  expect(repeated.check.left.columns[0]?.first_duplicate_pairs).toHaveLength(5)
+  expect(repeated.check.left.columns[1]?.first_blank_records).toHaveLength(5)
+  await expect(profile("ID,ID\n1,2")).rejects.toThrow("header")
+  await expect(profile("ID,  \n1,2")).rejects.toThrow("header")
+  await expect(profile(Array.from({ length: 65 }, (_, i) => "C" + i).join(","))).rejects.toThrow(
+    "64 columns",
+  )
+  await expect(profile("Code\n" + "AB\n".repeat(2001))).rejects.toThrow("2,000")
+})
+
+it("transfers only the selected bytes and preserves the same-name guard on disk", async () => {
+  const csv = "Item,Quantity\n001,73\n"
+  const first = file("one.csv", csv)
+  const packet = await pack({ kind: "profile", file: first, side: "left" })
+  const transfer = buffers(packet)
+  const received = structuredClone(packet, { transfer })
+  expect(transfer[0]!.byteLength).toBe(0)
+  expect(await execute(unpack(received))).toEqual(
+    await execute({ kind: "profile", side: "left", file: first }),
+  )
+  const pair = await pack({ kind: "overlap", left: first, right: file("one.csv", csv) })
+  expect(buffers(pair)).toHaveLength(2)
+  await expect(execute(unpack(structuredClone(pair, { transfer: buffers(pair) })))).rejects.toThrow(
+    "same name and contents",
+  )
+  const recipe = await pack({ kind: "rules", file: file("r.json", JSON.stringify(rules)) })
+  expect(await execute(unpack(recipe))).toEqual({ kind: "rules", rules })
+})
+
+it("enforces both limits before reading and never echoes private read errors", async () => {
+  const arrayBuffer = vi.fn(async () => new ArrayBuffer(1))
+  const left = { name: "private.csv", size: 2, arrayBuffer }
+  await expect(pack({ kind: "rules", file: { ...left, size: 16385 } })).rejects.toThrow("16 KiB")
+  await expect(
+    pack({ kind: "overlap", left, right: { ...left, size: 8 * 1024 * 1024 + 1 } }),
+  ).rejects.toThrow("Second file is too large. Maximum 8 MiB")
+  expect(arrayBuffer).not.toHaveBeenCalled()
+  await expect(pack({ kind: "profile", side: "left", file: left })).rejects.toThrow(
+    /^First file could not be opened\. Choose the file again\.$/,
+  )
+  arrayBuffer.mockRejectedValueOnce(Error("private path"))
+  await expect(pack({ kind: "inspect", side: "right", file: left })).rejects.toThrow(
+    /^Second file could not be opened\. Choose the file again\.$/,
+  )
 })

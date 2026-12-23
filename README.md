@@ -42,6 +42,12 @@ To see the answer and all three citations without configuring a client, use `npx
 
 The public [MCP server homepage](https://mcp.talonic.com/) and MCP Registry publisher metadata expose the same `quickstarts` links. Use `docsSearch` with public keywords only. The six pinned tool examples under `examples` stay available separately.
 
+## Which columns are in this CSV?
+
+With permission, inspect one export locally. Run `talonic-mcp --inspect-csv shipments.csv` with the package installed, or open `dist/talonic-csv.html` and choose one file under **My CSVs**. No account or column mapping is required. The browser’s **Save column summary (JSON)** gives you the same report. Keep it private.
+
+Look at `left.columns`. If a field has a blank in record 3 and record 4 repeats record 1, check those records before relying on the field as an ID. A different value in every row can be an amount. For connected tables, use the [schema discovery skill](./skills/talonic-schema-discovery/SKILL.md) with the intended reader’s permissions.
+
 ## Check a CSV join before adding amounts
 
 **Will joining these two CSVs double my totals?** Check your own exports locally, even when the ID columns have different names. See the matches, the records an inner join would drop and which rows would be counted twice. No upload, account or column mapping required.

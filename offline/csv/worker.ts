@@ -1,10 +1,11 @@
-import { execute, type Request, type Result } from "./engine.js"
+import { unpack, type Packet } from "./transfer.js"
+import { execute, type Result } from "./engine.js"
 import { InputError } from "../../src/csv-check.js"
 
-globalThis.onmessage = async ({ data }: MessageEvent<Request>) => {
+globalThis.onmessage = async ({ data }: MessageEvent<Packet>) => {
   let result: Result
   try {
-    result = await execute(data)
+    result = await execute(unpack(data))
   } catch (error) {
     result = {
       kind: "error",

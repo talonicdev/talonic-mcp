@@ -28,15 +28,15 @@
   <main class="frame">
     <div class="top">
       <div>
-        <h1 id="heading">Will this join count rows twice?</h1>
-        <p id="subtitle">Check two CSVs for matching columns, repeated IDs and missing rows. Your files stay on this device.</p>
+        <h1 id="heading">Check a CSV before you join it</h1>
+        <p id="subtitle">Inspect one export for blanks and repeated values. Add another to see which rows a join could drop or count twice. Your files stay on this device.</p>
       </div>
       <div class="mode" role="group" aria-label="Choose data">
         <button id="custom" aria-pressed="true">My CSVs</button>
         <button id="sample" aria-pressed="false">Example</button>
       </div>
     </div>
-    <noscript>Enable JavaScript in a local browser to compare the exports.</noscript>
+    <noscript>Enable JavaScript in a local browser to check your exports.</noscript>
     <section id="demo" hidden aria-label="Fictional example">
       <div class="line">
         <div>
@@ -55,7 +55,7 @@
     <section id="files" aria-labelledby="fileTitle">
       <div class="line">
         <div>
-          <h2 id="fileTitle">Check a pair of exports</h2>
+          <h2 id="fileTitle">Your exports</h2>
           <p>UTF-8 CSVs with headers. Up to 2,000 records, 64 columns and 8 MiB each.</p>
         </div>
         <div class="actions">
@@ -68,12 +68,12 @@
       <div id="startPair">
         <button id="pickPair" class="pick" aria-describedby="pairDescription">
           <span class="duo" aria-hidden="true"><svg><use href="#csv"/></svg><svg><use href="#csv"/></svg></span>
-          <strong>Choose two CSVs</strong>
-          <span id="pairDescription">Or drop them here together. Column names can differ.</span>
+          <strong>Choose one or two CSVs</strong>
+          <span id="pairDescription">Or drop files here. No column names needed in advance.</span>
         </button>
         <button id="separate" class="text">Choose files one at a time</button>
         <p class="issue" id="pairIssue" role="alert"></p>
-        <input id="pairInput" type="file" accept=".csv,text/csv" multiple hidden aria-label="Choose both CSVs">
+        <input id="pairInput" type="file" accept=".csv,text/csv" multiple hidden aria-label="Choose one or two CSVs">
         <div class="benefits">
           <div><strong>Find possible keys</strong><p>See which columns share exact values, even across languages.</p></div>
           <div><strong>Spot double counting</strong><p>See how many extra copies a join creates and which records repeat.</p></div>
@@ -81,6 +81,28 @@
         </div>
       </div>
       <div id="selectedFiles" hidden>
+      <section id="profile" aria-labelledby="profileTitle" hidden>
+        <div class="line">
+          <div>
+            <h3 id="profileTitle" tabindex="-1" aria-live="polite"></h3>
+            <p id="profileFile"></p>
+          </div>
+          <button id="addCsv">Add another CSV</button>
+        </div>
+        <p id="profileNote"></p>
+        <div id="fieldReport" hidden>
+          <div class="scroller" role="region" aria-label="Column summary" tabindex="0">
+            <table aria-labelledby="profileTitle">
+              <thead><tr><th scope="col">Column</th><th scope="col">Distinct</th><th scope="col">Blanks</th><th scope="col">Repeats</th><th scope="col">Records to check</th></tr></thead>
+              <tbody id="fieldRows"></tbody>
+            </table>
+          </div>
+          <button id="allColumns" aria-expanded="false" aria-controls="fieldRows" hidden></button>
+          <p>Record 1 follows the header. Each column shows up to five examples of blanks and repeats. Confirm what each row represents before choosing a key.</p>
+          <button id="saveFields">Save column summary (JSON) <svg aria-hidden="true"><use href="#down"/></svg></button>
+          <p>Includes column names, the file fingerprint and record numbers. Keep this report private.</p>
+        </div>
+      </section>
       <section id="overlap" aria-labelledby="overlapTitle" aria-live="polite" hidden>
         <h3 id="overlapTitle" tabindex="-1"></h3>
         <p id="overlapHint"></p>
@@ -177,6 +199,7 @@
     </section>
     <details id="guide">
       <summary>How to read and repeat the check</summary>
+      <p>Choose one export to inspect its columns. Distinct counts exclude blanks. Repeats count each occurrence after the first. Even a column with a different value in every row could simply contain amounts.</p>
       <p>To inspect both files, choose two exports together. The check compares exact nonblank text across up to 64 columns per file with headers up to 256 characters long. It shows up to 20 possible pairs. A shared value does not establish a relationship. Leading zeros, case and spaces matter.</p>
       <p>Only identical keys pair. Empty keys stay separate. Duplicate, missing, unpaired or invalid entries prevent a total. A file with just headers cannot establish a zero. This check cannot identify records absent from both exports.</p>
       <p>Amounts use exact decimals. The difference is first minus second. Confirm the unit independently for plain numbers. No conversion takes place. Separate currency columns are not compared. Formatted amounts must follow the selected locale.</p>
