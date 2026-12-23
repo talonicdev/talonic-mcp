@@ -7,6 +7,8 @@ import { createServer } from "../../src/server-factory"
 // against regressing back to the old ~2.5k-char prose blocks that made models
 // hesitate and mis-select.
 const ALL_TOOLS = [
+  "talonic_get_access",
+  "talonic_ask_for_access",
   "talonic_extract",
   "talonic_to_markdown",
   "talonic_get_document",

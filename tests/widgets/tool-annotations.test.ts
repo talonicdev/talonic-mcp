@@ -41,7 +41,9 @@ const READ_ONLY_TOOLS = [
 //     is readOnlyHint=false.
 //   - talonic_request_upload: pre-allocates a document upload session, so it
 //     is write-capable even before the user drops the file in the browser.
+//   - talonic_get_access records receipt of a requested notice on the first open check.
 const WRITE_TOOLS = [
+  "talonic_get_access",
   "talonic_save_schema",
   "talonic_extract",
   "talonic_to_markdown",
@@ -60,14 +62,21 @@ const WRITE_TOOLS = [
 // Irreversible writes: destructiveHint=true per OpenAI's annotation rules.
 //   - talonic_fail_decision_task ends the task for good and can apply the
 //     app's fail-the-run fallback.
-const DESTRUCTIVE_TOOLS = ["talonic_fail_decision_task"]
+//   - talonic_ask_for_access can overwrite or remove the current callback address.
+const DESTRUCTIVE_TOOLS = ["talonic_fail_decision_task", "talonic_ask_for_access"]
 
 const ALL_TOOLS = [...READ_ONLY_TOOLS, ...WRITE_TOOLS, ...DESTRUCTIVE_TOOLS]
 const NON_DESTRUCTIVE_TOOLS = [...READ_ONLY_TOOLS, ...WRITE_TOOLS]
 // talonic_extract and talonic_to_markdown fetch public file URLs (file_url
 // input); talonic_run_spec fetches public file URLs (file_urls input, the
 // remote-ingest path of the two run backends).
-const OPEN_WORLD_TOOLS = ["talonic_extract", "talonic_to_markdown", "talonic_run_spec"]
+// An access notice can also go to a public HTTPS destination.
+const OPEN_WORLD_TOOLS = [
+  "talonic_ask_for_access",
+  "talonic_extract",
+  "talonic_to_markdown",
+  "talonic_run_spec",
+]
 const WORKSPACE_ONLY_TOOLS = ALL_TOOLS.filter((name) => !OPEN_WORLD_TOOLS.includes(name))
 
 describe("tool annotations conform to Apps SDK guidelines", () => {

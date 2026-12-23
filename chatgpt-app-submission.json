@@ -559,6 +559,30 @@
         "open_world_justification": "Only reads private Talonic workspace data and does not publish or modify public internet state.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
+    },
+    "talonic_get_access": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "The first check after opening records receipt if the workspace requested a notice.",
+        "open_world_justification": "Checks only the current workspace in Talonic.",
+        "destructive_justification": "Leaves the waitlist, callback settings and permissions unchanged."
+      }
+    },
+    "talonic_ask_for_access": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": true,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Records a request for a workspace opening notice and can update its destination.",
+        "open_world_justification": "Talonic can send an opening notice to a public HTTPS address confirmed by the person.",
+        "destructive_justification": "A replacement address overwrites the existing destination and an explicit null removes it."
+      }
     }
   },
   "test_cases": [
@@ -776,6 +800,22 @@
       "file_attachment_urls": null,
       "tools_triggered": "talonic_discover_data, talonic_build_app_draft",
       "expected_output": "Validates the proposed external app and returns worker instructions without saving or publishing it.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Checks with the current workspace key and reports the confirmed status. If still waiting, gives the suggested interval before checking again.",
+      "user_prompt": "We got a workspace opening notification. Check whether our workspace is open before doing anything else.",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_get_access",
+      "expected_output": "Checks with the current workspace key and reports the confirmed status. If still waiting, gives the suggested interval before checking again.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Requests a notice without supplying a callback address and reports the status. Access still depends on approval.",
+      "user_prompt": "Request an opening notice for this waitlisted workspace. Leave our existing callback setting alone.",
+      "file_attachment_urls": null,
+      "tools_triggered": "talonic_ask_for_access",
+      "expected_output": "Requests a notice without supplying a callback address and reports the status. Access still depends on approval.",
       "expected_output_url": null
     }
   ],

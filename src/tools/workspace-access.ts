@@ -64,8 +64,13 @@ export function registerWorkspaceAccess(server: McpServer, token: TokenSource, b
       ].join("\n"),
       inputSchema: {},
       outputSchema: access.shape,
+      _meta: {
+        "openai/toolInvocation/invoking": "Checking workspace access",
+        "openai/toolInvocation/invoked": "Checked workspace access",
+      },
       annotations: {
-        readOnlyHint: true,
+        title: "Check workspace access",
+        readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
@@ -94,7 +99,12 @@ export function registerWorkspaceAccess(server: McpServer, token: TokenSource, b
           ),
       },
       outputSchema: access.shape,
+      _meta: {
+        "openai/toolInvocation/invoking": "Requesting an access notification",
+        "openai/toolInvocation/invoked": "Checked notification status",
+      },
       annotations: {
+        title: "Request a workspace access notification",
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,

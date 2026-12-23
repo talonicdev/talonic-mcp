@@ -554,7 +554,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "group": "core",
     "title": "Check workspace access",
     "description": "Check whether this workspace is waiting for approval or open. The first open check records receipt of a requested notice.\nUSE WHEN: signup says waitlisted, a call returns WAITLISTED, or an unsigned workspace.access_opened notification arrives. Confirm access here before starting work.\nNOT FOR: requesting a notification (talonic_ask_for_access) or creating another workspace.\nRETURNS: status, workspace_id, waiting_since, opened_at, notice, check_again_seconds and next. While waiting, respect the suggested interval.",
-    "readOnly": true,
+    "readOnly": false,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,

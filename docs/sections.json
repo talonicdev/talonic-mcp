@@ -9536,8 +9536,7 @@
       {
         "type": "list",
         "items": [
-          "**Reads only.** It never changes workspace data.",
-          "**Cost:** no credits."
+          "**Not read-only.** It can add to or change workspace data."
         ]
       },
       {

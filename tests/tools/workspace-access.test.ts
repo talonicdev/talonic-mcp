@@ -38,7 +38,11 @@ afterEach(async () => {
 describe("Waitlisted agents", () => {
   it("offers both operations before the workspace can use any optional tool", async () => {
     const { tools } = await client.listTools()
-    expect(tools.find((t) => t.name === get)?.annotations?.readOnlyHint).toBe(true)
+    expect(tools.find((t) => t.name === get)?.annotations).toMatchObject({
+      readOnlyHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
+    })
     expect(tools.find((t) => t.name === ask)?.annotations).toMatchObject({
       readOnlyHint: false,
       openWorldHint: true,
