@@ -56,7 +56,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Use talonic_discover_data to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in."
+        "text": "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. To find a column without reading rows, call talonic_discover_data with {\"view\":\"tables\",\"match\":\"IssueId\"}. Omit match for a list of visible reference tables. Use a returned table_id for column names. Use talonic_discover_data with {} to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in."
       },
       {
         "type": "callout",
@@ -7735,7 +7735,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "USE WHEN starting schema discovery. List accessible tables, columns, sources, app availability and credential scopes before choosing join keys. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions."
+        "text": "USE WHEN starting schema discovery. Use {} for full table metadata, sources, app availability and credential scopes. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions. For a short list use {\"view\":\"tables\"}. Add match to find names or table_id to page through column names. Continue with next as offset and the same digest until next is null."
       },
       {
         "type": "heading",
@@ -7767,8 +7767,39 @@
         "text": "Parameters"
       },
       {
-        "type": "paragraph",
-        "text": "None."
+        "type": "param-table",
+        "params": [
+          {
+            "name": "view",
+            "type": "\"tables\"",
+            "required": false,
+            "description": "Short table summaries with up to six column names. Omitting all arguments returns the full inventory."
+          },
+          {
+            "name": "match",
+            "type": "string",
+            "required": false,
+            "description": "Tables view only. Case-insensitive substring in a table or column name. With table_id, match column names only."
+          },
+          {
+            "name": "table_id",
+            "type": "string",
+            "required": false,
+            "description": "Tables view only. Choose a visible ID to page through column names instead of table summaries."
+          },
+          {
+            "name": "offset",
+            "type": "integer",
+            "required": false,
+            "description": "Evidence offset. Supply the returned digest when continuing. Range: 0 to 9007199254740991."
+          },
+          {
+            "name": "digest",
+            "type": "string",
+            "required": false,
+            "description": "Previous result fingerprint for this exact query."
+          }
+        ]
       },
       {
         "type": "heading",
@@ -7780,6 +7811,12 @@
         "type": "code",
         "language": "json",
         "title": "Offline example with the local MCP server and no API key",
+        "code": "{\n  \"view\": \"tables\",\n  \"match\": \"IssueId\"\n}"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Include source connections, app availability and credential scopes",
         "code": "{}"
       },
       {
@@ -7800,6 +7837,10 @@
       }
     ],
     "faq": [
+      {
+        "question": "How do I find one column in a large workspace?",
+        "answer": "Use {\"view\":\"tables\",\"match\":\"invoice\"} to search visible table and column names. A preview shows up to six names. For the complete list, keep view, drop match and pass a returned table_id. Follow next as offset with the same digest until next is null. The table view skips the source list and reads no rows."
+      },
       {
         "question": "Can I read every listed record?",
         "answer": "Visibility of a source does not establish access to its contents. Use the current reader's credentials for every lookup. Source history is unavailable in the offline demo."

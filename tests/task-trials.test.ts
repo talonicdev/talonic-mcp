@@ -26,6 +26,11 @@ it("lists and runs all seven independent tasks offline with evidence and a hando
   expect(local_files.guide).toBe("https://talonic.com/docs/workflows/check-data-quality")
   expect(local_files.cli).toEqual(["--inspect-csv", "left.csv", "right.csv"])
   expect(local_files.use).toContain("No account or upload")
+  expect(local_files.one_file).toMatchObject({
+    cli: ["--inspect-csv", "left.csv"],
+    guide: "https://talonic.com/docs/data-registry/discover-tables-and-permissions#local-fields",
+    check: expect.stringContaining("left.columns"),
+  })
   expect(annotations).toEqual({
     readOnlyHint: true,
     destructiveHint: false,
@@ -46,6 +51,7 @@ it("lists and runs all seven independent tasks offline with evidence and a hando
       task: t.id,
       workspace: { tool: t.workspace_tool, guide: t.guide, check: t.check },
     })
+    expect(payload.own_data.when).toContain("Do not send private data")
     expect(payload.workspace.guide).toMatch(/^https:\/\/talonic\.com\/docs\//)
     expect(typeof payload.result.answer).toBe("string")
     if (["data-quality", "schema-discovery", "spreadsheet-reconciliation"].includes(t.id)) {
@@ -132,7 +138,9 @@ it("inspects new raw files without column hints, flags changed keys and never em
       complete_one_to_one: false,
     })
     expect(updated.sources[1]).not.toBe(report.sources[1])
-    const left = await cli("--inspect-csv", a)
+    const { one_file } = (await cli("try", "schema-discovery")).own_data.local_files
+    const left = await cli(one_file.cli[0], a)
+    expect(left.left.columns[0]).toMatchObject({ name: "Gerät", distinct: 2, missing: 0 })
     expect(left).not.toHaveProperty("right")
     expect(left.left.records).toBe(2)
     expect(await main(["--inspect-csv", a, a], env, vi.fn(), vi.fn())).toBe(1)

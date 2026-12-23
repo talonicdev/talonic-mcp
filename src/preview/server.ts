@@ -192,10 +192,10 @@ export function previewRegistry(approvals = false) {
 export function previewRecipe(approvals = false) {
   return (approvals ? approval : standard).previewRecipe()
 }
-// The way out of the sample. The preview sends nothing, so the sign-up link names it as the source.
-// Say that a wait is possible: a new free workspace can be held until Talonic lets it in.
+// Returned by both offline and hosted examples. Avoid promises about
+// transport or retention. The public sample only uses fictional records.
 const ownData = {
-  when: "The person wants this on their own data. Ask them first. Nothing here has been sent or saved.",
+  when: "Ask before connecting a workspace. Do not send private data to a sample.",
   has_account: {
     connect: "https://mcp.talonic.com/mcp",
     codex:
@@ -290,7 +290,7 @@ export function createPreviewServer(approvals = false, hosted = false) {
         const data =
           view === "quickstarts"
             ? quickstarts()
-            : await (await import("./trials.js")).runTrial(view)
+            : await (await import("./trials.js")).runTrial(view, hosted)
         return {
           content: [{ type: "text" as const, text: JSON.stringify(data) }],
           structuredContent: data,
@@ -304,14 +304,7 @@ export function createPreviewServer(approvals = false, hosted = false) {
         relationships: links.map(({ from, to, ref, key }) => ({ from, to, ref, key })),
         example: sample.example,
         ...trace(sample.example),
-        own_data: {
-          ...previewHandoff(approvals ? "approvals" : "reconcile"),
-          ...(hosted
-            ? {
-                when: "The person wants this on their own data. Ask them first. Do not put private data in sample calls.",
-              }
-            : {}),
-        },
+        own_data: previewHandoff(approvals ? "approvals" : "reconcile"),
       })
     },
   )

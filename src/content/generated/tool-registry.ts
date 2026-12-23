@@ -111,12 +111,48 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_discover_data",
     "group": "core",
     "title": "Discover connected data and permissions",
-    "description": "USE WHEN starting schema discovery. List accessible tables, columns, sources, app availability and credential scopes before choosing join keys. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+    "description": "USE WHEN starting schema discovery. Use {} for full table metadata, sources, app availability and credential scopes. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions. For a short list use {\"view\":\"tables\"}. Add match to find names or table_id to page through column names. Continue with next as offset and the same digest until next is null.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,
     "notForOpenAi": false,
-    "params": []
+    "params": [
+      {
+        "name": "view",
+        "type": "\"tables\"",
+        "required": false,
+        "description": "Short table summaries with up to six column names. Omitting all arguments returns the full inventory.",
+        "enum": [
+          "tables"
+        ]
+      },
+      {
+        "name": "match",
+        "type": "string",
+        "required": false,
+        "description": "Tables view only. Case-insensitive substring in a table or column name. With table_id, match column names only."
+      },
+      {
+        "name": "table_id",
+        "type": "string",
+        "required": false,
+        "description": "Tables view only. Choose a visible ID to page through column names instead of table summaries."
+      },
+      {
+        "name": "offset",
+        "type": "integer",
+        "required": false,
+        "description": "Evidence offset. Supply the returned digest when continuing.",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      {
+        "name": "digest",
+        "type": "string",
+        "required": false,
+        "description": "Previous result fingerprint for this exact query."
+      }
+    ]
   },
   {
     "name": "talonic_reconcile_records",

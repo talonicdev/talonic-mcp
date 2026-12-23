@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Find visible reference tables and columns with `talonic_discover_data` and `{"view":"tables"}`. Filter names and page through the results without listing source connections or reading rows. The original `{}` call is unchanged.
+- The CSV samples now show how to inspect a single file locally with `--inspect-csv left.csv`.
+
+### Fixed
+
+- Hosted samples describe their fictional data and warn against sending private records. They no longer claim the request stayed on your device.
+
 ## [0.1.177] - 2026-12-23
 
 ### Added

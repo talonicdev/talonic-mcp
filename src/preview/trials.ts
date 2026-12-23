@@ -60,7 +60,7 @@ function euros(cents: number) {
   return (cents < 0 ? "-€" : "€") + (Math.abs(cents) / 100).toFixed(2).replace(/\.00$/, "")
 }
 
-async function example(id: string) {
+async function example(id: string, hosted: boolean) {
   switch (id) {
     case "schema-discovery": {
       const inventory = (await tryRegistry("talonic_discover_data")).examples[0]!.result
@@ -130,8 +130,9 @@ async function example(id: string) {
         change_cents: later.cents - earlier.cents,
         earlier,
         later,
-        check:
-          "Trace each difference to the cited invoice, page and item. This is a local calculation on fictional rows. No live database was queried.",
+        check: hosted
+          ? "Trace each difference to the cited invoice, page and item. This sample used fictional rows. No live database was queried."
+          : "Trace each difference to the cited invoice, page and item. This is a local calculation on fictional rows. No live database was queried.",
       }
     }
     case "document-capture": {
@@ -205,10 +206,10 @@ async function example(id: string) {
 }
 
 /** Run only a packaged exercise. Workspace calls require a separate authorized client. */
-export async function runTrial(id: string) {
+export async function runTrial(id: string, hosted = false) {
   const entry = trialMenu.find((t) => t.id === id)
   if (!entry) throw Error("Unknown task")
-  const result = await example(id)
+  const result = await example(id, hosted)
   const workspace = previewHandoff(id === "spreadsheet-reconciliation" ? "approvals" : undefined)
   return {
     synthetic: true,
@@ -223,7 +224,7 @@ export async function runTrial(id: string) {
         ? {
             local_files: localInspection,
             ...workspace,
-            when: "Use the account options only for a connected workspace. Ask before connecting. The local CSV check works without signing in.",
+            when: "The local CSV check works without signing in. " + workspace.when,
           }
         : workspace,
   }

@@ -2,6 +2,8 @@
 
 Talonic gives agents one data layer over tables, documents, mail and business systems. In a connected workspace, start with `talonic_discover_data` to see real tables, fields and access. Use `talonic_ask` for a cited answer and `talonic_reconcile_records` to compare two tables. To try fictional data without an account, connect to `https://mcp.talonic.com/sample`.
 
+For a short schema lookup call talonic_discover_data with {"view":"tables","match":"IssueId"}. Omit match to list visible reference tables. Supply table_id from the result to read column names. Pass next as offset with the same digest until next is null. No rows are read.
+
 [Read the task index](https://raw.githubusercontent.com/talonicdev/talonic-mcp/54adad6dfb9ce61c648e74a452add6669b598ee4/tasks.json) for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.
 
 Which fields are in a CSV? With permission, run `talonic-mcp --inspect-csv shipments.csv` with the selected file or open `dist/talonic-csv.html` in the installed package. Read `left.columns` for blank counts and repeated records. A column with unique values still needs a meaningful relationship before you join it.

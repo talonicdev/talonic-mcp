@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiJson, runTool } from "./_http.js"
+import { tableDiscovery } from "../table-discovery.js"
 
 export { compare, type RecordRow } from "../record-comparison.js"
 export type Table = {
@@ -19,7 +20,7 @@ export interface Registry {
   /** The sample is served over HTTP, so results must not call it offline. */
   hosted?: boolean
   scenario?: "approvals"
-  inventory: () => Promise<{ tables: Table[]; access: unknown; sources: unknown }>
+  inventory: (view?: "tables") => Promise<{ tables: Table[]; access: unknown; sources: unknown }>
   table: (id: string) => Promise<Table>
   read: (table: Table) => Promise<RecordRow[]>
   documents: (q: string) => Promise<unknown>
@@ -64,14 +65,15 @@ export function workspaceRegistry(
     return t
   }
   return {
-    inventory: async () => {
+    inventory: async (view) => {
       const access = await apiJson(token, base, "GET", "/v1/capabilities")
       const tables = z
         .object({ data: z.array(metadata) })
         .parse(await apiJson(token, base, "GET", "/v1/reference-data")).data
-      const sources = integrations
-        ? await apiJson(token, base, "GET", "/v1/sources/connections")
-        : null
+      const sources =
+        integrations && view !== "tables"
+          ? await apiJson(token, base, "GET", "/v1/sources/connections")
+          : null
       return { tables, access, sources }
     },
     table: getTable,
@@ -308,13 +310,49 @@ export function registerRegistryJobs(
     "talonic_discover_data",
     {
       title: "Discover connected data and permissions",
-      description: synthetic
-        ? "USE WHEN finding synthetic tables, columns and keys for a sample lookup. NOT FOR checking workspace access."
-        : "USE WHEN starting schema discovery. List accessible tables, columns, sources, app availability and credential scopes before choosing join keys. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.",
+      description:
+        (synthetic
+          ? "USE WHEN finding synthetic tables, columns and keys for a sample lookup. NOT FOR checking workspace access."
+          : "USE WHEN starting schema discovery. Use {} for full table metadata, sources, app availability and credential scopes. Null sources means connection inventory unavailable. Access to metadata does not prove access to records. NOT FOR granting permissions.") +
+        ' For a short list use {"view":"tables"}. Add match to find names or table_id to page through column names. Continue with next as offset and the same digest until next is null.',
       annotations,
-      inputSchema: inputs("talonic_discover_data", {}),
+      inputSchema: inputs("talonic_discover_data", {
+        view: z
+          .enum(["tables"])
+          .optional()
+          .describe(
+            "Short table summaries with up to six column names. Omitting all arguments returns the full inventory.",
+          ),
+        match: z
+          .string()
+          .trim()
+          .min(1)
+          .max(128)
+          .optional()
+          .describe(
+            "Tables view only. Case-insensitive substring in a table or column name. With table_id, match column names only.",
+          ),
+        table_id: tableId
+          .optional()
+          .describe(
+            "Tables view only. Choose a visible ID to page through column names instead of table summaries.",
+          ),
+        ...paging,
+      }),
     },
-    async () => action(async () => ({ ...(await registry.inventory()) })),
+    async ({ view, ...options }) =>
+      action(async () => {
+        if (!view) {
+          if (Object.values(options).some((x) => x !== undefined))
+            throw Error('Use view "tables" with match, table_id, offset or digest.')
+          return { ...(await registry.inventory()) }
+        }
+        const { tables, access } = await registry.inventory(view)
+        const scope = registry.sample
+          ? "sample:" + registry.sample
+          : "workspace:" + z.object({ workspace_id: z.string().min(1) }).parse(access).workspace_id
+        return tableDiscovery(tables, scope, options)
+      }),
   )
   server.registerTool(
     "talonic_reconcile_records",

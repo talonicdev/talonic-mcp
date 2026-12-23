@@ -31,6 +31,12 @@ export const sampleAnnotations = {
 export const localInspection = {
   guide: pkg.quickstarts.csvJoinCheck,
   cli: ["--inspect-csv", "left.csv", "right.csv"],
+  one_file: {
+    cli: ["--inspect-csv", "left.csv"],
+    guide: pkg.quickstarts.schemaDiscovery + "#local-fields",
+    check:
+      "Inspect left.columns for missing, distinct and duplicate_extras. A distinct value in every record does not establish a key.",
+  },
   use: "For authorized CSVs, use the browser checker in the guide or the installed talonic-mcp command locally. No account or upload is needed. Keep file paths, headers and the report private.",
   check:
     "Inspect missing matches and extra copies on both sides. Confirm the proposed keys identify the same thing before adding amounts.",
