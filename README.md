@@ -393,9 +393,10 @@ Connected comparisons and search read up to 2,000 rows per selected table into t
 For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. The three sample-only tools disappear. The five task tools use workspace permissions and availability. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
 
 [![talonic-mcp MCP server](https://glama.ai/mcp/servers/talonicdev/talonic-mcp/badges/score.svg)](https://glama.ai/mcp/servers/talonicdev/talonic-mcp)
-[![smithery badge](https://smithery.ai/badge/talonic/talonic)](https://smithery.ai/servers/talonic/talonic)
 
-> **Status:** stable, listed on the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.talonicdev/talonic-mcp`. Authenticated tools depend on workspace permissions and enabled apps. Runs as a local stdio process for desktop/IDE clients or as the hosted Streamable HTTP server at `mcp.talonic.com` for Claude.ai connectors.
+The [official MCP Registry entry for Talonic (JSON)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.talonicdev%2Ftalonic-mcp/versions/latest) lists the current version of `@talonic/mcp` under `io.github.talonicdev/talonic-mcp`.
+
+Run the server locally over stdio or connect over Streamable HTTP at `https://mcp.talonic.com/mcp`. Authenticated tools depend on workspace permissions and enabled apps.
 
 ---
 
