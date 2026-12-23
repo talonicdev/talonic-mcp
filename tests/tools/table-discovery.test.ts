@@ -170,6 +170,50 @@ it("pages whole table summaries despite reordering but refuses a changed view or
   expect((await call(again)).isError).toBe(true)
 })
 
+it("keeps live counts and status current while rejecting changes to the visible schema", async () => {
+  const { call, ok, state } = await connected()
+  const first = await ok({ view })
+  const more = { view, offset: first.next, digest: first.digest }
+  for (const table of state.data) {
+    table.row_count += 100
+    table.status = "syncing"
+    table.updated_at = "2026-03-04T05:06:07Z"
+  }
+  const rest = await ok(more)
+  expect(rest.digest).toBe(first.digest)
+  expect(rest.tables[0]).toMatchObject({ id: id(10), row_count: 110, status: "syncing" })
+  state.data.push(row(12))
+  const stale = await call(more)
+  expect(stale.isError).toBe(true)
+  expect(JSON.stringify(stale.content)).toContain("without offset or digest")
+  state.data.pop()
+  state.data[0]!.name += " revised"
+  expect((await call(more)).isError).toBe(true)
+  state.data[0] = row(0)
+  state.data[0]!.columns[7]!.name += " revised"
+  expect((await call(more)).isError).toBe(true)
+})
+
+it("allows other tables to change while paging a single table's columns", async () => {
+  const { ok, state, call } = await connected(2)
+  state.data[0] = row(0, 60)
+  const input = { view, table_id: id(0) }
+  const a = await ok(input)
+  const more = { ...input, offset: a.next, digest: a.digest }
+  state.data[0].row_count++
+  state.data[0].status = "ready"
+  state.data[0].updated_at = "2026-03-04T05:06:07Z"
+  state.data[1] = row(3)
+  expect((await ok(more)).columns).toEqual(state.data[0].columns.slice(50).map((x) => x.name))
+  state.data[0].columns.push({ name: "New" })
+  expect((await call(more)).isError).toBe(true)
+  state.data[0] = row(0, 60)
+  state.data[0].name += " renamed"
+  expect((await call(more)).isError).toBe(true)
+  state.data.shift()
+  expect((await call(more)).isError).toBe(true)
+})
+
 it("pages columns by visible ID and preserves original order without reading any row", async () => {
   const { ok, state, paths, call } = await connected(1)
   state.data[0] = row(0, 124)

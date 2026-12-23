@@ -34,11 +34,16 @@ export function tableDiscovery(
     throw Error("Ambiguous table inventory. Refresh before continuing.")
   const filter = fold(match ?? "")
   const includes = (label: string) => !filter || fold(label).includes(filter)
+  // Counts, status and timestamps are live hints. Routine syncs must not restart a schema walk.
+  const selected = table_id === undefined ? all : all.filter((t) => t.id === table_id)
+  const schema = selected.map(({ id, name, columns }) => [id, name, columns])
   const hash = createHash("sha256")
-    .update(JSON.stringify([scope, filter, table_id ?? null, all]))
+    .update(JSON.stringify([scope, filter, table_id ?? null, schema]))
     .digest("hex")
   if ((offset && !digest) || (digest && digest !== hash))
-    throw Error("Missing or changed inventory digest. Restart without offset or digest.")
+    throw Error(
+      "Missing or changed inventory digest. Call again with the same view, match and table_id, without offset or digest.",
+    )
   const meta = (count: number, n: number) => {
     if (offset > 0 && offset >= count)
       throw Error("Offset outside the current inventory. Restart at zero.")
@@ -52,7 +57,7 @@ export function tableDiscovery(
   }
 
   if (table_id !== undefined) {
-    const table = all.find((t) => t.id === table_id)
+    const table = selected[0]
     if (!table) throw Error("Table not available in this inventory. Refresh the table list.")
     const names = table.columns.filter(includes)
     const columns = takePage(names.slice(offset), 50)

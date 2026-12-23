@@ -371,7 +371,7 @@ Call `talonic_discover_data` with `{"view":"tables"}` for a short index of visib
 Choose the ID from the current result. The sample has `Maintenance/jobs`. To read its column names, use `{"view":"tables","table_id":"Maintenance/jobs"}`. In a connected workspace substitute the visible ID there. Adding `match` with `table_id` filters column names only.
 
 - A page holds at most 10 tables or 50 column names. Each list has an 8 KiB JSON budget. `column_preview` shows up to six names, favoring matching columns. Use `column_count` to see how many columns the table has.
-- If `next` is a number, repeat the same arguments with that number as `offset` and the returned `digest`. Stop at `next: null`. A changed inventory requires starting again without either field. Recheck access for each row lookup.
+- If `next` is a number, repeat the same arguments with that number as `offset` and the returned `digest`. Stop at `next: null`. If the visible schema changes, start again without either field. When paging through one table, only its schema matters. Counts and status reflect each call and can change between pages. Recheck access for each row lookup.
 - This view skips the source listing. A blank result covers only the reference tables visible to the caller. It says nothing about documents, apps or hidden tables. Use `{}` for the original full inventory including access and source information. If the response lacks `view: "tables"`, the server may predate this option.
 
 ## Five tasks to try locally or in a connected workspace
