@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.177] - 2026-12-23
+
 ### Added
 
 - Open one local CSV in the browser checker to see column names, blanks and repeated values. Save the same JSON report as `--inspect-csv` or add a second file to check a potential join.
