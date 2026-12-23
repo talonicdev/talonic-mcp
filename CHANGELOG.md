@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.179] - 2026-12-23
+
 ### Added
 
 - Look up a column in the fictional sample without opening a record. The schema discovery skill explains how to narrow a search, and the Node example accepts `--fields` to check both tables that contain `IssueId`.

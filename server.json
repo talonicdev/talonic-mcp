@@ -17,7 +17,7 @@
     "url": "https://github.com/talonicdev/talonic-mcp",
     "source": "github"
   },
-  "version": "0.1.178",
+  "version": "0.1.179",
   "remotes": [
     {
       "type": "streamable-http",
@@ -29,7 +29,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@talonic/mcp",
-      "version": "0.1.178",
+      "version": "0.1.179",
       "transport": {
         "type": "stdio"
       },
