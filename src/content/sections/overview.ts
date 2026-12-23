@@ -66,7 +66,7 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
-        text: "Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. Use talonic_discover_data to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in.",
+        text: 'Talonic helps agents reconcile records across tables, connected systems and documents, check evidence and reuse lookups in apps. Explore a synthetic registry offline with the local server. Omit TALONIC_API_KEY and call talonic_explore, then talonic_sample_search to find a value and talonic_sample_trace to follow its relationships. To find a column without reading rows, call talonic_discover_data with {"view":"tables","match":"IssueId"}. Omit match for a list of visible reference tables. Use a returned table_id for column names. Use talonic_discover_data with {} to inspect permissions, talonic_reconcile_records to compare jobs and issues, talonic_search_across_sources to find a reference and talonic_build_app_draft to prepare a reusable check. Try talonic_monitor_mcp with simulated connection history. Set a key and restart for workspace access. Hosted connections require sign-in.',
       },
       {
         type: "callout",

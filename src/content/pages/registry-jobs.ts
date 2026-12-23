@@ -16,8 +16,20 @@ export const REGISTRY_JOBS: Record<string, ToolPage> = {
     seoTitle: "Discover connected data and permissions with Talonic MCP",
     description:
       "List visible reference tables, columns, source connections, app availability and credential scopes before asking an agent to look up sensitive business records.",
-    examples: demo({}),
+    examples: [
+      ...demo({ view: "tables", match: "IssueId" }),
+      {
+        title: "Include source connections, app availability and credential scopes",
+        language: "json",
+        code: "{}",
+      },
+    ],
     faq: [
+      {
+        question: "How do I find one column in a large workspace?",
+        answer:
+          'Use {"view":"tables","match":"invoice"} to search visible table and column names. A preview shows up to six names. For the complete list, keep view, drop match and pass a returned table_id. Follow next as offset with the same digest until next is null. The table view skips the source list and reads no rows.',
+      },
       {
         question: "Can I read every listed record?",
         answer:

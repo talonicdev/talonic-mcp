@@ -37,6 +37,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
   return [
     "# Talonic data registry for coding agents",
     "Talonic gives agents one data layer over tables, documents, mail and business systems. In a connected workspace, start with `talonic_discover_data` to see real tables, fields and access. Use `talonic_ask` for a cited answer and `talonic_reconcile_records` to compare two tables. To try fictional data without an account, connect to `https://mcp.talonic.com/sample`.",
+    'For a short schema lookup call talonic_discover_data with {"view":"tables","match":"IssueId"}. Omit match to list visible reference tables. Supply table_id from the result to read column names. Pass next as offset with the same digest until next is null. No rows are read.',
     "[Read the task index](" +
       pkg.examples.url +
       ") for synthetic JSON results and checksums without installing anything. The package also exports `@talonic/mcp/tasks.json`. Cite the snapshot, table and record ID together.",
