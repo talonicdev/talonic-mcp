@@ -247,11 +247,13 @@ Always run typecheck + test + format:check before any push.
 2. **Route-drift guard** — `npm run check:routes` (`scripts/check-routes.mjs`): every `/v1/...` route string in `src/tools/**` must be an operation of the live public spec (`https://api.talonic.com/v1/docs/openapi.json`; falls back to the pinned `scripts/openapi-routes.pinned.json` with a warning), verb included; a literal in a uuid path slot is a miss (the 0.1.103 `GET /v1/parties/issues` → `GET :id` collision). Known gaps (internal routes, routes the platform serves but has not documented yet) live in `scripts/route-gaps.json`, each with a reason; a stale entry fails too. `tests/tools/route-branches.test.ts` calls every registered tool and every argument-picked branch and checks each request against the pinned spec. Refresh the pin with `node scripts/check-routes.mjs --update-pin`.
 3. Build, test (the changelog lock requires a `## [x.y.z]` heading for package.json's version), auto-bump patch version and promote `[Unreleased]` to that version's heading, sync `server.json`.
 4. `npm publish` (trusted publishing).
-5. MCP Registry publish (`mcp-publisher`, GitHub OIDC), after waiting up to four minutes for npm to serve the new version (its replicas can lag the publish; the Registry validates against npm) and with three attempts. Soft step: a failure is a `::warning::` annotation, never a red run.
-6. GitHub Release (`gh release create`, idempotent).
-7. `repository_dispatch` → `talonicdev/website` and `talonicdev/platform` rebuild docs.
+5. GitHub Release (`gh release create`, idempotent).
+6. `repository_dispatch` to rebuild the website and platform docs.
+7. The MCP Registry step waits for the exact npm version and its tarball. It compares `server.json` to the npm source commit, retries when the registry lags and checks the public listing. A failed check turns the run red. The npm release can already be live.
 
-**A push to `main` ships to npm and redeploys `mcp.talonic.com`.** Treat it as a release. Manual trigger: `gh workflow run publish.yml -r main`.
+**To repair a missing listing only**, run `gh workflow run publish.yml --ref main -f registry_version=0.1.178` with the current published version. Check the registry-only job and confirm the exact version and remote on the public listing. This path skips version changes, npm publication, releases and docs dispatches.
+
+A push to `main` can redeploy `mcp.talonic.com`. Leaving the manual version input blank starts the full npm release path.
 
 ---
 
