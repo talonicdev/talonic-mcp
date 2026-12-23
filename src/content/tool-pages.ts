@@ -728,6 +728,46 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     ],
     mentions: ["account", "company", "portfolio company", "upload"],
   },
+  talonic_get_access: {
+    task: "workspace",
+    seoTitle: "talonic_get_access — Check Workspace Approval Status",
+    description:
+      "Check whether your workspace is open with the key you received at signup. See when to check again and whether a notification was requested for this workspace.",
+    faq: [
+      {
+        question: "What do I do after WAITLISTED?",
+        answer:
+          "Keep the same key. If the status is waiting, allow check_again_seconds before checking again. Once the status is open, resume with the same key. The first open check records that you saw the notice.",
+      },
+      {
+        question: "Does a callback prove that the workspace is open?",
+        answer:
+          "No. The notification is unsigned. Check access with your own workspace key before doing any work.",
+      },
+    ],
+    related: [{ label: "talonic_ask_for_access", slug: "talonic-ask-for-access" }],
+    mentions: ["waitlist", "workspace status", "approval", "WAITLISTED"],
+  },
+  talonic_ask_for_access: {
+    task: "workspace",
+    seoTitle: "talonic_ask_for_access — Request an Access Notification",
+    description:
+      "Ask to hear when a waitlisted workspace opens. Register a public HTTPS callback or check the status later with your existing workspace key from the same agent.",
+    faq: [
+      {
+        question: "Can I ask without a callback address?",
+        answer:
+          "Yes. Call the tool with an empty object, then use talonic_get_access after the suggested wait. Omitting the address preserves any callback already registered.",
+      },
+      {
+        question: "How do I change or remove a callback?",
+        answer:
+          "Any workspace key with read scope can set a new callback_url or pass null to remove it while waiting. Confirm the change with the person first. Talonic retries delivery for up to 24 hours with the same delivery ID until the receiver returns a 2xx response.",
+      },
+    ],
+    related: [{ label: "talonic_get_access", slug: "talonic-get-access" }],
+    mentions: ["waitlist", "callback", "access notification"],
+  },
   talonic_claim_workspace: {
     task: "workspace",
     seoTitle: "talonic_claim_workspace — Keep an Agent's Trial Workspace",

@@ -100,7 +100,7 @@
       {
         "type": "list",
         "items": [
-          "**46 tools** are listed in every session.",
+          "**48 tools** are listed in every session.",
           "**41 process tools** are listed when your role can see processes in the workspace.",
           "**264 more tools** cover the rest of the workspace (Spec authoring, sources, Spec runs and ingest, organising documents, review and cases, data products, team and records administration, your thread, and app workflows). Each set is listed when your role can use that part of the workspace; [Tools by task](/docs/mcp/tools) lists them all.",
           "Enabled apps can add tools. Check the current session before acting. To [build an app](https://talonic.com/docs/platform/apps-gallery), start with a table the reader can open."
@@ -7003,6 +7003,8 @@
           "[`talonic_get_usage`](/docs/mcp/tools/get-usage): Read the workspace's per-function credit consumption over a trailing window: where the credits actually went.",
           "[`talonic_list_accounts`](/docs/mcp/tools/list-accounts): List the workspace's accounts: the companies (portfolio companies, clients, entities) whose documents it keeps apart.",
           "[`talonic_create_account`](/docs/mcp/tools/create-account): Create an account: a company whose documents the workspace keeps apart, so answers about it never mix in another company's files.",
+          "[`talonic_get_access`](/docs/mcp/tools/get-access): Check whether this workspace is waiting for approval or open.",
+          "[`talonic_ask_for_access`](/docs/mcp/tools/ask-for-access): Record a request to hear when this workspace opens.",
           "[`talonic_claim_workspace`](/docs/mcp/tools/claim-workspace): Keep a trial workspace: mail a six-digit code to the person who should own it.",
           "[`talonic_claim_workspace_verify`](/docs/mcp/tools/claim-workspace-verify): Finish keeping a trial workspace: check the code the person received.",
           "[`talonic_workspace_billing`](/docs/mcp/tools/workspace-billing): Plan, credit balance, auto-reload settings, whether the workspace may buy credits directly, and the credit packs.",
@@ -9488,6 +9490,220 @@
       "company",
       "portfolio company",
       "upload"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-get-access",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_get_access",
+    "seoTitle": "talonic_get_access — Check Workspace Approval Status",
+    "description": "Check whether your workspace is open with the key you received at signup. See when to check again and whether a notification was requested for this workspace.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Check whether this workspace is waiting for approval or open. The first open check records receipt of a requested notice."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** signup says waitlisted, a call returns WAITLISTED, or an unsigned workspace.access_opened notification arrives. Confirm access here before starting work.",
+          "**Not for:** requesting a notification (talonic_ask_for_access) or creating another workspace.",
+          "**Returns:** status, workspace_id, waiting_since, opened_at, notice, check_again_seconds and next. While waiting, respect the suggested interval."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Not read-only.** It can add to or change workspace data."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "paragraph",
+        "text": "None."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_ask_for_access",
+        "slug": "mcp-talonic-ask-for-access"
+      }
+    ],
+    "faq": [
+      {
+        "question": "What do I do after WAITLISTED?",
+        "answer": "Keep the same key. If the status is waiting, allow check_again_seconds before checking again. Once the status is open, resume with the same key. The first open check records that you saw the notice."
+      },
+      {
+        "question": "Does a callback prove that the workspace is open?",
+        "answer": "No. The notification is unsigned. Check access with your own workspace key before doing any work."
+      }
+    ],
+    "mentions": [
+      "waitlist",
+      "workspace status",
+      "approval",
+      "WAITLISTED"
+    ]
+  },
+  {
+    "slug": "mcp-talonic-ask-for-access",
+    "parentSlug": "mcp-tools",
+    "title": "talonic_ask_for_access",
+    "seoTitle": "talonic_ask_for_access — Request an Access Notification",
+    "description": "Ask to hear when a waitlisted workspace opens. Register a public HTTPS callback or check the status later with your existing workspace key from the same agent.",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Record a request to hear when this workspace opens. This does not grant access or change your place on the waitlist."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "how-to-use",
+        "text": "How an agent uses it"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Use it when:** a waitlisted agent wants to know when it can start. Ask once with the current key. Confirm the destination with the person before setting, replacing or removing a callback.",
+          "**Not for:** checking status (talonic_get_access) or claiming a trial workspace.",
+          "**Arguments:** omit callback_url to keep any existing callback and check with talonic_get_access. A public HTTPS URL replaces it. Pass null to remove it.",
+          "**Returns:** status, workspace_id, waiting_since, opened_at, notice, check_again_seconds and next. Notifications are unsigned. Confirm access with talonic_get_access."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "availability",
+        "text": "Availability"
+      },
+      {
+        "type": "paragraph",
+        "text": "Listed in every Talonic MCP session, local or hosted."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "behaviour",
+        "text": "Behaviour and cost"
+      },
+      {
+        "type": "list",
+        "items": [
+          "**Changes workspace data and can't be undone.** Call it only when the user asked.",
+          "**Can reach outside the workspace**, for example a public file URL you pass."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "parameters",
+        "text": "Parameters"
+      },
+      {
+        "type": "param-table",
+        "params": [
+          {
+            "name": "callback_url",
+            "type": "string",
+            "required": false,
+            "description": "Public HTTPS address for workspace.access_opened. Omit to keep the current setting or pass null to remove it."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "example",
+        "text": "Example"
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "title": "Tool input",
+        "code": "{}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "id": "errors",
+        "text": "Errors"
+      },
+      {
+        "type": "paragraph",
+        "text": "A failed call comes back as a tool error with the HTTP status and a message that says what to change. [Troubleshooting](/docs/mcp/troubleshooting) lists the common ones."
+      }
+    ],
+    "related": [
+      {
+        "label": "talonic_get_access",
+        "slug": "mcp-talonic-get-access"
+      }
+    ],
+    "faq": [
+      {
+        "question": "Can I ask without a callback address?",
+        "answer": "Yes. Call the tool with an empty object, then use talonic_get_access after the suggested wait. Omitting the address preserves any callback already registered."
+      },
+      {
+        "question": "How do I change or remove a callback?",
+        "answer": "Any workspace key with read scope can set a new callback_url or pass null to remove it while waiting. Confirm the change with the person first. Talonic retries delivery for up to 24 hours with the same delivery ID until the receiver returns a 2xx response."
+      }
+    ],
+    "mentions": [
+      "waitlist",
+      "callback",
+      "access notification"
     ]
   },
   {

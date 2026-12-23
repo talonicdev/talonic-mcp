@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-19T10:25:15.320Z",
+  "fetched_at": "2026-12-23T20:56:03.170Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -582,6 +582,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/reference-data/{id}/read-check": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
+    },
     "/v1/reference-data/{id}/rows": {
       "methods": [
         "GET"
@@ -1037,6 +1043,13 @@
     },
     "/v1/auth/trial": {
       "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/account/access": {
+      "methods": [
+        "GET",
         "POST"
       ],
       "uuid_params": []
@@ -7302,6 +7315,15 @@
         "id"
       ]
     },
+    "/v1/data-products/{id}/records/{recordId}/process-decisions": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": [
+        "id",
+        "recordId"
+      ]
+    },
     "/v1/data-products/{id}/runs": {
       "methods": [
         "GET",
@@ -7556,6 +7578,12 @@
       "uuid_params": [
         "id"
       ]
+    },
+    "/v1/records/access-trail": {
+      "methods": [
+        "GET"
+      ],
+      "uuid_params": []
     },
     "/v1/records/archive-settings": {
       "methods": [
@@ -8086,6 +8114,12 @@
     "/v1/billing/pending-change/cancel": {
       "methods": [
         "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/billing/subscription/renewal-preview": {
+      "methods": [
+        "GET"
       ],
       "uuid_params": []
     },
