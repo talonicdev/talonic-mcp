@@ -629,6 +629,10 @@ describe("HTTP server routing", () => {
       for (const { id } of quickstarts) {
         const run = await client.callTool({ name: "talonic_explore", arguments: { view: id } })
         expect(run.isError, id).toBeFalsy()
+        expect(run.structuredContent).toMatchObject({
+          own_data: { when: expect.stringContaining("Do not send private data") },
+        })
+        expect(JSON.stringify(run), id).not.toMatch(/nothing here has been sent|local calculation/i)
       }
     } finally {
       await client.close()
