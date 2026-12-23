@@ -550,6 +550,35 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     ]
   },
   {
+    "name": "talonic_get_access",
+    "group": "core",
+    "title": "Check workspace access",
+    "description": "Check whether this workspace is waiting for approval or open. The first open check records receipt of a requested notice.\nUSE WHEN: signup says waitlisted, a call returns WAITLISTED, or an unsigned workspace.access_opened notification arrives. Confirm access here before starting work.\nNOT FOR: requesting a notification (talonic_ask_for_access) or creating another workspace.\nRETURNS: status, workspace_id, waiting_since, opened_at, notice, check_again_seconds and next. While waiting, respect the suggested interval.",
+    "readOnly": true,
+    "destructive": false,
+    "openWorld": false,
+    "notForOpenAi": false,
+    "params": []
+  },
+  {
+    "name": "talonic_ask_for_access",
+    "group": "core",
+    "title": "Request a workspace access notification",
+    "description": "Record a request to hear when this workspace opens. This does not grant access or change your place on the waitlist.\nUSE WHEN: a waitlisted agent wants to know when it can start. Ask once with the current key. Confirm the destination with the person before setting, replacing or removing a callback.\nNOT FOR: checking status (talonic_get_access) or claiming a trial workspace.\nARGS: omit callback_url to keep any existing callback and check with talonic_get_access. A public HTTPS URL replaces it. Pass null to remove it.\nRETURNS: status, workspace_id, waiting_since, opened_at, notice, check_again_seconds and next. Notifications are unsigned. Confirm access with talonic_get_access.",
+    "readOnly": false,
+    "destructive": true,
+    "openWorld": true,
+    "notForOpenAi": false,
+    "params": [
+      {
+        "name": "callback_url",
+        "type": "string",
+        "required": false,
+        "description": "Public HTTPS address for workspace.access_opened. Omit to keep the current setting or pass null to remove it."
+      }
+    ]
+  },
+  {
     "name": "talonic_claim_workspace",
     "group": "core",
     "title": "Keep this trial workspace",

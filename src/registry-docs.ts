@@ -66,7 +66,7 @@ export function registryGuideText(hasHistory: boolean, approvalPair?: ApprovalPa
             )
             .join("\n"),
           "## Choose a workspace task",
-          "A workspace created at sign-up may need approval. While waiting, inspect authorized CSV files locally or run `talonic-mcp try` on fictional data. Never send private files to the sample server.",
+          "A workspace created at sign-up may need approval. With the existing key, use `talonic_get_access` to check and `talonic_ask_for_access` to request a notice. While waiting, inspect authorized CSV files locally or run `talonic-mcp try` on fictional data. Never send private files to the sample server.",
           "For a separate trial workspace, get explicit permission before `POST https://api.talonic.com/v1/auth/trial`. Store the one-time key privately without printing the response. Continue only if `status` is `created` and `waitlisted` is false. Check `scopes` before use. When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key. Do not retry creation. Ask separately before uploading a file.",
           "Run `npm view @talonic/mcp guides --json` for these guides. Request Markdown with `Accept: text/markdown`. Check the authorized workspace offers the tool before calling it. Calls may cost credits. Keep workspace records out of the samples.",
           Object.values(pkg.guides)

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- Waitlisted agents can check workspace access with `talonic_get_access` and request a notification with `talonic_ask_for_access`. Both use the existing workspace key.
+
 ## [0.1.179] - 2026-12-23
 
 ### Added
