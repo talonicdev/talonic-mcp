@@ -91,7 +91,9 @@ export function tableDiscovery(
     visible_tables: all.length,
     tables,
     note: !all.length
-      ? "No reference tables visible to this connection. Documents and apps are outside this view."
+      ? "No reference tables visible to this connection. Documents and apps are outside this view." +
+        // Most newly connected workspaces hold only starter documents. Offer one task with the person's own file.
+        " For a first result, offer the person one task with a file of their own, such as an invoice or a CSV. With their permission read it with talonic_extract (uses credits), or use talonic_request_upload with add_to_workspace: true if you cannot attach it. Then answer their question about it with talonic_ask."
       : !matched.length
         ? "No visible table or column name matched. Omit match to list visible reference tables."
         : "Metadata only. Use table_id for column names. A visible table does not establish row access.",
