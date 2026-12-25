@@ -6535,7 +6535,7 @@
         "items": [
           "[`talonic_list_agent_tools`](/docs/mcp/tools/list-agent-tools): List Talonic's data tools: read-only look-ups and queries over the workspace (find_data, describe_data, query_data for a read-only SQL query over the extracted data, get_document_markdown, workspace_overview, …), each with its input schema and whether THIS credential may call it.",
           "[`talonic_invoke_agent_tool`](/docs/mcp/tools/invoke-agent-tool): Run ONE named data tool directly and get its exact output (e.g. `query_data` for a read-only SQL SELECT over the extracted data, `describe_data` for the queryable field list, `get_document_markdown` to read a document's text).",
-          "[`talonic_ask`](/docs/mcp/tools/ask): Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown).",
+          "[`talonic_ask`](/docs/mcp/tools/ask): Get a cited answer from workspace documents.",
           "[`talonic_get_answer`](/docs/mcp/tools/get-answer): Poll an ask started by talonic_ask that was still processing when the wait ended."
         ]
       },
@@ -11414,7 +11414,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown). Talonic looks across the extracted data and the documents' text, backs every claim that matters with a quote from a source document, and checks the answer before returning it. Consumes credits."
+        "text": "Get a cited answer from workspace documents. Returns Markdown and verification checks. Consumes credits."
       },
       {
         "type": "heading",
@@ -11425,9 +11425,9 @@
       {
         "type": "list",
         "items": [
-          "**Use it when (the default for questions):** the user asks anything about what their documents contain — counts, totals, duplicates, comparisons, anomalies ('which vendors invoiced us twice in May?'), or a summary across documents. One call replaces exploring fields, schemas, Specs and queries yourself; skip that exploration.",
-          "**Not for:** reading a known field's values (talonic_field_values, free) or filtering documents by a known value (talonic_filter, free); locating which field holds a concept (talonic_find_data).",
-          "**Specific files:** when the question is about particular files, get each document_id with talonic_search first (if several match, ask the user which one) and send scope.document_ids with every question, follow-ups included. Leave scope out only for a question about the whole workspace.",
+          "**Use it when:** comparing, summarizing or totaling documents, or checking for duplicates and anomalies.",
+          "**Not for:** reading one file (talonic_to_markdown), known values (talonic_field_values), filters (talonic_filter) or finding fields (talonic_find_data).",
+          "**Specific files:** resolve filenames with talonic_search. Ask the user about ambiguous matches. Pass scope.document_ids on every turn, including follow-ups. Start a new conversation if the scope changes. Without scope, the whole workspace is in view.",
           "**Arguments:** `question`; optional `scope` { document_ids[], schema_id, pipeline_id, data_product_id, document_type, source_id, tags[], ingested_after, ingested_before } (ANDed), `conversation_id` (continue a thread), `output_format` { instruction, template }, `wait_seconds` (0–55, default 45).",
           "**Returns:** { ask_id, status ('completed'|'processing'|'error'), conversation_id, answer (markdown), citations[] { quote, document_id, kind, filename, app_url }, verification { verdict, checks_total, checks_unsupported, correction }, usage { tokens, credits_charged }, tool_calls, artifacts[], waited_ms }. If status is still 'processing' after the wait, call talonic_get_answer with the ask_id."
         ]
