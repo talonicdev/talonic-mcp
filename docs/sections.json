@@ -7477,7 +7477,7 @@
           "**Not for:** full text (use talonic_to_markdown) · extracted fields (use talonic_extract).",
           "**By file name:** if the user names a file, call talonic_search first to get its document_id, then call this.",
           "**Arguments:** document_id.",
-          "**Returns:** filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id."
+          "**Returns:** filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed (or extracted when only the text is read, or duplicate when the same file is already in the workspace). Follow `next_step`. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id."
         ]
       },
       {
@@ -7578,7 +7578,7 @@
       },
       {
         "question": "What document statuses can talonic_get_document return?",
-        "answer": "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). ocr_failed, extraction_failed and error are final: stop and tell the user."
+        "answer": "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). duplicate is final too: the same file is already in the workspace. ocr_failed, extraction_failed and error are final: stop and tell the user. next_step says what to do in each case."
       }
     ],
     "mentions": [
@@ -9135,7 +9135,7 @@
           "**Use it when:** the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.",
           "**Not for:** a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).",
           "**Arguments:** filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).",
-          "**Returns:** upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user."
+          "**Returns:** upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id and follow its next_step. Final statuses are completed, extracted (text only), duplicate (the same file is already in the workspace) and the failures ocr_failed, extraction_failed and error: stop polling, and report a failure to the user."
         ]
       },
       {
@@ -9206,7 +9206,7 @@
         "type": "code",
         "language": "json",
         "title": "Tool response",
-        "code": "{\n  \"document_id\": \"doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c\",\n  \"upload_url\": \"https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5\",\n  \"expires_at\": \"2026-05-28T20:35:00.000Z\",\n  \"next_step\": \"Give the user upload_url. After they upload, poll talonic_get_document with document_id. Wait for status completed or extracted, then call talonic_extract with document_id. Stop on ocr_failed, extraction_failed or error and tell the user.\"\n}"
+        "code": "{\n  \"document_id\": \"doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c\",\n  \"upload_url\": \"https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5\",\n  \"expires_at\": \"2026-05-28T20:35:00.000Z\",\n  \"next_step\": \"Give the user upload_url. After they upload, poll talonic_get_document with document_id and follow the next_step it returns. Answer nothing from this file before that.\"\n}"
       },
       {
         "type": "heading",
@@ -11479,7 +11479,7 @@
             "name": "conversation_id",
             "type": "string",
             "required": false,
-            "description": "Continue this conversation; earlier questions and answers are taken into account."
+            "description": "Continue this conversation; earlier questions and answers are taken into account. The scope is not kept: send it again with every question."
           },
           {
             "name": "output_format",

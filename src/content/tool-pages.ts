@@ -188,7 +188,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         question: "What document statuses can talonic_get_document return?",
         answer:
-          "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). ocr_failed, extraction_failed and error are final: stop and tell the user.",
+          "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). duplicate is final too: the same file is already in the workspace. ocr_failed, extraction_failed and error are final: stop and tell the user. next_step says what to do in each case.",
       },
     ],
     related: [
@@ -633,7 +633,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "document_id": "doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z",\n  "next_step": "Give the user upload_url. After they upload, poll talonic_get_document with document_id. Wait for status completed or extracted, then call talonic_extract with document_id. Stop on ocr_failed, extraction_failed or error and tell the user."\n}',
+        code: '{\n  "document_id": "doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z",\n  "next_step": "Give the user upload_url. After they upload, poll talonic_get_document with document_id and follow the next_step it returns. Answer nothing from this file before that."\n}',
       },
     ],
     faq: [

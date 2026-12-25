@@ -68,7 +68,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_get_document",
     "group": "core",
     "title": "Look up a document",
-    "description": "Fetch a single document's metadata and processing status from the workspace.\n\nUSE WHEN: 'tell me about document X', or to poll status after talonic_request_upload until the file is ready.\nNOT FOR: full text (use talonic_to_markdown) · extracted fields (use talonic_extract).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: document_id.\nRETURNS: filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id.",
+    "description": "Fetch a single document's metadata and processing status from the workspace.\n\nUSE WHEN: 'tell me about document X', or to poll status after talonic_request_upload until the file is ready.\nNOT FOR: full text (use talonic_to_markdown) · extracted fields (use talonic_extract).\nBY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.\nARGS: document_id.\nRETURNS: filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed (or extracted when only the text is read, or duplicate when the same file is already in the workspace). Follow `next_step`. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,
@@ -482,7 +482,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_request_upload",
     "group": "core",
     "title": "Get an upload link",
-    "description": "Get a browser upload link the user opens to add a file to their workspace. Returns the link plus a pre-allocated document_id.\n\nUSE WHEN: the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.\nNOT FOR: a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).\nARGS: filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).\nRETURNS: upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user.",
+    "description": "Get a browser upload link the user opens to add a file to their workspace. Returns the link plus a pre-allocated document_id.\n\nUSE WHEN: the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.\nNOT FOR: a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).\nARGS: filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).\nRETURNS: upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id and follow its next_step. Final statuses are completed, extracted (text only), duplicate (the same file is already in the workspace) and the failures ocr_failed, extraction_failed and error: stop polling, and report a failure to the user.",
     "readOnly": false,
     "destructive": false,
     "openWorld": false,
@@ -1069,7 +1069,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "conversation_id",
         "type": "string",
         "required": false,
-        "description": "Continue this conversation; earlier questions and answers are taken into account."
+        "description": "Continue this conversation; earlier questions and answers are taken into account. The scope is not kept: send it again with every question."
       },
       {
         "name": "output_format",

@@ -340,14 +340,17 @@ export async function handleExtract(
       return jsonOk({
         ...wire,
         next_step:
-          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. For a schema extraction, pass this request_id to read the stored result. Request include_provenance again for evidence. Otherwise open links.dashboard. " +
-          askAboutDocument(parsed.data.document.id),
+          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. For a schema extraction, pass this request_id to read the stored result. Request include_provenance again for evidence. Otherwise open links.dashboard. Follow the next_step talonic_get_document returns before asking about this file.",
       })
     }
     return jsonOk({
       ...wire,
       next_step:
         "If data already answers the person's question, answer from it. " +
+        // An id the caller passed can be a repeated upload, which the response does not reveal.
+        (args.document_id
+          ? "If talonic_get_document shows status duplicate for this id, answer only from data. "
+          : "") +
         askAboutDocument(parsed.data.document.id),
     })
   } catch (err) {

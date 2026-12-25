@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { askAboutDocument, jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { apiHttpError, jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { resolveFetch } from "./_http.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
@@ -10,7 +10,7 @@ const DESCRIPTION = [
   "USE WHEN: the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.",
   "NOT FOR: a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).",
   "ARGS: filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).",
-  "RETURNS: upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user.",
+  "RETURNS: upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id and follow its next_step. Final statuses are completed, extracted (text only), duplicate (the same file is already in the workspace) and the failures ocr_failed, extraction_failed and error: stop polling, and report a failure to the user.",
 ].join("\n")
 
 const inputSchema = {
@@ -76,10 +76,7 @@ export async function handleRequestUpload(
     })
 
     if (!res.ok) {
-      const body = await res.text().catch(() => "")
-      return toolError(
-        new Error(`Talonic API error: HTTP ${res.status}${body ? ` — ${body}` : ""}`),
-      )
+      return toolError(await apiHttpError(res))
     }
 
     const data = (await res.json()) as {
@@ -92,11 +89,7 @@ export async function handleRequestUpload(
       upload_url: data.upload_url,
       expires_at: data.expires_at,
       next_step:
-        "Give the user upload_url. After they upload, poll talonic_get_document with document_id. " +
-        (args.add_to_workspace
-          ? `Wait for status completed. ${askAboutDocument(data.document_id)}`
-          : "Wait for status completed or extracted, then call talonic_extract with document_id.") +
-        " Stop on ocr_failed, extraction_failed or error and tell the user.",
+        "Give the user upload_url. After they upload, poll talonic_get_document with document_id and follow the next_step it returns. Answer nothing from this file before that.",
     })
   } catch (err) {
     return toolError(err)

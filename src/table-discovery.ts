@@ -27,6 +27,8 @@ export function tableDiscovery(
   visible: readonly Table[],
   scope: string,
   { match, table_id, offset = 0, digest }: Page,
+  /** Whether this connection may add files. Never suggest an upload it would be refused. */
+  mayAddFiles = true,
 ) {
   // The order of the list route can vary. Column order within each table remains meaningful.
   const all = [...visible].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
@@ -92,10 +94,13 @@ export function tableDiscovery(
     tables,
     note: !all.length
       ? "No reference tables visible to this connection. Documents and apps are outside this view." +
+        " If the person already has documents of their own here, answer their question with talonic_ask." +
         // Most newly connected workspaces hold only starter documents. Offer one task with the person's own file.
-        " If the person already has documents of their own here, answer their question with talonic_ask. Otherwise offer one task with a file of theirs, such as an invoice or a CSV." +
-        " With their permission read it with talonic_extract (uses credits). Pass the fields their question needs as schema, or auto_schema: true if unsure." +
-        " If you cannot attach the file, use talonic_request_upload with add_to_workspace: true. Then follow next_step in the reply, so the answer rests on that file only."
+        (mayAddFiles
+          ? " Otherwise offer one task with a file of theirs, such as an invoice or a CSV." +
+            " With their permission read it with talonic_extract (uses credits). Pass the fields their question needs as schema, or auto_schema: true if unsure." +
+            " If you cannot attach the file, use talonic_request_upload with add_to_workspace: true. Then follow next_step in the reply, so the answer rests on that file only."
+          : " This connection cannot add files. To work with a new one, the person can add it in Talonic or connect with permission to extract.")
       : !matched.length
         ? "No visible table or column name matched. Omit match to list visible reference tables."
         : "Metadata only. Use table_id for column names. A visible table does not establish row access.",

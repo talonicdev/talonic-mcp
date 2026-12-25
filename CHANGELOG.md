@@ -11,8 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- After reading a file, `talonic_extract` and `talonic_request_upload` return the next step, including how to ask about that file only. Before, a first question could also draw on the starter documents in a new workspace.
-- With no tables visible, `talonic_discover_data` suggests one first task and says which arguments reading a file needs.
+- `talonic_get_document`, `talonic_extract` and `talonic_request_upload` return the next step, including how to ask about one file only. Before, a first question could also draw on the starter documents in a new workspace.
+- `talonic_get_document` says what to do with a repeated file, a file read as text only and a file that failed. Polling no longer waits for a status that never comes.
+- `talonic_ask` says that a conversation does not keep the scope of a question.
+- With no tables visible, `talonic_discover_data` suggests one first task and says which arguments reading a file needs. A connection that cannot add files gets no upload suggestion.
+- A refused `talonic_request_upload` says what to do next, for example when a permission or credits are missing.
 
 ## [0.1.180] - 2026-12-23
 

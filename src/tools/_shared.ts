@@ -7,11 +7,48 @@ export const workspaceSchema = z.object({ id: z.string(), name: z.string().nulla
 /**
  * Next step after a file was read: a question about it must name it, or the
  * answer can rest on other documents (new workspaces hold starter documents).
+ * The platform does not keep the scope with a conversation.
  *
  * @internal
  */
 export function askAboutDocument(documentId: string): string {
-  return `To answer a question about this file, call talonic_ask with scope {"document_ids":["${documentId}"]} (uses credits). Without scope the answer can include other documents in the workspace.`
+  return `To answer a question about this file, call talonic_ask with scope {"document_ids":["${documentId}"]} (uses credits). For several files, list the id of each one that was read. Send the same scope with every follow-up question: conversation_id does not keep it, and without scope the answer can include other documents in the workspace.`
+}
+
+/**
+ * What to do with a document in this status. Undefined for a status we do not
+ * know, so a new platform status never gets wrong advice.
+ *
+ * @internal
+ */
+export function documentNextStep(documentId: string, status?: string): string | undefined {
+  switch (status) {
+    case "pending_upload":
+      return "The file has not arrived. Ask the user to finish the upload in the browser, then check again. An expired link needs a new talonic_request_upload."
+    case "uploading":
+    case "uploaded":
+    case "pending":
+    case "queued":
+    case "extracting":
+    case "processing":
+      return "Still being read. Check again in a few seconds and do not answer from this file yet. If the status does not change for several minutes, tell the user."
+    case "completed":
+      return askAboutDocument(documentId)
+    case "extracted":
+      return `The text is ready. For fields, call talonic_extract with document_id. If the file was added with add_to_workspace, check once more in a few seconds, as its values may still be read. ${askAboutDocument(documentId)}`
+    case "duplicate":
+      // The platform keeps a repeated file as a link without text or values of its own, so a question scoped to it finds nothing.
+      return "Final status: the same file is already in the workspace. Do not upload it again. Call talonic_extract with this document_id and the fields the question needs as schema (uses credits), and answer from its data. A talonic_ask limited to this id finds nothing."
+    case "error":
+    case "failed":
+    case "ocr_failed":
+    case "extract_failed":
+    case "extraction_failed":
+    case "upload_failed":
+      return "This file could not be read. Stop checking and tell the user. Leave its id out of any question, and say that the answer does not cover it."
+    default:
+      return undefined
+  }
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

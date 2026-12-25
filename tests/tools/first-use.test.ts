@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { afterEach, expect, it, vi } from "vitest"
 import { createServer } from "../../src/server-factory"
+import { handleRequestUpload } from "../../src/tools/request-upload"
 import { tableDiscovery } from "../../src/table-discovery"
 
 const id = "00000000-0000-4000-8000-00000000000b"
@@ -38,21 +39,86 @@ it("names the file for a follow-up question once it is read", async () => {
   expect(next).toContain(scope)
 })
 
-it("names the file while it is still being read, after the wait", async () => {
+it("sends a file still being read to the status reply, not straight to a question", async () => {
   const body = { status: "processing", request_id: "r", document, poll_url: "/v1/documents/x" }
   const next = await reply("talonic_extract", { ...file, auto_schema: true }, body, 202)
-  expect(next.indexOf("talonic_get_document")).toBeLessThan(next.indexOf(scope))
+  expect(next).toContain("next_step talonic_get_document returns")
+  expect(next).not.toContain(scope)
 })
 
-it("gives an upload link the step that fits how far the file is processed", async () => {
-  const body = { document_id: id, upload_url: "https://example.test/u", expires_at: "2026-12-26" }
-  const args = { filename: "invoice.csv" }
-  const full = await reply("talonic_request_upload", { ...args, add_to_workspace: true }, body)
-  expect(full).toContain(scope)
+it("warns about a repeated upload only when the caller passed an id", async () => {
+  const done = { status: "complete", extraction_id: "e", request_id: "r", document, data: { a: 1 } }
+  const schema = { a: "number" }
+  expect(await reply("talonic_extract", { document_id: id, schema }, done)).toContain("duplicate")
   await client?.close()
-  const text = await reply("talonic_request_upload", args, body)
-  expect(text).toContain("talonic_extract")
-  expect(text).not.toContain("talonic_ask")
+  expect(await reply("talonic_extract", { ...file, schema }, done)).not.toContain("duplicate")
+})
+
+it.each([true, false])("gives no question before an upload is read (full: %s)", async (full) => {
+  const body = { document_id: id, upload_url: "https://example.test/u", expires_at: "2026-12-26" }
+  const args = { filename: "invoice.csv", add_to_workspace: full }
+  const next = await reply("talonic_request_upload", args, body)
+  expect(next).toContain("talonic_get_document")
+  expect(next).not.toContain("document_ids")
+})
+
+it.each([
+  ["pending_upload", "has not arrived", false],
+  ["queued", "do not answer", false],
+  ["completed", "same scope with every follow-up", true],
+  ["extracted", "text is ready", true],
+  ["duplicate", "talonic_extract with this document_id", false],
+  ["ocr_failed", "Leave its id out", false],
+  ["error", "Leave its id out", false],
+])("says what to do with a document that is %s", async (status, text, mayAsk) => {
+  const next = await reply("talonic_get_document", { document_id: id }, { id, status })
+  expect(next).toContain(text)
+  expect(next.includes(scope)).toBe(mayAsk)
+})
+
+it("gives no advice on a status it does not know", async () => {
+  expect(
+    await reply("talonic_get_document", { document_id: id }, { id, status: "new_status" }),
+  ).toBeUndefined()
+})
+
+it("says what to do when an upload link is refused", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ error: "forbidden" }, { status: 403 })),
+  )
+  const result = await handleRequestUpload(() => "t", undefined, { filename: "a.csv" })
+  expect(result.isError).toBe(true)
+  expect(result.content[0]?.text).toContain("Do not retry")
+})
+
+it.each([
+  [["read"], false],
+  [["documents:read"], false],
+  [["extract", "read"], true],
+  [["read", "runs:write"], true],
+  [undefined, true],
+])("suggests adding a file only to a connection that may (%s)", async (scopes, may) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(
+        String(url).includes("/v1/capabilities") ? { workspace_id: "w", scopes } : { data: [] },
+      ),
+    ),
+  )
+  const server = createServer({ apiKey: "tlnc_test" })
+  client = new Client({ name: "first-use", version: "0" })
+  const [a, b] = InMemoryTransport.createLinkedPair()
+  await Promise.all([server.connect(a), client.connect(b)])
+  const result = await client.callTool({
+    name: "talonic_discover_data",
+    arguments: { view: "tables" },
+  })
+  const { note } = JSON.parse((result.content as { text: string }[])[0]!.text)
+  expect(note).toContain("talonic_ask")
+  expect(note.includes("talonic_request_upload")).toBe(may)
+  expect(note.includes("cannot add files")).toBe(!may)
 })
 
 it("suggests a first task only when no tables are visible", () => {

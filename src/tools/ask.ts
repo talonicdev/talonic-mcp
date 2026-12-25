@@ -62,7 +62,9 @@ const askInputSchema = {
   scope: scopeSchema,
   conversation_id: uuid
     .optional()
-    .describe("Continue this conversation; earlier questions and answers are taken into account."),
+    .describe(
+      "Continue this conversation; earlier questions and answers are taken into account. The scope is not kept: send it again with every question.",
+    ),
   output_format: z
     .object({
       instruction: z.string().max(1000).optional(),
