@@ -349,7 +349,7 @@ export async function handleExtract(
         "If data already answers the person's question, answer from it. " +
         // An id the caller passed can be a repeated upload, which the response does not reveal.
         (args.document_id
-          ? "If talonic_get_document shows status duplicate for this id, answer only from data. "
+          ? "If talonic_get_document shows status duplicate for this id, do not limit talonic_ask to it. "
           : "") +
         askAboutDocument(parsed.data.document.id),
     })

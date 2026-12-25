@@ -94,13 +94,17 @@ export function tableDiscovery(
     tables,
     note: !all.length
       ? "No reference tables visible to this connection. Documents and apps are outside this view." +
-        " If the person already has documents of their own here, answer their question with talonic_ask." +
+        " If the person asks about files already here, find each one with talonic_search and its filename. If several match, ask which one they mean." +
+        " Then call talonic_get_document and follow its next_step, which names the scope to send with every question." +
+        " Use talonic_ask without scope only for a question about the whole workspace." +
         // Most newly connected workspaces hold only starter documents. Offer one task with the person's own file.
         (mayAddFiles
-          ? " Otherwise offer one task with a file of theirs, such as an invoice or a CSV." +
-            " With their permission read it with talonic_extract (uses credits). Pass the fields their question needs as schema, or auto_schema: true if unsure." +
-            " If you cannot attach the file, use talonic_request_upload with add_to_workspace: true. Then follow next_step in the reply, so the answer rests on that file only."
-          : " This connection cannot add files. To work with a new one, the person can add it in Talonic or connect with permission to extract.")
+          ? " If they have no files here yet, offer one task with a file of theirs, such as an invoice or a CSV." +
+            " With their permission read it with talonic_extract. Pass the fields their question needs as schema, or auto_schema: true if unsure." +
+            " If you cannot attach the file, use talonic_request_upload with add_to_workspace: true. Then follow next_step in the reply, so the answer rests on that file only." +
+            " talonic_ask and reading a new file use credits: do either only for something the person asked for."
+          : " This connection cannot add files. If they need a new one, say so: someone with permission can add it in Talonic." +
+            " talonic_ask uses credits: call it only for something the person asked for.")
       : !matched.length
         ? "No visible table or column name matched. Omit match to list visible reference tables."
         : "Metadata only. Use table_id for column names. A visible table does not establish row access.",
