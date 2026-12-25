@@ -24,7 +24,6 @@ const ASK_DESCRIPTION = [
   "",
   "USE WHEN (the default for questions): the user asks anything about what their documents contain — counts, totals, duplicates, comparisons, anomalies ('which vendors invoiced us twice in May?'), or a summary across documents. One call replaces exploring fields, schemas, Specs and queries yourself; skip that exploration.",
   "NOT FOR: reading a known field's values (talonic_field_values, free) or filtering documents by a known value (talonic_filter, free); locating which field holds a concept (talonic_find_data).",
-  "SPECIFIC FILES: when the question is about particular files, get each document_id with talonic_search first (if several match, ask the user which one) and send scope.document_ids with every question, follow-ups included. Leave scope out only for a question about the whole workspace.",
   "ARGS: `question`; optional `scope` { document_ids[], schema_id, pipeline_id, data_product_id, document_type, source_id, tags[], ingested_after, ingested_before } (ANDed), `conversation_id` (continue a thread), `output_format` { instruction, template }, `wait_seconds` (0–55, default 45).",
   "RETURNS: { ask_id, status ('completed'|'processing'|'error'), conversation_id, answer (markdown), citations[] { quote, document_id, kind, filename, app_url }, verification { verdict, checks_total, checks_unsupported, correction }, usage { tokens, credits_charged }, tool_calls, artifacts[], waited_ms }. If status is still 'processing' after the wait, call talonic_get_answer with the ask_id.",
 ].join("\n")
@@ -56,7 +55,9 @@ const scopeSchema = z
     ingested_before: z.string().min(1).optional(),
   })
   .optional()
-  .describe("Restrict the question to a slice of the workspace; present fields are ANDed.")
+  .describe(
+    "Restrict the question to a slice of the workspace; present fields are ANDed. For a question about particular files, get each document_id with talonic_search first (if several match, ask the user which one) and send document_ids with every question, follow-ups included. Leave scope out only for a question about the whole workspace.",
+  )
 
 const askInputSchema = {
   question: z.string().min(1).max(4000).describe("The question, in the user's words."),
