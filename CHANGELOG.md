@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.181] - 2026-12-25
+
 ### Changed
 
 - `talonic_get_document`, `talonic_extract` and `talonic_request_upload` return the next step, including how to ask about one file only. Before, a first question could also draw on the starter documents in a new workspace.
