@@ -72,6 +72,11 @@ export const sections: RawSection[] = [
         `Process tools appear only when your role can see processes; app tools only when the app is enabled for you; ChatGPT omits the two generic data-query tools. Decision-task tools marked not callable mean the connector was added before it could ask for \`apps:decide\`: remove and re-add it. ${link("tools-by-task", "Tools by task")} shows what each session lists.`,
       ),
       ...issue(
+        "thread-access",
+        "My tables work but I cannot reach Tee",
+        "If the reconnect message says your API key lacks permission for Tee, table access can still work. Keep the existing key for data tasks. If you also need Tee, ask before changing the connection. Sign in with an authorized account or use a key with the required permissions. Never paste the key into chat. If there is no permission message, check the workspace and retry the connection before changing access.",
+      ),
+      ...issue(
         "stale-descriptions",
         "Tool descriptions or tools look out of date",
         "Clients cache the tool list. Restart the client, or reconnect the connector, after Talonic adds or changes tools.",

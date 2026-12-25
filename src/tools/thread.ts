@@ -802,6 +802,15 @@ export async function probeKeyLacksThreadScope(
   if (!token.startsWith("tlnc_")) return false
   const seen: { status?: number; reason?: string } = {}
   await probeThreadAccess(token, baseUrl, seen)
+  return keyLacksThreadScopeFromProbe(token, seen)
+}
+
+/** Reuse the access response from this startup only. This hint never grants access. */
+export function keyLacksThreadScopeFromProbe(
+  token: string,
+  seen: { status?: number; reason?: string },
+): boolean | "unknown" {
+  if (!token.startsWith("tlnc_")) return false
   if (seen.status === undefined || seen.status >= 500) return "unknown"
   return seen.status === 403 && seen.reason === "insufficient_scope"
 }

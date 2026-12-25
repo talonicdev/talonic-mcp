@@ -45635,6 +45635,16 @@
       {
         "type": "heading",
         "level": 3,
+        "id": "thread-access",
+        "text": "My tables work but I cannot reach Tee"
+      },
+      {
+        "type": "paragraph",
+        "text": "If the reconnect message says your API key lacks permission for Tee, table access can still work. Keep the existing key for data tasks. If you also need Tee, ask before changing the connection. Sign in with an authorized account or use a key with the required permissions. Never paste the key into chat. If there is no permission message, check the workspace and retry the connection before changing access."
+      },
+      {
+        "type": "heading",
+        "level": 3,
         "id": "stale-descriptions",
         "text": "Tool descriptions or tools look out of date"
       },
