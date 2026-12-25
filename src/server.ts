@@ -26,7 +26,7 @@ import { probeGrowthAccess } from "./tools/growth.js"
 import { probeContractsAccess } from "./tools/contracts.js"
 import { probeApAccess } from "./tools/ap.js"
 import { probeMasterRecordsAccess } from "./tools/master-records.js"
-import { probeKeyLacksThreadScope, probeThreadAccess } from "./tools/thread.js"
+import { keyLacksThreadScopeFromProbe, probeThreadAccess } from "./tools/thread.js"
 import { probeAgentTurnsAccess } from "./tools/agent-turns.js"
 import { probeMyDataAccess } from "./tools/my-data.js"
 import { probeSubmissionsAccess } from "./tools/submissions.js"
@@ -245,7 +245,7 @@ export async function main(
     err("Invalid TALONIC_API_KEY. Set a workspace key or remove the variable for offline samples.")
     return 1
   }
-  const authProbe: { status?: number } = {}
+  const authProbe: { status?: number; reason?: string } = {}
   const baseUrl = env["TALONIC_BASE_URL"]
   // Ask once with the key before the other access checks: a refused key would only repeat the 401 on each of them.
   const includeThreadTools = await probeThreadAccess(apiKey, baseUrl, authProbe)
@@ -328,7 +328,7 @@ export async function main(
   const includeMiningDriverTools = miningAnswer === true
   // A key the platform refuses on the thread for its scopes lists one tool that says what to change, not nothing.
   const threadKeyNeedsScope =
-    !includeThreadTools && (await probeKeyLacksThreadScope(apiKey, baseUrl)) === true
+    !includeThreadTools && keyLacksThreadScopeFromProbe(apiKey, authProbe) === true
   const server = createServer({
     apiKey,
     ...(threadKeyNeedsScope

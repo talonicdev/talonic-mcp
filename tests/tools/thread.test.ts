@@ -455,6 +455,20 @@ describe("probeKeyLacksThreadScope", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify(body), { status }))
   afterEach(() => vi.restoreAllMocks())
 
+  it("can decide the reconnect hint from the original startup response", async () => {
+    const { probeThreadAccess, keyLacksThreadScopeFromProbe } =
+      await import("../../src/tools/thread.js")
+    const seen: { status?: number; reason?: string } = {}
+    const spy = answer(403, { error: "insufficient_scope" })
+    expect(await probeThreadAccess("tlnc_k", undefined, seen)).toBe(false)
+    expect(keyLacksThreadScopeFromProbe("tlnc_k", seen)).toBe(true)
+    expect(keyLacksThreadScopeFromProbe("a.b.c", seen)).toBe(false)
+    expect(keyLacksThreadScopeFromProbe("tlnc_k", { status: 403 })).toBe(false)
+    expect(keyLacksThreadScopeFromProbe("tlnc_k", {})).toBe("unknown")
+    expect(keyLacksThreadScopeFromProbe("tlnc_k", { status: 503 })).toBe("unknown")
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+
   it("is true only for an API key refused for its scopes", async () => {
     const { probeKeyLacksThreadScope } = await import("../../src/tools/thread.js")
     answer(403, { reason: "insufficient_scope" })
