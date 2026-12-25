@@ -374,12 +374,12 @@
           "In ChatGPT, open **Settings → Apps**.",
           "Choose **Connect** for Talonic if available. If your workspace allows custom apps, you can add https://mcp.talonic.com/mcp with OAuth.",
           "Sign in to Talonic, check the workspace and permissions, then approve. Return to Apps to check the status. If you cancelled, choose **Connect** again.",
-          "In a new chat, ask for Talonic by name the first time (\"Use Talonic to find my latest invoice\")."
+          "Once ChatGPT confirms the connection, select Talonic in a new chat and [choose a first question](/agents#first-question)."
         ]
       },
       {
         "type": "paragraph",
-        "text": "ChatGPT lists every tool except the two generic data-query tools; ask questions with [`talonic_ask`](/docs/mcp/tools/ask) there. Results show as cards in the chat."
+        "text": "Some tools depend on your permissions. If you can share processing counts for the whole workspace, ask whether documents have finished processing with [`talonic_ingest_queue_status`](/docs/mcp/tools/ingest-queue-status) once. The count can include files you cannot open. If the tool is missing or the request is denied, [check the connection](/agents#connection-help) and stop. An unavailable count is unknown."
       },
       {
         "type": "heading",

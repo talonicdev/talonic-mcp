@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- ChatGPT setup offers a first question without a filename. It explains which documents can be included in the counts and what to do if the check is unavailable.
+
 ## [0.1.181] - 2026-12-25
 
 ### Changed
