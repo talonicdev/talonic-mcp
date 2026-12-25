@@ -156,12 +156,12 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool input",
         language: "json",
-        code: '{\n  "document_id": "doc_8f3a1b2c-4d5e-6f7a-8b9c-0d1e2f3a4b5c"\n}',
+        code: '{\n  "document_id": "8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c"\n}',
       },
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "id": "doc_8f3a1b2c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",\n  "filename": "invoice-2026-001.pdf",\n  "status": "completed",\n  "pages": 2,\n  "size_bytes": 184320,\n  "mime_type": "application/pdf",\n  "type_detected": "Invoice",\n  "language_detected": "de",\n  "source": { "id": "src_a1b2...", "type": "api" },\n  "links": {\n    "self": "https://api.talonic.com/v1/documents/doc_8f3a...",\n    "extractions": "https://api.talonic.com/v1/documents/doc_8f3a.../extractions",\n    "dashboard": "https://app.talonic.com/documents/doc_8f3a..."\n  }\n}',
+        code: '{\n  "id": "8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c",\n  "filename": "invoice-2026-001.pdf",\n  "status": "completed",\n  "pages": 2,\n  "size_bytes": 184320,\n  "mime_type": "application/pdf",\n  "type_detected": "Invoice",\n  "language_detected": "de",\n  "source": { "id": "src_a1b2...", "type": "api" },\n  "links": {\n    "self": "https://api.talonic.com/v1/documents/8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c",\n    "extractions": "https://api.talonic.com/v1/documents/8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c/extractions",\n    "dashboard": "https://app.talonic.com/documents/8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c"\n  }\n}',
       },
     ],
     faq: [
@@ -188,7 +188,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         question: "What document statuses can talonic_get_document return?",
         answer:
-          "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). ocr_failed, extraction_failed and error are final: stop and tell the user.",
+          "While a file is on its way: pending_upload, uploading, queued, extracting, then completed (or extracted for text-only uploads). duplicate is final too: the same file is already in the workspace. ocr_failed, extraction_failed and error are final: stop and tell the user. next_step says what to do in each case.",
       },
     ],
     related: [
@@ -217,7 +217,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "documents": [\n    {\n      "id": "doc_4e7b...",\n      "filename": "acme-services-agreement.pdf",\n      "type_detected": "Services Agreement",\n      "score": 0.92\n    }\n  ],\n  "fieldMatches": [\n    {\n      "fieldName": "indemnification.cap_amount",\n      "documentId": "doc_4e7b...",\n      "value": "2x annual fees",\n      "documentCount": 3,\n      "filterable": true,\n      "dataType": "string",\n      "score": 0.88\n    }\n  ],\n  "schemas": [],\n  "sources": [],\n  "fields": [\n    { "canonicalName": "indemnification.cap_amount", "dataType": "string", "filterable": true }\n  ]\n}',
+        code: '{\n  "documents": [\n    {\n      "id": "4e7b0dc0-0c1d-4479-aefe-f54d05e0162b",\n      "filename": "acme-services-agreement.pdf",\n      "type_detected": "Services Agreement",\n      "score": 0.92\n    }\n  ],\n  "fieldMatches": [\n    {\n      "fieldName": "indemnification.cap_amount",\n      "documentId": "4e7b0dc0-0c1d-4479-aefe-f54d05e0162b",\n      "value": "2x annual fees",\n      "documentCount": 3,\n      "filterable": true,\n      "dataType": "string",\n      "score": 0.88\n    }\n  ],\n  "schemas": [],\n  "sources": [],\n  "fields": [\n    { "canonicalName": "indemnification.cap_amount", "dataType": "string", "filterable": true }\n  ]\n}',
       },
     ],
     faq: [
@@ -272,7 +272,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "data": [\n    {\n      "document_id": "doc_8f3a...",\n      "filename": "invoice-2026-001.pdf",\n      "fields": {\n        "vendor.name": "Meridian Energy AG",\n        "invoice.total_eur": 1500.00,\n        "invoice.due_date": "2026-06-15"\n      }\n    },\n    {\n      "document_id": "doc_c2d9...",\n      "filename": "invoice-2026-003.pdf",\n      "fields": {\n        "vendor.name": "Meridian Energy AG",\n        "invoice.total_eur": 1200.00,\n        "invoice.due_date": "2026-04-30"\n      }\n    }\n  ],\n  "total": 2,\n  "page": 1\n}',
+        code: '{\n  "data": [\n    {\n      "document_id": "8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c",\n      "filename": "invoice-2026-001.pdf",\n      "fields": {\n        "vendor.name": "Meridian Energy AG",\n        "invoice.total_eur": 1500.00,\n        "invoice.due_date": "2026-06-15"\n      }\n    },\n    {\n      "document_id": "c2d97e1d-74c5-4486-a22d-51851f9ddcde",\n      "filename": "invoice-2026-003.pdf",\n      "fields": {\n        "vendor.name": "Meridian Energy AG",\n        "invoice.total_eur": 1200.00,\n        "invoice.due_date": "2026-04-30"\n      }\n    }\n  ],\n  "total": 2,\n  "page": 1\n}',
       },
       {
         title: "Response with a warning",
@@ -333,7 +333,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool input",
         language: "json",
-        code: '{\n  "document_id": "doc_8f3a1b2c-4d5e-6f7a-8b9c-0d1e2f3a4b5c"\n}',
+        code: '{\n  "document_id": "8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c"\n}',
       },
       {
         title: "Tool response",
@@ -400,7 +400,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "extraction_id": "ext_8f3a...",\n  "request_id": "req_2c91...",\n  "status": "complete",\n  "document": {\n    "id": "doc_8f3a...",\n    "filename": "invoice-2026-001.pdf",\n    "pages": 2,\n    "type_detected": "invoice",\n    "language_detected": "de"\n  },\n  "data": {\n    "vendor_name": "Meridian Energy AG",\n    "invoice_number": "INV-2026-001",\n    "total_amount": 1500.00,\n    "due_date": "2026-06-15",\n    "line_items": [\n      { "description": "Consulting, April", "amount": 1200.00 },\n      { "description": "Travel expenses", "amount": 300.00 }\n    ]\n  },\n  "schema": {\n    "source": "inline"\n  },\n  "confidence": {\n    "overall": 0.97,\n    "fields": {\n      "vendor_name": 0.98,\n      "invoice_number": 0.95,\n      "total_amount": 0.99,\n      "due_date": 0.97\n    }\n  },\n  "processing": {\n    "duration_ms": 2840,\n    "pages_processed": 2,\n    "region": "eu-central-1"\n  }\n}',
+        code: '{\n  "extraction_id": "ext_8f3a...",\n  "request_id": "req_2c91...",\n  "status": "complete",\n  "document": {\n    "id": "8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c",\n    "filename": "invoice-2026-001.pdf",\n    "pages": 2,\n    "type_detected": "invoice",\n    "language_detected": "de"\n  },\n  "data": {\n    "vendor_name": "Meridian Energy AG",\n    "invoice_number": "INV-2026-001",\n    "total_amount": 1500.00,\n    "due_date": "2026-06-15",\n    "line_items": [\n      { "description": "Consulting, April", "amount": 1200.00 },\n      { "description": "Travel expenses", "amount": 300.00 }\n    ]\n  },\n  "schema": {\n    "source": "inline"\n  },\n  "confidence": {\n    "overall": 0.97,\n    "fields": {\n      "vendor_name": 0.98,\n      "invoice_number": 0.95,\n      "total_amount": 0.99,\n      "due_date": 0.97\n    }\n  },\n  "processing": {\n    "duration_ms": 2840,\n    "pages_processed": 2,\n    "region": "eu-central-1"\n  }\n}',
       },
       {
         title: "Tool input",
@@ -633,7 +633,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "document_id": "doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z"\n}',
+        code: '{\n  "document_id": "8f3a2b9c-1d4e-4f6a-9b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z",\n  "next_step": "Give the user upload_url. After they upload, poll talonic_get_document with document_id and follow the next_step it returns. Answer nothing from this file before that."\n}',
       },
     ],
     faq: [
@@ -1157,7 +1157,26 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     description:
       "MCP tool that answers a natural-language question over your workspace documents as cited markdown with per-claim source links and a verification verdict.",
     credits: "Uses credits per question; `usage.credits_charged` on the answer says how many.",
+    examples: [
+      {
+        title: "Ask about one invoice. Replace the sample ID with the ID from your document.",
+        language: "json",
+        code: JSON.stringify(
+          {
+            question: "What is the total due on this invoice? Quote the line that shows it.",
+            scope: { document_ids: ["8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c"] },
+          },
+          null,
+          2,
+        ),
+      },
+    ],
     faq: [
+      {
+        question: "How do I keep the answer limited to a particular file?",
+        answer:
+          "Use the ID returned by the upload or find the file with `talonic_search`. Confirm the file if several match. Send `scope.document_ids` on every question, including follow-ups. Start a new conversation when switching files because earlier answers remain in context. Check that the citations refer to the files you chose.",
+      },
       {
         question: "What if the answer is not ready in time?",
         answer:

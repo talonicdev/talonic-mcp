@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import type { Talonic } from "@talonic/node"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { documentNextStep, jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { outputSchema as extraction } from "./extract.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
@@ -12,7 +12,7 @@ const DESCRIPTION = [
   "NOT FOR: full text (use talonic_to_markdown) · extracted fields (use talonic_extract).",
   "BY NAME: if the user names a file, call talonic_search first to get its document_id, then call this.",
   "ARGS: document_id.",
-  "RETURNS: filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id.",
+  "RETURNS: filename, pages, type_detected, language, and `status`. Status lifecycle: pending_upload -> uploading -> queued -> extracting -> completed (or extracted when only the text is read, or duplicate when the same file is already in the workspace). Follow `next_step`. Wait for `completed` before calling talonic_extract on a freshly uploaded doc. Terminal failure statuses: ocr_failed, extraction_failed, error — stop polling and report the failure to the user if any of these appear. To read the document's text, call talonic_to_markdown with this id.",
 ].join("\n")
 
 const inputSchema = {
@@ -37,6 +37,7 @@ export const outputSchema = {
   type_detected: z.string().nullable().optional(),
   language_detected: z.string().nullable().optional(),
   status: z.string().optional(),
+  next_step: z.string().optional().describe("What to do with the document in this status."),
   error: z.string().optional(),
   field_count: z.number().optional(),
   companies: z
@@ -119,8 +120,10 @@ export async function handleGetDocument(
 ): Promise<ToolResult> {
   try {
     const result = await talonic.documents.get(args.document_id)
+    const next = documentNextStep(result.id, result.status)
     return jsonOk({
       ...result,
+      ...(next ? { next_step: next } : {}),
       rateLimit: result.rateLimit && {
         ...result.rateLimit,
         resetAt: result.rateLimit.resetAt.toISOString(),

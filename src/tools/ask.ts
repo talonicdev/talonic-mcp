@@ -20,10 +20,11 @@ export const ASK_MAX_WAIT_S = 55
 const POLL_HINT = "still processing — call talonic_get_answer with this ask_id in a few seconds"
 
 const ASK_DESCRIPTION = [
-  "Ask a natural-language question over the workspace's documents and get a cited, verified answer (markdown). Talonic looks across the extracted data and the documents' text, backs every claim that matters with a quote from a source document, and checks the answer before returning it. Consumes credits.",
+  "Get a cited answer from workspace documents. Returns Markdown and verification checks. Consumes credits.",
   "",
-  "USE WHEN (the default for questions): the user asks anything about what their documents contain — counts, totals, duplicates, comparisons, anomalies ('which vendors invoiced us twice in May?'), or a summary across documents. One call replaces exploring fields, schemas, Specs and queries yourself; skip that exploration.",
-  "NOT FOR: reading a known field's values (talonic_field_values, free) or filtering documents by a known value (talonic_filter, free); locating which field holds a concept (talonic_find_data).",
+  "USE WHEN: comparing, summarizing or totaling documents, or checking for duplicates and anomalies.",
+  "NOT FOR: reading one file (talonic_to_markdown), known values (talonic_field_values), filters (talonic_filter) or finding fields (talonic_find_data).",
+  "SPECIFIC FILES: resolve filenames with talonic_search. Ask the user about ambiguous matches. Pass scope.document_ids on every turn, including follow-ups. Start a new conversation if the scope changes. Without scope, the whole workspace is in view.",
   "ARGS: `question`; optional `scope` { document_ids[], schema_id, pipeline_id, data_product_id, document_type, source_id, tags[], ingested_after, ingested_before } (ANDed), `conversation_id` (continue a thread), `output_format` { instruction, template }, `wait_seconds` (0–55, default 45).",
   "RETURNS: { ask_id, status ('completed'|'processing'|'error'), conversation_id, answer (markdown), citations[] { quote, document_id, kind, filename, app_url }, verification { verdict, checks_total, checks_unsupported, correction }, usage { tokens, credits_charged }, tool_calls, artifacts[], waited_ms }. If status is still 'processing' after the wait, call talonic_get_answer with the ask_id.",
 ].join("\n")
@@ -62,7 +63,9 @@ const askInputSchema = {
   scope: scopeSchema,
   conversation_id: uuid
     .optional()
-    .describe("Continue this conversation; earlier questions and answers are taken into account."),
+    .describe(
+      "Continue this conversation; earlier questions and answers are taken into account. The scope is not kept: send it again with every question.",
+    ),
   output_format: z
     .object({
       instruction: z.string().max(1000).optional(),

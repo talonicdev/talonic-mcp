@@ -1,7 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { TalonicError, type ExtractParams, type Talonic } from "@talonic/node"
 import { z } from "zod"
-import { workspaceSchema, jsonOk, toolError, validationError, type ToolResult } from "./_shared.js"
+import {
+  askAboutDocument,
+  workspaceSchema,
+  jsonOk,
+  toolError,
+  validationError,
+  type ToolResult,
+} from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
 const DESCRIPTION = [
@@ -333,10 +340,19 @@ export async function handleExtract(
       return jsonOk({
         ...wire,
         next_step:
-          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. For a schema extraction, pass this request_id to read the stored result. Request include_provenance again for evidence. Otherwise open links.dashboard.",
+          "Already accepted. Do not upload again. Poll talonic_get_document with document.id until completed. Stop on failure and report request_id. On completion, use talonic_get_extraction with latest_extraction_id or document.id if available. For a schema extraction, pass this request_id to read the stored result. Request include_provenance again for evidence. Otherwise open links.dashboard. Follow the next_step talonic_get_document returns before asking about this file.",
       })
     }
-    return jsonOk(wire)
+    return jsonOk({
+      ...wire,
+      next_step:
+        "If data already answers the person's question, answer from it. " +
+        // An id the caller passed can be a repeated upload, which the response does not reveal.
+        (args.document_id
+          ? "If talonic_get_document shows status duplicate for this id, do not limit talonic_ask to it. "
+          : "") +
+        askAboutDocument(parsed.data.document.id),
+    })
   } catch (err) {
     if (
       err instanceof TalonicError &&

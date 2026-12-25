@@ -351,7 +351,11 @@ export function registerRegistryJobs(
         const scope = registry.sample
           ? "sample:" + registry.sample
           : "workspace:" + z.object({ workspace_id: z.string().min(1) }).parse(access).workspace_id
-        return tableDiscovery(tables, scope, options)
+        // Older platforms list no scopes. Then the platform itself refuses what is not allowed.
+        const scopes = z.object({ scopes: z.array(z.string()) }).safeParse(access)
+        const mayAddFiles =
+          !scopes.success || scopes.data.scopes.some((s) => s === "extract" || s === "runs:write")
+        return tableDiscovery(tables, scope, options, mayAddFiles)
       }),
   )
   server.registerTool(
