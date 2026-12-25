@@ -633,7 +633,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Tool response",
         language: "json",
-        code: '{\n  "document_id": "doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z"\n}',
+        code: '{\n  "document_id": "doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",\n  "upload_url": "https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5",\n  "expires_at": "2026-05-28T20:35:00.000Z",\n  "next_step": "Give the user upload_url. After they upload, poll talonic_get_document with document_id. Wait for status completed or extracted, then call talonic_extract with document_id. Stop on ocr_failed, extraction_failed or error and tell the user."\n}',
       },
     ],
     faq: [

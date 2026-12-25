@@ -9135,7 +9135,7 @@
           "**Use it when:** the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.",
           "**Not for:** a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).",
           "**Arguments:** filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).",
-          "**Returns:** upload_url, document_id, expires_at. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user."
+          "**Returns:** upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user."
         ]
       },
       {
@@ -9206,7 +9206,7 @@
         "type": "code",
         "language": "json",
         "title": "Tool response",
-        "code": "{\n  \"document_id\": \"doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c\",\n  \"upload_url\": \"https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5\",\n  \"expires_at\": \"2026-05-28T20:35:00.000Z\"\n}"
+        "code": "{\n  \"document_id\": \"doc_8f3a2b9c-1d4e-5f6a-7b8c-9d0e1f2a3b4c\",\n  \"upload_url\": \"https://app.talonic.com/u/069b8d9a-b05d-41df-8047-129af7c7aad5\",\n  \"expires_at\": \"2026-05-28T20:35:00.000Z\",\n  \"next_step\": \"Give the user upload_url. After they upload, poll talonic_get_document with document_id. Wait for status completed or extracted, then call talonic_extract with document_id. Stop on ocr_failed, extraction_failed or error and tell the user.\"\n}"
       },
       {
         "type": "heading",

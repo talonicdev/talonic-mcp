@@ -4,6 +4,16 @@ import { z } from "zod"
 /** Older platform deployments omit the destination. */
 export const workspaceSchema = z.object({ id: z.string(), name: z.string().nullable() }).optional()
 
+/**
+ * Next step after a file was read: a question about it must name it, or the
+ * answer can rest on other documents (new workspaces hold starter documents).
+ *
+ * @internal
+ */
+export function askAboutDocument(documentId: string): string {
+  return `To answer a question about this file, call talonic_ask with scope {"document_ids":["${documentId}"]} (uses credits). Without scope the answer can include other documents in the workspace.`
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { jsonOk, toolError, type ToolResult } from "./_shared.js"
+import { askAboutDocument, jsonOk, toolError, type ToolResult } from "./_shared.js"
 import { resolveFetch } from "./_http.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
@@ -10,7 +10,7 @@ const DESCRIPTION = [
   "USE WHEN: the user wants to upload a document and you cannot pass it directly: the client cannot attach file bytes to a tool call, or the file is too large for tool-call arguments.",
   "NOT FOR: a document already in the workspace (use its document_id) · a file already on a public URL (use file_url on talonic_extract).",
   "ARGS: filename (with extension); optional account (company name or id from talonic_list_accounts) so the file stays with that company; optional add_to_workspace (true = process it fully into workspace data for later questions and SQL; default false = text only, for a following talonic_extract).",
-  "RETURNS: upload_url, document_id, expires_at. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user.",
+  "RETURNS: upload_url, document_id, expires_at, next_step. After the user uploads, poll talonic_get_document on that document_id until status is 'completed' (or 'extracted' when add_to_workspace is false), then call talonic_extract if you need fields. If status becomes ocr_failed, extraction_failed, or error, stop polling and report the failure to the user.",
 ].join("\n")
 
 const inputSchema = {
@@ -43,6 +43,7 @@ const outputSchema = {
     ),
   upload_url: z.string().describe("URL the user should open in their browser to drop the file."),
   expires_at: z.string().describe("ISO 8601 timestamp when the upload link expires."),
+  next_step: z.string().optional().describe("What to do once the user has uploaded the file."),
 }
 
 export interface RequestUploadArgs {
@@ -90,6 +91,12 @@ export async function handleRequestUpload(
       document_id: data.document_id,
       upload_url: data.upload_url,
       expires_at: data.expires_at,
+      next_step:
+        "Give the user upload_url. After they upload, poll talonic_get_document with document_id. " +
+        (args.add_to_workspace
+          ? `Wait for status completed. ${askAboutDocument(data.document_id)}`
+          : "Wait for status completed or extracted, then call talonic_extract with document_id.") +
+        " Stop on ocr_failed, extraction_failed or error and tell the user.",
     })
   } catch (err) {
     return toolError(err)
