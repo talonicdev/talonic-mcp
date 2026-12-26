@@ -79,6 +79,25 @@ it("distinguishes an empty export or a duplicate from an explicit zero", async (
   }
 })
 
+it("cites amounts per record for ambiguous and missing pairs without a delta", async () => {
+  const v = await compare(
+    "ID,Net,Note\nA,900,private\nB,-25.15,private\nB,0.00,private\n,12,private\nC,10,private\nD,44,private",
+    "Ref,Approved\nA,500\nF,10\nA,400\nB,25.15\nE,wrong\nD,42",
+  )
+  if (v.kind !== "report") throw Error()
+  expect(v.report.unpaired_amounts).toEqual({
+    left: { "1": "900", "2": "-25.15", "3": "0.00", "4": "12", "5": "10" },
+    right: { "1": "500", "2": "10", "3": "400", "4": "25.15", "5": null },
+  })
+  expect(v.report.comparison.amounts?.totals).toBeNull()
+  expect(v.text).toContain("left 1 (900)   right 1 (500), 3 (400)")
+  expect(v.text).toContain("left 2 (-25.15), 3 (0.00)   right 4 (25.15)")
+  expect(v.text).toContain("missing key   left 4 (12)")
+  expect(v.text).toContain("right 5 (invalid)")
+  expect(v.text.match(/   difference /g)).toHaveLength(1)
+  expect(JSON.stringify(v.report)).not.toMatch(/private|wrong/)
+})
+
 it("compares formatted currency and withholds a total for a different unit", async () => {
   for (const currency of ["£", "€"]) {
     const result = await execute({

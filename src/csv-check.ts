@@ -145,6 +145,34 @@ function keyReview(rows: ReturnType<typeof compare>["evidence"]) {
 }
 
 type Input = { rows: RecordRow[]; source: Source }
+// Unpaired records have no valid delta. Keep their selected amounts indexed
+// by the same one-based record numbers we already cite, including blank keys.
+// csvRows has already applied the recipe's currency and locale checks.
+function unpairedAmounts(
+  recipe: CsvRecipe,
+  a: Input,
+  b: Input,
+  rows: ReturnType<typeof compare>["evidence"],
+) {
+  if (!recipe.left.amount || !recipe.right.amount) return
+  const amounts: Record<"left" | "right", Record<string, string | null>> = { left: {}, right: {} }
+  let found = false
+  function add(side: "left" | "right", id: string) {
+    const source = side === "left" ? a : b
+    const amount = source.rows[Number(id) - 1]!.cells[recipe[side].amount!]
+    amounts[side][id] = typeof amount === "string" ? amount : null
+    found = true
+  }
+  for (const row of rows) {
+    if (!("key" in row)) add(row.side, row.row_id)
+    else if (!row.amounts) {
+      for (const id of row.left) add("left", id)
+      for (const id of row.right) add("right", id)
+    }
+  }
+  return found ? amounts : undefined
+}
+
 export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
   const result = compare(
     { ...recipe.left, table_id: "left" },
@@ -152,6 +180,7 @@ export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
     a.rows,
     b.rows,
   )
+  const unpaired = unpairedAmounts(recipe, a, b, result.evidence)
   const status = !result.evidence.length
     ? "empty"
     : result.counts.matched === result.evidence.length
@@ -174,6 +203,7 @@ export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
         }
       : null,
     key_review: keyReview(result.evidence),
+    ...(unpaired ? { unpaired_amounts: unpaired } : {}),
     ...result,
   }
 }

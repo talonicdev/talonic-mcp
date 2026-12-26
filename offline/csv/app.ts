@@ -1,6 +1,7 @@
 import { pack, buffers, ReadError } from "./transfer.js"
 import type { Request, Result } from "./engine.js"
 import type { CsvRecipe, CsvReport } from "../../src/csv-check.js"
+import { citedRecords } from "../../src/csv-review.js"
 import { amountTotals } from "../../src/tools/amount-totals.js"
 
 declare const workerSource: string
@@ -704,7 +705,7 @@ function paintRows() {
   body.replaceChildren()
   const start = page * perPage
   const shown = rows.slice(start, start + perPage)
-  for (const item of shown) body.append(renderRow(item))
+  for (const item of shown) body.append(renderRow(item, report))
   if (!shown.length) {
     const row = document.createElement("tr")
     const cell = row.insertCell()
@@ -719,7 +720,7 @@ function paintRows() {
   button("next").disabled = start + shown.length >= rows.length
 }
 
-function renderRow(item: CsvReport["evidence"][number]) {
+function renderRow(item: CsvReport["evidence"][number], report: CsvReport) {
   const row = document.createElement("tr")
   const hasKey = "key" in item
   const key = hasKey ? safe(item.key) : "—"
@@ -735,7 +736,8 @@ function renderRow(item: CsvReport["evidence"][number]) {
     cell.textContent = amount === null ? "Invalid" : (amount ?? (refs.length ? "" : "—"))
     if (refs.length) {
       const label = document.createElement("small")
-      label.textContent = (refs.length === 1 ? "Record " : "Records ") + refs.join(", ")
+      label.textContent =
+        (refs.length === 1 ? "Record " : "Records ") + citedRecords(report, side, refs)
       cell.append(label)
     }
   }
