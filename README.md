@@ -20,6 +20,8 @@ Other clients: add `https://mcp.talonic.com/mcp` as a remote (Streamable HTTP) s
 claude mcp add --transport http talonic-sample https://mcp.talonic.com/sample
 ```
 
+For a local trial, use the [sample configuration](./mcp.json) as a separate `talonic-sample` connection. It runs `npx`, which may download the package. The sample refuses to start if the process inherits `TALONIC_API_KEY`. Omit that variable for the sample process only. Leave your existing workspace connection unchanged.
+
 On the sample, call `talonic_explore` with `{"view":"quickstarts"}`. Choose a task and use its MCP arguments on the same connection. For HTTP 429, wait for `Retry-After` or run `npx -y @talonic/mcp@latest --try` locally. Send one message at a time, up to 64 KiB.
 
 **Can I check an answer before connecting?** Ask `talonic_sample_trace` for `{"value":"WO-50480"}` on the sample. [Run with curl or verify both joins against the catalog with Node.js](./examples/schema-discovery/README.md). The fictional work order leads to property `PRP-21346` through three cited records.
