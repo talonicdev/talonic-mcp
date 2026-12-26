@@ -86,6 +86,19 @@ describe.each([
     expect(report.evidence[0]).toMatchObject({ key: "01", amounts: ["0", "0"] })
     expect(JSON.stringify(report)).not.toContain("private")
   })
+  it("limits record amounts to the selected columns of unpaired rows", async () => {
+    const a = bytes("ID,Net,Other\nA,10.00,private\nB,1.00,private")
+    const b = bytes("Ref,Approved,Other\nA,6,private\nA,4,private\nB,1,private")
+    const { report } = await run(a, b, rules)
+    expect(report.unpaired_amounts).toEqual({
+      left: { "1": "10.00" },
+      right: { "1": "6", "2": "4" },
+    })
+    expect(JSON.stringify(report)).not.toContain("private")
+    const keys = await run(a, b, { left: { key: "ID" }, right: { key: "Ref" } })
+    expect(keys.report).not.toHaveProperty("unpaired_amounts")
+    expect((await run(left, right, rules)).report).not.toHaveProperty("unpaired_amounts")
+  })
   it("distinguishes zero, no evidence, blank keys, duplicates and incompatible units", async () => {
     const a = bytes("ID,Net\n")
     const b = bytes("Ref,Approved\n")

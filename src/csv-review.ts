@@ -8,6 +8,18 @@ const quote = (s: string) =>
     /[\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g,
     (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
   )
+// Render the same record-to-amount mapping in the CLI and offline checker.
+// Never substitute zero for an absent, malformed or unavailable amount.
+export function citedRecords(report: CsvReport, side: "left" | "right", ids: string[]) {
+  const values = report.unpaired_amounts?.[side]
+  return ids
+    .map((id) => {
+      const amount = values?.[id]
+      return amount === undefined ? id : id + " (" + (amount ?? "unavailable") + ")"
+    })
+    .join(", ")
+}
+
 export function reviewCsv(report: CsvReport) {
   const {
     comparison,
@@ -69,11 +81,20 @@ export function reviewCsv(report: CsvReport) {
     lines.push(
       "",
       "Exceptions by data record, starting at 1 after the header and skipping empty lines",
+      ...(report.unpaired_amounts
+        ? ["Unpaired amounts appear in parentheses after their record numbers."]
+        : []),
     )
     for (const row of evidence) {
       if (row.state === "matched") continue
       if (!("key" in row)) {
-        lines.push("missing key   " + row.side + " " + row.row_id + "   matches nothing")
+        lines.push(
+          "missing key   " +
+            row.side +
+            " " +
+            citedRecords(report, row.side, [row.row_id]) +
+            "   matches nothing",
+        )
         continue
       }
       let detail =
@@ -81,9 +102,9 @@ export function reviewCsv(report: CsvReport) {
         "   " +
         quote(row.key) +
         "   left " +
-        (row.left.join(", ") || "—") +
+        (citedRecords(report, "left", row.left) || "—") +
         "   right " +
-        (row.right.join(", ") || "—")
+        (citedRecords(report, "right", row.right) || "—")
       if (row.amounts) {
         const delta = amountTotals([row], true)?.left_minus_right
         detail += "   amounts " + row.amounts.map((v) => v ?? "invalid").join(" vs ")

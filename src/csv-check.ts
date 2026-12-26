@@ -145,6 +145,45 @@ function keyReview(rows: ReturnType<typeof compare>["evidence"]) {
 }
 
 type Input = { rows: RecordRow[]; source: Source }
+// Unpaired records have no valid delta. Keep their selected amounts indexed
+// by the same one-based record numbers we already cite, including blank keys.
+// csvRows has already applied the recipe's currency and locale checks.
+function unpairedAmounts(
+  recipe: CsvRecipe,
+  a: Input,
+  b: Input,
+  rows: ReturnType<typeof compare>["evidence"],
+) {
+  if (!recipe.left.amount || !recipe.right.amount) return
+  const ids = { left: new Set<string>(), right: new Set<string>() }
+  for (const row of rows) {
+    if (!("key" in row)) ids[row.side].add(row.row_id)
+    else if (!row.amounts) {
+      for (const id of row.left) ids.left.add(id)
+      for (const id of row.right) ids.right.add(id)
+    }
+  }
+  if (!ids.left.size && !ids.right.size) return
+  // Use record IDs, not an array offset. Limit each rendered value to
+  // the existing decimal length limit even for a very long input cell.
+  function selected(source: Input, wanted: Set<string>, column: string) {
+    const amounts: Record<string, string | null> = {}
+    for (const row of source.rows) {
+      if (!wanted.has(row.id)) continue
+      const amount = row.cells[column]
+      amounts[row.id] =
+        typeof amount === "string" && amount.length <= 256 && /^[-+]?\d+(?:\.\d+)?$/.test(amount)
+          ? amount
+          : null
+    }
+    return amounts
+  }
+  return {
+    left: selected(a, ids.left, recipe.left.amount),
+    right: selected(b, ids.right, recipe.right.amount),
+  }
+}
+
 export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
   const result = compare(
     { ...recipe.left, table_id: "left" },
@@ -152,6 +191,7 @@ export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
     a.rows,
     b.rows,
   )
+  const unpaired = unpairedAmounts(recipe, a, b, result.evidence)
   const status = !result.evidence.length
     ? "empty"
     : result.counts.matched === result.evidence.length
@@ -174,6 +214,7 @@ export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {
         }
       : null,
     key_review: keyReview(result.evidence),
+    ...(unpaired ? { unpaired_amounts: unpaired } : {}),
     ...result,
   }
 }
