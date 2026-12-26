@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "talonic": {
+    "talonic-sample": {
       "command": "npx",
-      "args": ["-y", "@talonic/mcp@latest"]
+      "args": ["-y", "@talonic/mcp@latest", "--sample"]
     }
   }
 }
