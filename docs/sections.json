@@ -374,12 +374,12 @@
           "In ChatGPT, open **Settings → Apps**.",
           "Choose **Connect** for Talonic if available. If your workspace allows custom apps, you can add https://mcp.talonic.com/mcp with OAuth.",
           "Sign in to Talonic, check the workspace and permissions, then approve. Return to Apps to check the status. If you cancelled, choose **Connect** again.",
-          "In a new chat, ask for Talonic by name the first time (\"Use Talonic to find my latest invoice\")."
+          "Once ChatGPT confirms the connection, select Talonic in a new chat and [choose a first question](/agents#first-question)."
         ]
       },
       {
         "type": "paragraph",
-        "text": "ChatGPT lists every tool except the two generic data-query tools; ask questions with [`talonic_ask`](/docs/mcp/tools/ask) there. Results show as cards in the chat."
+        "text": "Some tools depend on your permissions. If you can share processing counts for the whole workspace, ask whether documents have finished processing with [`talonic_ingest_queue_status`](/docs/mcp/tools/ingest-queue-status) once. The count can include files you cannot open. If the tool is missing or the request is denied, [check the connection](/agents#connection-help) and stop. An unavailable count is unknown."
       },
       {
         "type": "heading",
@@ -6562,7 +6562,7 @@
           "[`talonic_sources_imports`](/docs/mcp/tools/sources-imports): Recent imports from one connected source: their state and what each brought in.",
           "[`talonic_sources_sync_now`](/docs/mcp/tools/sources-sync-now): Check a connected source for new and changed files now instead of waiting for its schedule (answers 202 at once; the sync runs in the background).",
           "[`talonic_sources_sync_settings`](/docs/mcp/tools/sources-sync-settings): Read, or change, how a connected source stays in sync.",
-          "[`talonic_ingest_queue_status`](/docs/mcp/tools/ingest-queue-status): How many of the workspace's documents are in each processing state (queued, extracting, completed, error, …).",
+          "[`talonic_ingest_queue_status`](/docs/mcp/tools/ingest-queue-status): Document counts by processing state across the workspace, including files the reader may not be able to open.",
           "[`talonic_ingest_duplicates`](/docs/mcp/tools/ingest-duplicates): Groups of identical files in the workspace and how many documents carry a content fingerprint.",
           "[`talonic_ingest_skipped_duplicates`](/docs/mcp/tools/ingest-skipped-duplicates): Uploads that were not processed because an identical document already existed, newest first (up to 1000), each naming the existing document.",
           "[`talonic_ingest_process_duplicate`](/docs/mcp/tools/ingest-process-duplicate): Create a new document for an upload that was skipped as a duplicate.",
@@ -20865,7 +20865,7 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "How many of the workspace's documents are in each processing state (queued, extracting, completed, error, …). Workspace totals, as in the web app."
+        "text": "Document counts by processing state across the workspace, including files the reader may not be able to open. No filenames or text."
       },
       {
         "type": "heading",
@@ -20876,8 +20876,9 @@
       {
         "type": "list",
         "items": [
-          "**Use it when:** checking whether uploads are still being processed, or how many failed.",
-          "**Not for:** one document's state (talonic_get_document)."
+          "**Use it when:** an authorized reader approves sharing workspace totals. Only then call once with {}.",
+          "**Not for:** just the reader's files or one document (talonic_get_document if available).",
+          "The error count includes partial_errors (documents with some extracted fields). Any unlisted remainder is unknown. A completed document can still contain mistakes."
         ]
       },
       {
