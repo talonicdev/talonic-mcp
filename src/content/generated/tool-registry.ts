@@ -3358,7 +3358,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "name": "talonic_ingest_queue_status",
     "group": "workspace_operations",
     "title": "Processing queue",
-    "description": "How many of the workspace's documents are in each processing state (queued, extracting, completed, error, …). Workspace totals, as in the web app.\nUSE WHEN: checking whether uploads are still being processed, or how many failed.\nNOT FOR: one document's state (talonic_get_document).",
+    "description": "Document counts by processing state across the workspace, including files the reader may not be able to open. No filenames or text.\nUSE WHEN: an authorized reader approves sharing workspace totals. Only then call once with {}.\nNOT FOR: just the reader's files or one document (talonic_get_document if available).\nThe error count includes partial_errors (documents with some extracted fields). Any unlisted remainder is unknown. A completed document can still contain mistakes.",
     "readOnly": true,
     "destructive": false,
     "openWorld": false,

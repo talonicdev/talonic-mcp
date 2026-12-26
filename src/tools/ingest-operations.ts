@@ -16,9 +16,10 @@ export const INGEST_OPERATION_TOOLS: readonly RouteTool[] = [
     name: "talonic_ingest_queue_status",
     title: "Processing queue",
     description: [
-      "How many of the workspace's documents are in each processing state (queued, extracting, completed, error, …). Workspace totals, as in the web app.",
-      "USE WHEN: checking whether uploads are still being processed, or how many failed.",
-      "NOT FOR: one document's state (talonic_get_document).",
+      "Document counts by processing state across the workspace, including files the reader may not be able to open. No filenames or text.",
+      "USE WHEN: an authorized reader approves sharing workspace totals. Only then call once with {}.",
+      "NOT FOR: just the reader's files or one document (talonic_get_document if available).",
+      "The error count includes partial_errors (documents with some extracted fields). Any unlisted remainder is unknown. A completed document can still contain mistakes.",
     ].join("\n"),
     route: "GET /v1/extract/queue-status",
     input: {},

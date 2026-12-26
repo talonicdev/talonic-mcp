@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The processing queue tool explains who can be included in the counts and how to read partial errors and missing statuses.
 - ChatGPT setup offers a first question without a filename. It explains which documents can be included in the counts and what to do if the check is unavailable.
 
 ## [0.1.181] - 2026-12-25

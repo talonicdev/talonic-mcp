@@ -59,7 +59,14 @@ it("lists the check conditionally for ChatGPT and reports only a successful read
     expect(limited).not.toContain(tool)
     expect(limited).not.toContain("talonic_invoke_agent_tool")
     available = true
-    expect(await rpc("tools/list")).toContain(tool)
+    const listed = await rpc("tools/list")
+    expect(listed).toContain(tool)
+    expect(listed).toContain("files the reader may not be able to open")
+    expect(listed).toContain("authorized reader approves sharing workspace totals")
+    expect(listed).toContain(
+      "error count includes partial_errors (documents with some extracted fields)",
+    )
+    expect(listed).toContain("unlisted remainder is unknown")
     expect(calls).toEqual([])
     const args = { name: tool, arguments: {} }
     expect(await rpc("tools/call", args)).toContain("completed")
