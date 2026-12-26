@@ -155,22 +155,33 @@ function unpairedAmounts(
   rows: ReturnType<typeof compare>["evidence"],
 ) {
   if (!recipe.left.amount || !recipe.right.amount) return
-  const amounts: Record<"left" | "right", Record<string, string | null>> = { left: {}, right: {} }
-  let found = false
-  function add(side: "left" | "right", id: string) {
-    const source = side === "left" ? a : b
-    const amount = source.rows[Number(id) - 1]!.cells[recipe[side].amount!]
-    amounts[side][id] = typeof amount === "string" ? amount : null
-    found = true
-  }
+  const ids = { left: new Set<string>(), right: new Set<string>() }
   for (const row of rows) {
-    if (!("key" in row)) add(row.side, row.row_id)
+    if (!("key" in row)) ids[row.side].add(row.row_id)
     else if (!row.amounts) {
-      for (const id of row.left) add("left", id)
-      for (const id of row.right) add("right", id)
+      for (const id of row.left) ids.left.add(id)
+      for (const id of row.right) ids.right.add(id)
     }
   }
-  return found ? amounts : undefined
+  if (!ids.left.size && !ids.right.size) return
+  // Use record IDs, not an array offset. Limit each rendered value to
+  // the existing decimal length limit even for a very long input cell.
+  function selected(source: Input, wanted: Set<string>, column: string) {
+    const amounts: Record<string, string | null> = {}
+    for (const row of source.rows) {
+      if (!wanted.has(row.id)) continue
+      const amount = row.cells[column]
+      amounts[row.id] =
+        typeof amount === "string" && amount.length <= 256 && /^[-+]?\d+(?:\.\d+)?$/.test(amount)
+          ? amount
+          : null
+    }
+    return amounts
+  }
+  return {
+    left: selected(a, ids.left, recipe.left.amount),
+    right: selected(b, ids.right, recipe.right.amount),
+  }
 }
 
 export function csvReport(recipe: CsvRecipe, a: Input, b: Input) {

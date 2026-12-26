@@ -15,7 +15,7 @@ export function citedRecords(report: CsvReport, side: "left" | "right", ids: str
   return ids
     .map((id) => {
       const amount = values?.[id]
-      return amount === undefined ? id : id + " (" + (amount ?? "invalid") + ")"
+      return amount === undefined ? id : id + " (" + (amount ?? "unavailable") + ")"
     })
     .join(", ")
 }

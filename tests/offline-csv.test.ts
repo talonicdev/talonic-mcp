@@ -93,9 +93,24 @@ it("cites amounts per record for ambiguous and missing pairs without a delta", a
   expect(v.text).toContain("left 1 (900)   right 1 (500), 3 (400)")
   expect(v.text).toContain("left 2 (-25.15), 3 (0.00)   right 4 (25.15)")
   expect(v.text).toContain("missing key   left 4 (12)")
-  expect(v.text).toContain("right 5 (invalid)")
+  expect(v.text).toContain("right 5 (unavailable)")
   expect(v.text.match(/   difference /g)).toHaveLength(1)
   expect(JSON.stringify(v.report)).not.toMatch(/private|wrong/)
+})
+
+it("bounds unpaired amounts and never echoes control characters from invalid amounts", async () => {
+  const edge = "9".repeat(256)
+  const result = await compare(
+    "ID,Net\nA," + edge + "\nB," + edge + "0\nC,55\u202e9\nD,\u001b[1m10",
+    "Ref,Approved\nZ,-10.00",
+  )
+  if (result.kind !== "report") throw Error()
+  expect(result.report.unpaired_amounts).toEqual({
+    left: { "1": edge, "2": null, "3": null, "4": null },
+    right: { "1": "-10.00" },
+  })
+  expect(result.text).not.toMatch(/[\u001b\u202e]/)
+  expect(result.text).not.toContain(edge + "0")
 })
 
 it("compares formatted currency and withholds a total for a different unit", async () => {

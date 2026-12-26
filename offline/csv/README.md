@@ -13,7 +13,7 @@ The output is `dist/talonic-csv.html`. A normal package build cleans `dist`. The
 
 ## Data contract
 
-With two selected amount columns, a review can include `unpaired_amounts`. Its `left` and `right` maps use the one-based record numbers in the evidence. Each value is the selected amount after parsing the requested format, or `null` for invalid input. A missing entry means no amount is available in this map. The field is absent from key-only checks, fully paired checks and older reports. Keep reports private. Never sum repeated IDs or infer that two one-sided rows are a pair.
+With two selected amount columns, a review can include `unpaired_amounts`. Its `left` and `right` maps use the one-based record numbers in the evidence. Each value is the selected amount after parsing the requested format, or `null` for invalid input or more than 256 characters after parsing. The table and text report show these as unavailable. Each side contains at most one entry per data record, up to 2,000 entries. A missing entry means no amount is available in this map. The field is absent from key-only checks, fully paired checks and older reports. Keep reports private. Never sum repeated IDs or infer that two one-sided rows are a pair.
 
 The offline table and text report show these individual amounts in parentheses after each record number. Paired values stay in `amounts`. Counts, totals, record limits, saved rules and file fingerprints keep their existing meaning. Recheck a correction using the saved rule and confirm both sources before acting.
 
