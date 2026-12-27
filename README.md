@@ -340,13 +340,15 @@ Each linked example runs on synthetic data without a workspace key. For a first 
 
 ## Try it without a key
 
-Start the local stdio server with this MCP configuration. Omit TALONIC_API_KEY from the environment.
+Start the local stdio server with this MCP configuration. Leave `TALONIC_API_KEY` out of the environment.
 
 ```json
-{"mcpServers":{"talonic":{"command":"npx","args":["-y","@talonic/mcp"]}}}
+{"mcpServers":{"talonic-offline":{"command":"npx","args":["-y","@talonic/mcp@latest","--sample"]}}}
 ```
 
-Ask your agent to explore the sample registry, find an invoice and trace its jobs to the related properties. The offline tools use 96 reviewed synthetic records. No sign-in, uploads, network requests after installation or credits are needed.
+Keep `--sample`. With it, the server refuses to start if it finds a workspace key. Without it, a key inherited from your shell or client connects the server to your real workspace.
+
+Ask your agent to explore the sample registry, find an invoice and trace its jobs to the related properties. The offline tools use 96 reviewed synthetic records. No sign-in, uploads or credits are needed. Sample lookups stay on your computer. `npx` itself may contact npm when it starts. The hosted sample at `https://mcp.talonic.com/sample` uses fictional data too, but receives every lookup over the network.
 
 1. Call `talonic_explore` for the tables, key relationships and a worked result.
 2. Call `talonic_sample_search` with `{"query":"invoice"}` to discover values without knowing their IDs.
@@ -394,7 +396,7 @@ Choose the ID from the current result. The sample has `Maintenance/jobs`. To rea
 
 Connected comparisons and search read up to 2,000 rows per selected table into the MCP process. Larger tables are refused. A check compares separate reads, so confirm source freshness before acting. Choose exact, unique keys. Set an optional `amount` field name on both sides only when units and grain agree.
 
-For a real workspace, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. The three sample-only tools disappear. The five task tools use workspace permissions and availability. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
+For a real workspace, remove `--sample`, set TALONIC_API_KEY in the client environment and restart, or sign in to the hosted connector. The three sample-only tools disappear. The five task tools use workspace permissions and availability. A blank or rejected key never selects sample mode. Discover authorized operations with `talonic_list_agent_tools` where available. Invoke `workspace_overview` through `talonic_invoke_agent_tool` to inspect the available inventory. When the schema supports `table_id`, reuse the lookup arguments and refresh the results under the current reader's permissions. Use `list_data_flows` to inspect connection status. A document search alone cannot establish that a record is missing.
 
 [![talonic-mcp MCP server](https://glama.ai/mcp/servers/talonicdev/talonic-mcp/badges/score.svg)](https://glama.ai/mcp/servers/talonicdev/talonic-mcp)
 
@@ -747,7 +749,7 @@ Set via the `env` block in your MCP client config:
 
 **Only the preview tools appear**
 
-Set the workspace key in the local client environment and restart the process. A blank value is invalid. Remove the variable entirely to return to the offline sample.
+Remove `--sample` from `args` if it is there, set the workspace key in the local client environment and restart the process. A blank value is invalid. To return to the offline sample, remove the variable entirely and add `--sample`.
 
 **Talonic doesn't appear in the connected-servers list.**
 Confirm `command` is `npx` and `args` are exactly `["-y", "@talonic/mcp@latest"]`. Sanity check in a terminal: `npx -y @talonic/mcp@latest --version` should print a version.
@@ -785,7 +787,7 @@ Some clients cache tool lists. For Claude.ai, remove and re-add the connector. F
 - **Hosted-connector tool-call cap (~32 KB).** Real files can't pass through `file_data` on Claude.ai/ChatGPT — use [`talonic_request_upload`](#file-uploads-the-browser-handoff-flow). Local installs are unaffected.
 - **Filter requires `filterable: true` fields.** Call `talonic_search` first; only entries with `filterable: true` are usable on `talonic_filter`.
 - **Numeric filter operators need `number`-typed fields.** Numbers stored as strings (currency symbols, locale formatting) silently return zero. Type schema fields appropriately at design time; gate on `dataType` at query time.
-- **Check the billing field for each tool.** A missing `cost` field does not mean a call was free. A completed `talonic_ask` reports `usage.credits_charged`. For `talonic_extract` and file input to `talonic_to_markdown`, look for `cost.costCredits` and `cost.balanceCredits`. Using an existing `document_id` skips extraction and returns `cost: null`. Use `talonic_get_usage` to review spend.
+- **Check the cost before sending files.** Use `talonic_get_pricing` to estimate usage. Read-only calls can use credits. A missing, null or zero cost in a reply is insufficient to confirm a call was free. For example, `talonic_to_markdown` can ingest a new file without reporting that charge. Check `cost.costCredits` on completed `talonic_extract` calls and `usage.credits_charged` on completed `talonic_ask` calls. Use `talonic_get_usage` for workspace totals by operation.
 
 ---
 
@@ -804,7 +806,7 @@ Contributing to docs or adding a tool? Read [`AGENTS.md`](AGENTS.md) and [`docs/
 
 ## Privacy
 
-**Offline samples.** Start the local stdio server without `TALONIC_API_KEY` to use synthetic records. Sample tool calls run locally and send no workspace requests or usage events. Installing the package can require network access. Keep private data out of sample calls.
+**Offline samples.** Start the local stdio server with `--sample` and without `TALONIC_API_KEY` to use synthetic records. Sample tool calls run locally and send no workspace requests or usage events. Installing the package can require network access. Keep private data out of sample calls.
 
 **Connected workspaces.** Connecting with a workspace key or signing in to the hosted server allows tools to call the Talonic API under your permissions. The hosted service can count connection attempts. Workspaces with work status enabled can report successful calls by workspace, UTC day, client family and connection method.
 
