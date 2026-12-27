@@ -1,5 +1,6 @@
 // Run in the disposable npm project created by check-packed-discovery.sh.
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { spawnSync } from "node:child_process"
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -7,7 +8,17 @@ import { join, resolve } from "node:path"
 const init = resolve("node_modules/@talonic/mcp/examples/replay-check/init-talonic-compare.mjs")
 const cwd = resolve("project with spaces")
 mkdirSync(cwd)
-const manifest = JSON.stringify({ private: true, dependencies: { "@talonic/mcp": "0.1.181" } })
+// Follow the install instructions an agent sees before it reaches the initializer.
+const doc = (path) => readFileSync(resolve("node_modules/@talonic/mcp", path), "utf8")
+const guide = doc("examples/replay-check/import.md")
+const installs = (text) => [...text.matchAll(/^npm install .*@talonic\/mcp@(\d+\.\d+\.\d+)$/gm)].map((m) => m[1])
+const [version] = installs(guide)
+assert(version)
+assert.deepEqual(installs(guide), [version, version])
+assert.deepEqual(installs(doc("README.md")), [version])
+assert(guide.includes(createHash("sha256").update(readFileSync(init)).digest("hex")))
+assert.match(guide, /talonic-mcp\/[a-f0-9]{40}\/examples\/replay-check\/init-talonic-compare\.mjs -o/)
+const manifest = JSON.stringify({ private: true, dependencies: { "@talonic/mcp": version } })
 writeFileSync(join(cwd, "package.json"), manifest)
 function run(script, args = [], status = 0) {
   const result = spawnSync(process.execPath, [script, ...args], { cwd, encoding: "utf8", timeout: 15000 })
