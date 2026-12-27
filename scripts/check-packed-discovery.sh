@@ -9,11 +9,12 @@ trap 'rm -rf "$tmp"' EXIT
 npm run prepack
 npm pack --silent --ignore-scripts --pack-destination "$tmp"
 compiler="$PWD/node_modules/.bin/tsc"
-cp scripts/check-installed-discovery.mjs scripts/check-csv-consumer.mts "$tmp/"
+cp scripts/check-installed-discovery.mjs scripts/check-csv-starter.mjs scripts/check-csv-consumer.mts "$tmp/"
 cd "$tmp"
 printf '%s\n' '{"private":true,"name":"discovery-check"}' > package.json
 npm install --ignore-scripts --no-audit --no-fund ./*.tgz
 "$compiler" --strict --noEmit --target es2022 --lib es2022 --module nodenext check-csv-consumer.mts
 node check-installed-discovery.mjs
+node check-csv-starter.mjs
 python3 -I "$repo/scripts/check-three-way-match.py" "$tmp/node_modules/@talonic/mcp/skills/talonic-three-way-match"
 node node_modules/@talonic/mcp/scripts/offline/verify.mjs

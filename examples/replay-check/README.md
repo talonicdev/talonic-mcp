@@ -1,5 +1,7 @@
 # Which approval still needs review?
 
+To repeat the check from an npm project, [generate a caller module and tests](./import.md#add-a-check-to-an-existing-project).
+
 For a plain text report without writing code, [follow the weekly check](./weekly.md). The steps below show how to read the JSON evidence.
 
 Both files total 170. Each invoice is for 85, but A was approved for 70 and B for 100. Save the check and run it again after a correction. These two fictional records are separate from the [sample with 32 matched IDs](../../README.md).
