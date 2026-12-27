@@ -4,6 +4,8 @@ Talonic is an MCP server that gives AI agents one data layer over a company's ta
 
 **Adding a local CSV check to a Node.js project?** [Generate a reusable comparison and tests](./examples/replay-check/import.md#add-a-check-to-an-existing-project) for two exports with unique IDs. Compare amounts if needed and cite the records that differ. The comparison runs in your project without a Talonic account, an MCP connection or a file upload.
 
+**Working without package installs?** Open the [implementation guide](https://talonic.com/agents/implement.json) and use `sample` to trace a fictional work order across three tables. Check the source records before using the result. The sample cannot confirm workspace permissions.
+
 **Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed.
 
 ```sh
@@ -254,10 +256,10 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 
 **Have an older checker?** Use [0.1.173 or later](./CHANGELOG.md) if a file may combine LF, CRLF or CR line endings. On older versions that can hide matches or combine records. Replace any saved offline HTML with the [updated checker](https://talonic.com/examples/weekly-approvals/talonic-csv.html) and rerun the original files. Check each record count against its source.
 
-**Already working in JavaScript or TypeScript?** [Import the same check](./examples/replay-check/import.md) with `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or browser Files and keep the rules for next week. No upload or sign-in is needed. Try the fictional files after installation.
+**Already working in JavaScript or TypeScript?** [Import the same check](./examples/replay-check/import.md) with `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or browser Files and keep the rules for next week. No upload or sign-in is needed. Try the fictional files in a fresh npm project. Keep existing project dependencies unchanged if they conflict.
 
 ```sh
-npm install --ignore-scripts --save-exact @talonic/mcp@0.1.173
+npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.181
 node node_modules/@talonic/mcp/examples/replay-check/import.mjs
 ```
 
