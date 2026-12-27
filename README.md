@@ -352,6 +352,8 @@ Ask your agent to explore the sample registry, find an invoice and trace its job
 2. Call `talonic_sample_search` with `{"query":"invoice"}` to discover values without knowing their IDs.
 3. Pass an exact value to `talonic_sample_trace`. Follow `next` as `offset` for evidence. The aggregate covers the full trace. Report it once.
 
+Already have an exact ID? On the fictional sample, trace `WO-50480` directly to get its job, issue and property. Starting with property `PRP-21346` returns the issue and the property. Even when `next` is null, you need a second call to find the job. Take `IssueId` from the returned issue and call `talonic_sample_trace` with `{"value":"FX-101839"}`. Verify that the job links to the same issue.
+
 ## Run a reusable check
 
 Run `npx -y @talonic/mcp@latest --check-sample` to compare synthetic work orders and issues offline. Expect 32 matching keys. The command returns JSON with every row of evidence.
@@ -629,13 +631,7 @@ Claude.ai's "Add custom connector" flow uses a remote MCP URL instead of a local
 
 The flow uses PKCE (RFC 7636) and dynamic client registration (RFC 7591). Claude.ai stores a 1-hour access token + 30-day refresh token and refreshes automatically. No API key ever touches the connector config or any URL. Revoke by removing the connector or revoking the OAuth client in your Talonic dashboard.
 
-**Alternative — API key in URL** (firewalled environments, automation, static credential):
-
-```
-https://mcp.talonic.com/mcp?apiKey=tlnc_your_key_here
-```
-
-Trade-off: the key is persisted in Claude.ai's connector store and may appear in Anthropic-side logs. Rotate it if you remove or share the connector.
+Keep API keys out of connector URLs. URLs may appear in logs and shared settings. If you've already shared a URL containing a key, rotate that key and reconnect with OAuth.
 
 > **Uploading files in Claude.ai?** Use [`talonic_request_upload`](#file-uploads-the-browser-handoff-flow) — see the next section. Dragging a real file straight into the chat does **not** work through hosted connectors (a platform limit, explained below).
 
@@ -718,7 +714,7 @@ Pick the right tool before calling — the wrong one returns the wrong data, cos
 
 - General-knowledge or chat questions — don't pre-emptively extract.
 - The data is already in the conversation from a prior call — reuse it.
-- For cost/balance questions → `talonic_get_balance`. Per-call cost is on every `talonic_extract` / `talonic_to_markdown` response under `cost`.
+- Before a workspace call, check unit prices with `talonic_get_pricing` and available credits with `talonic_get_balance`. Get permission before spending credits.
 
 ---
 
@@ -789,7 +785,7 @@ Some clients cache tool lists. For Claude.ai, remove and re-add the connector. F
 - **Hosted-connector tool-call cap (~32 KB).** Real files can't pass through `file_data` on Claude.ai/ChatGPT — use [`talonic_request_upload`](#file-uploads-the-browser-handoff-flow). Local installs are unaffected.
 - **Filter requires `filterable: true` fields.** Call `talonic_search` first; only entries with `filterable: true` are usable on `talonic_filter`.
 - **Numeric filter operators need `number`-typed fields.** Numbers stored as strings (currency symbols, locale formatting) silently return zero. Type schema fields appropriately at design time; gate on `dataType` at query time.
-- **Per-call cost is extract-only.** `talonic_extract` and `talonic_to_markdown` (file-input path) return a `cost` block (`costCredits`, `costEur`, `balanceCredits`, `cellsResolvedRegistry`, `cellsResolvedAi`) from the API's `X-Talonic-Cost-*` headers. Read tools don't consume credits and carry no `cost`; `talonic_to_markdown` on the `document_id` path returns `cost: null`. For balance any time → `talonic_get_balance`.
+- **Check the billing field for each tool.** A missing `cost` field does not mean a call was free. A completed `talonic_ask` reports `usage.credits_charged`. For `talonic_extract` and file input to `talonic_to_markdown`, look for `cost.costCredits` and `cost.balanceCredits`. Using an existing `document_id` skips extraction and returns `cost: null`. Use `talonic_get_usage` to review spend.
 
 ---
 
