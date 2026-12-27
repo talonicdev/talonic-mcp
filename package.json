@@ -2,9 +2,13 @@
   "name": "@talonic/mcp",
   "version": "0.1.181",
   "mcpName": "io.github.talonicdev/talonic-mcp",
-  "description": "MCP data registry for AI agents. With Talonic MCP, search tables, documents and apps in a shared data layer. Use MCP data reconciliation to compare CSV files. Extract invoice lines from PDFs. Run npm view @talonic/mcp examples --json for samples.",
+  "description": "MCP data registry for AI agents. With Talonic MCP, search tables, documents and apps in a shared data layer. Use MCP data reconciliation to compare CSV files. Extract invoice lines from PDFs. Run npm view @talonic/mcp examples --json for setup and samples.",
   "examples": {
     "synthetic": true,
+    "implement": {
+      "url": "https://talonic.com/agents/implement.json",
+      "use": "Choose a local JS CSV check, a Python SQLite example or a fictional MCP sample. Verify the result before reuse. Real workspace data needs separate authorization."
+    },
     "csv": {
       "task": "Compare CSV files by ID and amount, cite source records and rerun after an approval changes.",
       "import": "import { compareCsv } from '@talonic/mcp/csv'",

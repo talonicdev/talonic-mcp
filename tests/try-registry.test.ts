@@ -76,6 +76,7 @@ it("keeps the repository guide identical to the CLI and the bundled MCP resource
   const text = readFileSync("llms.txt", "utf8")
   const out = vi.fn()
   expect(await main(["--guide"], { TALONIC_API_KEY: "unused" }, out)).toBe(0)
+  expect(text.slice(0, 1024)).toContain("](https://talonic.com/agents/implement.json)")
   expect(text).toBe(registryGuideText(true) + "\n")
   expect(out).toHaveBeenCalledWith(text.trimEnd())
   for (const task of tasks) expect(text).toContain("--try " + task.name)

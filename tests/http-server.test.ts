@@ -485,6 +485,7 @@ describe("HTTP server routing", () => {
     const index = JSON.parse(bytes.toString())
     const { examples } = body
     expect(examples.synthetic).toBe(true)
+    expect(examples.implement.url).toBe("https://talonic.com/agents/implement.json")
     expect(examples.boundary).toBe(index.boundary)
     expect(examples.sha256).toBe(createHash("sha256").update(bytes).digest("hex"))
     expect(examples.url).toMatch(
