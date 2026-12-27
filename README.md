@@ -90,6 +90,8 @@ Try a correction in the separate [two-row exercise](./examples/replay-check/READ
 
 ## Try a task before connecting
 
+**Testing an agent before you choose a data layer?** Give it one fictional JSON file and nothing else. No install or account is needed. Pick [a delayed answer after access changes](https://raw.githubusercontent.com/talonicdev/.github/main/examples/delivery.json), [a repeated import after a person’s edit](https://raw.githubusercontent.com/talonicdev/.github/main/examples/retry.json), [a price corrected after month end](https://raw.githubusercontent.com/talonicdev/.github/main/examples/close.json) or [list prices with contract discounts](https://raw.githubusercontent.com/talonicdev/.github/main/examples/sources.json). These fictional records test reasoning. Verify access controls, imports and history separately in an authorized test system.
+
 Run `npx @talonic/mcp@latest try schema-discovery` or use `talonic-mcp try schema-discovery` after installation. You get three fictional tables, the keys checked on two of them and a count of rows that match. Run `talonic-mcp try` for JSON choices. The seven examples run locally without a key or account. No workspace data is read.
 
 On the offline `--sample` MCP connection, call `talonic_explore` with `{"view":"quickstarts"}` or read `talonic://docs/registry/quickstarts.json`. The chosen entry's `mcp` object is ready for `tools/call`. To start directly, call `talonic_explore` with `{"view":"schema-discovery"}`. Keep synthetic evidence separate from workspace results.
