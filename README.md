@@ -2,6 +2,8 @@
 
 Talonic is an MCP server that gives AI agents one data layer over a company's tables, documents, mail and business systems. An agent can find the real tables and fields, search across sources, get answers that cite their records and see what each person is allowed to read.
 
+**Adding a local CSV check to a Node.js project?** [Generate a reusable comparison and tests](./examples/replay-check/import.md#add-a-check-to-an-existing-project) for two exports with unique IDs. Compare amounts if needed and cite the records that differ. The comparison runs in your project without a Talonic account, an MCP connection or a file upload.
+
 **Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed.
 
 ```sh
