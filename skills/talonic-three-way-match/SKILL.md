@@ -13,6 +13,8 @@ Start from the order lines the reader can verify. Match supplier, order, line, i
 - Establish the authorized reader, cutoff, currency and active document revisions. Count each receipt line once by delivery note ID and receipt line ID. A repeated key needs investigation. Two different receipts for six and four cartons can cover a single order for ten.
 - Sum delivered units **by order line before joining to the invoice**. Joining the invoice directly to two receipts would count its amount twice. Keep lines with no receipt or invoice. Missing or inaccessible evidence leaves quantity unknown.
 - Compare ordered, received and billed units separately. Show the billed unit price minus the ordered price, then multiply by the billed units for the price effect. Check the original units and source amounts. Only apply a tolerance whose basis the reviewer supplied. Show the difference even inside that tolerance.
+- Look for earlier invoices on the same order. The bundled reader sees one invoice, so two invoices can each agree with the same receipts and bill the same goods twice. Compare the total billed on each order line across all current invoices with the accepted units. Account for credit notes and do not count a superseded invoice twice. If the history is incomplete, leave the line open.
+- The receipts file has no field for rejected units. Check the acceptance record separately. A delivery note alone cannot establish what the warehouse accepted.
 - Report each exception with its document IDs, line references, amounts and units. If a revision changes, repeat the check with the current evidence and show what remains unresolved. A match alone never authorizes payment.
 
 ## Check local CSV files
@@ -30,7 +32,8 @@ For the user’s files, use `--csv ORDER RECEIPTS INVOICE` with three authorized
 
 - One supplier, one order, one current invoice revision and at most one invoice line per order line. Use positive whole units up to 1,000,000. Prices must be positive net amounts in one currency (GBP, EUR or USD), with up to six digits before the decimal point and two after. Returns, tax, mixed currencies and multiple invoices need a separate reconciliation.
 - Use comma-separated UTF-8 files with up to 2,000 data records and 4 MiB each. Record numbers start at 1 after the header. Each file has a SHA-256 fingerprint. The order export defines the expected lines. Check its completeness separately.
-- Exit 0 means the supplied lines agree, 2 with JSON status `review` means exceptions and 1 with `invalid` means the input could not be compared. A missing report is a failed check. Amounts ending in `_minor` are integer pence or cents. Optional `--unit-tolerance 0.02` labels an absolute difference up to two pence or cents per unit, without clearing the exception.
+- Exit 0 means only that the supplied lines agree. The `unchecked` list names three checks outside this comparison. Verify other invoices, credit notes and rejected units separately, even for an older report without this list. Keep the decision open if that evidence is missing.
+- Exit 2 with JSON status `review` means exceptions and 1 with `invalid` means the input could not be compared. A missing report is a failed check. Amounts ending in `_minor` are integer pence or cents. Optional `--unit-tolerance 0.02` labels an absolute difference up to two pence or cents per unit, without clearing the exception.
 
 ## Read a connected Talonic case
 

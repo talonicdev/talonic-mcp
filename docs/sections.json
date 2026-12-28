@@ -7674,13 +7674,13 @@
         "type": "code",
         "language": "json",
         "title": "Tool input",
-        "code": "{\n  \"query\": \"indemnification\",\n  \"limit\": 10\n}"
+        "code": "{\n  \"query\": \"invoice\",\n  \"limit\": 10\n}"
       },
       {
         "type": "code",
         "language": "json",
         "title": "Tool response",
-        "code": "{\n  \"documents\": [\n    {\n      \"id\": \"4e7b0dc0-0c1d-4479-aefe-f54d05e0162b\",\n      \"filename\": \"acme-services-agreement.pdf\",\n      \"type_detected\": \"Services Agreement\",\n      \"score\": 0.92\n    }\n  ],\n  \"fieldMatches\": [\n    {\n      \"fieldName\": \"indemnification.cap_amount\",\n      \"documentId\": \"4e7b0dc0-0c1d-4479-aefe-f54d05e0162b\",\n      \"value\": \"2x annual fees\",\n      \"documentCount\": 3,\n      \"filterable\": true,\n      \"dataType\": \"string\",\n      \"score\": 0.88\n    }\n  ],\n  \"schemas\": [],\n  \"sources\": [],\n  \"fields\": [\n    { \"canonicalName\": \"indemnification.cap_amount\", \"dataType\": \"string\", \"filterable\": true }\n  ]\n}"
+        "code": "{\n  \"documents\": [\n    {\n      \"id\": \"8f3a1b2c-4d5e-467a-8b9c-0d1e2f3a4b5c\",\n      \"name\": \"January invoice\"\n    }\n  ],\n  \"fieldMatches\": [\n    {\n      \"resolvedFieldId\": null,\n      \"displayName\": \"Document type\",\n      \"matchedValue\": \"Invoice\",\n      \"documentCount\": 1,\n      \"filterable\": false,\n      \"dataType\": null\n    }\n  ],\n  \"schemas\": [],\n  \"sources\": [],\n  \"fields\": []\n}"
       },
       {
         "type": "heading",
@@ -7694,6 +7694,10 @@
       }
     ],
     "related": [
+      {
+        "label": "talonic_get_document",
+        "slug": "mcp-talonic-get-document"
+      },
       {
         "label": "talonic_filter",
         "slug": "mcp-talonic-filter"
@@ -7713,16 +7717,20 @@
         "answer": "It finds documents, fields, schemas and sources whose name or text contains your keyword, and returns their ids. Search with one short, singular word or an exact file name."
       },
       {
+        "question": "How do I open the right file?",
+        "answer": "Use the id of the matching entry in documents. Its optional name is a display label and can repeat. Pass the id as document_id to talonic_get_document. Check that the returned id matches and verify the file and status before using its contents. If the choice is unclear, ask the reader. A field match can cover several documents."
+      },
+      {
         "question": "When should I use talonic_search vs talonic_filter?",
         "answer": "Use search to find a document or field by name ('Acme', 'invoice'). Use filter for conditions on extracted values ('invoices over 1000 EUR')."
       },
       {
         "question": "Can I search for schemas by name?",
-        "answer": "Yes. talonic_search includes schemas in its results. If you search for 'invoice', any schema with 'invoice' in its name or description will appear in the schemas array of the response. This is useful for discovering existing templates before creating new ones."
+        "answer": "Yes. Inspect schemas for matching templates. The limit applies to each result type. A short list can omit a match."
       },
       {
         "question": "How do I use search results to build a filter?",
-        "answer": "The fields in the response carry a canonicalName and a filterable flag. Use canonicalName values where filterable is true as `field` in talonic_filter conditions."
+        "answer": "Use a fields entry only when filterable is true. Pass its canonicalName as `field` or its UUID as `field_id` to talonic_filter. The field match in this example is informational."
       }
     ],
     "mentions": [

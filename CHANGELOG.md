@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- The search example follows a document ID into a verified lookup and shows which field matches can drive a filter.
+- The local three-way match report lists checks that remain open even when the supplied lines agree. It cannot verify other invoices, credit notes or rejected units.
+
 ## [0.1.183] - 2026-12-28
 
 ### Changed
