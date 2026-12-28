@@ -2,6 +2,8 @@
 # Run after npm run build. Install outside the checkout so missing package
 # files or dependencies cannot silently resolve against the source tree.
 set -euo pipefail
+# This first-use path must also work in a checkout without installed dependencies.
+node --require ./scripts/offline/block.cjs scripts/check-trace-sample.mjs
 tmp=$(mktemp -d)
 repo="$PWD"
 trap 'rm -rf "$tmp"' EXIT

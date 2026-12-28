@@ -9,6 +9,8 @@ This repo is the **Talonic MCP server** — a Node package (`@talonic/mcp`) that
 
 ---
 
+For a first result in this checkout, run `node scripts/trace-sample.mjs` with Node.js 18+. [Trace a fictional work order offline](./examples/schema-discovery/README.md#trace-a-work-order-offline) with no install, build or credentials. Verify the three citations and the snapshot before reusing the result.
+
 Choose a synthetic result by task from [tasks.json](./tasks.json) without installing a package. Start with the [local agent guide](./llms.txt) and [JSON examples](./src/preview/registry-guide.json). Run `npx -y @talonic/mcp@latest --try` for synthetic evidence without a workspace.
 
 For in-process comparison use the ESM export `@talonic/mcp/csv`. [The short example](./examples/replay-check/import.mjs) reads CSV bytes and reruns the saved rules after a correction. The optional [shared job review](./examples/replay-check/jobs/README.md) runs two SQLite queries on the same fictional revision. Keep the CLI, browser checker and public import on the shared comparison engine. Check the packed package with `bash scripts/check-packed-discovery.sh` after building.

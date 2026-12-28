@@ -2,6 +2,30 @@
 
 Which property is work order `WO-50480` for? The jobs table has no property column. Guessing a column name would give the agent the wrong query.
 
+## Trace a work order offline
+
+From a trusted [repository checkout](https://github.com/talonicdev/talonic-mcp) with Node.js 18+, run the following command at the repository root. It needs no package install, build, network or credentials.
+
+```sh
+node scripts/trace-sample.mjs
+```
+
+Require exit 0, `status` equal to `verified`, `synthetic` equal to `true` and `source` equal to `offline`. Look for work order `WO-50480`, issue `FX-101839`, property `PRP-21346` and the three source record IDs `1`, `1`, `448`. These IDs stay with their tables. Keep the snapshot with the citations. It identifies the parsed sample serialized with `JSON.stringify`. The file hash also includes whitespace and can differ.
+
+For a second lookup, save this as `lookup.mjs` at the repository root and run `node lookup.mjs`.
+
+```js
+import { traceSample } from "./scripts/trace-sample.mjs"
+
+const result = traceSample("WO-50472")
+if (result.status !== "verified") throw Error("No verified sample answer")
+console.log(result.property, result.citations)
+```
+
+The second order leads to `PRP-20444`, property record `148`. The module reads only `src/preview/sample.json` relative to the script. Keep both files in their original layout. They come from GitHub and are outside the npm package. An unknown reference, missing file or changed snapshot returns `unverified` without an answer. Withhold the answer in that case. An unverified result cannot establish that an order is absent. The CLI accepts no arguments. Treat missing output or a nonzero exit as a failed check.
+
+This exercise verifies links in the fictional snapshot. For the live sample, use the next section. A private workspace requires separate authorization.
+
 ## Get the answer without setting up a client
 
 Choose the client you already use. Both clients use the same public sample. They send a fixed fictional work order and need no workspace key or local data.

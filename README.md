@@ -4,7 +4,15 @@ Talonic is an MCP server that gives AI agents one data layer over a company's ta
 
 **Adding a local CSV check to a Node.js project?** [Generate a reusable comparison and tests](./examples/replay-check/import.md#add-a-check-to-an-existing-project) for two exports with unique IDs. Compare amounts if needed and cite the records that differ. The comparison runs in your project without a Talonic account, an MCP connection or a file upload.
 
-**Working without package installs?** Open the [implementation guide](https://talonic.com/agents/implement.json) and use `sample` to trace a fictional work order across three tables. Check the source records before using the result. The sample cannot confirm workspace permissions.
+**Working without package installs?** From the root of a trusted Git checkout with Node.js 18+, run the fictional lookup offline.
+
+```sh
+node scripts/trace-sample.mjs
+```
+
+Expect one JSON result with `status: "verified"`, `source: "offline"` and three citations linking work order `WO-50480` to property `PRP-21346`. [Import the lookup in your own test](./examples/schema-discovery/README.md#trace-a-work-order-offline). The script is available in the repository only.
+
+Without a checkout, the [implementation guide](https://talonic.com/agents/implement.json) offers `sample.verify` for one public fictional lookup and `store` for an experimental local Python store. Check file hashes and review code before running it. Neither example verifies workspace permissions.
 
 **Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed.
 
