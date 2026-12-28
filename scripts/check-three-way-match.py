@@ -25,6 +25,9 @@ def run(expected, *args):
     assert process.returncode == expected, (expected, process.stdout, process.stderr)
     report = json.loads(process.stdout)
     assert report["status"] == ["agrees_on_supplied_lines", "invalid", "review"][expected]
+    if expected in (0, 2):
+        assert report["unchecked"] == ["other_invoices", "credit_notes", "rejected_units"]
+        assert "No payment or case decision" in report["limit"]
     return report
 
 
@@ -85,7 +88,15 @@ with tempfile.TemporaryDirectory() as folder:
         return result
 
     complete = notes + [notes[-1].replace("DN-44,2,3", "DN-45,1,2")]
-    assert check(0, deliveries=complete, invoices=correction)["review_lines"] == []
+    # Two separate invoices can each agree with the same deliveries.
+    first = check(0, deliveries=complete, invoices=correction)
+    other = [r.replace("INV-301", "INV-302") for r in correction]
+    second = check(0, deliveries=complete, invoices=other)
+    assert first["review_lines"] == second["review_lines"] == []
+    assert first["scope"]["invoice_id"] != second["scope"]["invoice_id"]
+    assert first["sources"]["receipts"] == second["sources"]["receipts"]
+    assert sum(r["lines"][0]["billed"] for r in (first, second)) > first["lines"][0]["received"]
+    check(1, deliveries=complete, invoices=correction + other[1:])
     # Opposite differences can give the expected invoice total but two wrong prices.
     offset = [s.replace("8.50", "8.53").replace("3.40", "3.34") for s in correction]
     same_total = check(2, deliveries=complete, invoices=offset)

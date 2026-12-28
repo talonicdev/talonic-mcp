@@ -182,12 +182,16 @@ def review(files, tolerance=None):
     exceptions = [r["order_line"] for r in lines if r["issues"]]
     return {
         "status": "review" if exceptions else "agrees_on_supplied_lines",
+        "unchecked": ["other_invoices", "credit_notes", "rejected_units"],
         "scope": scope,
         "sources": sources,
         "unit_tolerance_minor": tolerance,
         "review_lines": exceptions,
         "lines": lines,
-        "limit": "Check access, completeness and current revisions separately. No payment or case decision.",
+        "limit": "Check access, completeness and current revisions separately. "
+        "This compares one invoice at a time. Check other invoices on the same order, "
+        "credit notes and rejected units before relying on the quantities. "
+        "No payment or case decision.",
     }
 
 
