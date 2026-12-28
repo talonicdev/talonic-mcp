@@ -133,7 +133,7 @@ export const MCP_CLIENTS: McpClient[] = [
       },
       {
         type: "paragraph",
-        text: "Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide.",
+        text: `The plugin includes the Talonic server. If it is already installed, check \`/mcp\` before adding another entry. Review the workspace and permissions in your browser. Approve once and keep the tab open while Codex waits. The “Authentication complete” page means the browser returned to Codex. Wait for the terminal to confirm sign-in, then open \`/mcp\` in a new session. If the page expired before approval, run only \`codex mcp login talonic\`. If the exchange failed after approval, stop and check the ${link("common-issues", "troubleshooting guide")}.`,
       },
       {
         type: "paragraph",
@@ -369,7 +369,7 @@ const choosing: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "Before approving, check the destination, workspace and permissions. Access depends on your role and the grant. The assistant handles the final page. If you decline or time out, start a fresh connection there. Keep the browser address private.",
+    text: `Before approving, check the destination, workspace and permissions. Keep the browser address private. Wait for the assistant to confirm sign-in. If available, ask it to call \`talonic_get_account\` with \`{}\` and confirm only whether the workspace matches. If you cannot verify the destination, stop before sending files or making changes. See ${link("common-issues", "sign-in and workspace checks")}.`,
   },
 ]
 

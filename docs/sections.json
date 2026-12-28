@@ -323,7 +323,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Before approving, check the destination, workspace and permissions. Access depends on your role and the grant. The assistant handles the final page. If you decline or time out, start a fresh connection there. Keep the browser address private."
+        "text": "Before approving, check the destination, workspace and permissions. Keep the browser address private. Wait for the assistant to confirm sign-in. If available, ask it to call `talonic_get_account` with `{}` and confirm only whether the workspace matches. If you cannot verify the destination, stop before sending files or making changes. See [sign-in and workspace checks](/docs/mcp/troubleshooting)."
       },
       {
         "type": "heading",
@@ -431,7 +431,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide."
+        "text": "The plugin includes the Talonic server. If it is already installed, check `/mcp` before adding another entry. Review the workspace and permissions in your browser. Approve once and keep the tab open while Codex waits. The “Authentication complete” page means the browser returned to Codex. Wait for the terminal to confirm sign-in, then open `/mcp` in a new session. If the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the [troubleshooting guide](/docs/mcp/troubleshooting)."
       },
       {
         "type": "paragraph",
@@ -45526,13 +45526,63 @@
     "content": [
       {
         "type": "paragraph",
-        "text": "The common problems and their fixes, in the order people hit them. If Talonic is missing from your client's server list, the problem is the connection; if it is listed but a call fails, read the error message first, because it says what to change."
+        "text": "Fictional samples work without signing in. For your own data, check the connection in the app where you started. A sample result or a list of tools alone cannot confirm which workspace you reached."
       },
       {
         "type": "heading",
         "level": 2,
         "id": "connecting",
         "text": "Connecting"
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "approval-wait",
+        "text": "The workspace picker looks stuck"
+      },
+      {
+        "type": "paragraph",
+        "text": "Selecting a workspace does not approve access. If you started the sign-in and want to continue, check the destination and permissions, then click Authorize once. Already clicked? Keep the tab open and check your assistant or terminal. Do not reload or approve again while the first request is pending. If your app reports a timeout, check for an active connection first. Start one fresh sign-in from the app only if it is still disconnected."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "verify-workspace",
+        "text": "How do I confirm the right workspace?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Use the connection the person approved. Ask your assistant to call the read-only `talonic_get_account` with `{}` once if available. Compare the returned workspace with the intended destination. Report only match, mismatch or unknown. If the names are ambiguous or the tool is missing, the result is unknown. Unless you have a match, stop before uploading or changing anything. Keep the account response private."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "duplicate-server",
+        "text": "I see two Talonic connections"
+      },
+      {
+        "type": "paragraph",
+        "text": "The Talonic plugin includes a server. If you also added one manually, check which entry your assistant is using. In Codex, open `/mcp` and check its name and status. Verify the intended connection before acting. Leave working entries in place. Never share configuration files or sign-in links."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "read-after-renewal",
+        "text": "Tools are listed but the first read fails with a transport error"
+      },
+      {
+        "type": "paragraph",
+        "text": "A tool list alone does not confirm a working session. If the service is available, open a fresh session in the same assistant and repeat only the read-only workspace check once. If it matches, continue there. If it fails, stop and report the time, client version and error category. If an upload, change or approval timed out, check its status before doing anything else. Never repeat a write just to test the connection."
+      },
+      {
+        "type": "heading",
+        "level": 3,
+        "id": "renewal",
+        "text": "A connected assistant stopped working"
+      },
+      {
+        "type": "paragraph",
+        "text": "Check whether another session still works. For `503` or “temporarily unavailable”, keep the existing setup and check again after service returns. A timeout can leave the outcome unknown. Check the app before repeating an action. For `invalid_grant` on an existing connection, sign in once from that app. If access was refused or a new sign-in also fails, stop and report the app version, time with time zone and short error category. Keep browser addresses, codes, keys, tokens and raw logs private."
       },
       {
         "type": "heading",
@@ -45562,7 +45612,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns."
+        "text": "Open `/mcp` and check Talonic. If the service is unavailable, keep the setup and wait. If Codex says your sign-in expired, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in."
       },
       {
         "type": "heading",
@@ -45612,7 +45662,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Check the connection in the app where you started. If you declined or timed out, start a new sign-in from Claude.ai Connectors or ChatGPT Apps. Choose the correct Talonic account and workspace. If access is blocked, ask your workspace admin to check membership."
+        "text": "Check the connection in the app where you started. If you declined, stop. After a timeout, check whether you are connected. If still disconnected and you want to proceed, start one fresh sign-in from Claude.ai Connectors or ChatGPT Apps. Choose the correct Talonic account and workspace. If access is blocked, ask your workspace admin to check membership."
       },
       {
         "type": "heading",
@@ -45622,7 +45672,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The key is wrong, revoked or for another workspace. Keys start with `tlnc_`; create a new one under **Settings → API Keys** ([Get an API key](/docs/mcp/api-key)). For OAuth connectors, check the sign-in status in the assistant. If an approved sign-in already failed, report the error before trying again."
+        "text": "For a hosted connector, follow the sign-in and renewal checks above. A plugin that signs in through your browser does not need an API key. For a local server using an [API key](/docs/mcp/api-key), check the selected workspace and key status in **Settings → API Keys**. Keep the key out of chat."
       },
       {
         "type": "heading",
