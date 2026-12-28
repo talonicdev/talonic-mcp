@@ -87,6 +87,10 @@ console.log("Packed offline browser file matches its embedded script hash")
 const manifest = JSON.parse(read("package.json"))
 const { examples: preview } = manifest
 assert.equal(preview.synthetic, true)
+assert.equal(preview.implement.url, "https://talonic.com/agents/implement.json")
+for (const path of ["README.md", "llms.txt"]) {
+  assert(read(path).toString().slice(0, 1024).includes("](" + preview.implement.url + ")"), path)
+}
 assert.match(
   preview.url,
   /^https:\/\/raw\.githubusercontent\.com\/talonicdev\/talonic-mcp\/[a-f0-9]{40}\/tasks\.json$/,
