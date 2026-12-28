@@ -167,7 +167,7 @@ export function runGroupTool(
 /** Register every tool of a group on the server. @internal */
 export function registerGroup(
   server: McpServer,
-  group: ToolGroup,
+  group: Pick<ToolGroup, "tools">,
   getToken: () => string,
   baseUrl: string | undefined,
 ): void {
@@ -189,7 +189,7 @@ export function registerGroup(
 
 /** Ask the group's probe route. Never throws. @internal */
 export function probeGroup(
-  group: ToolGroup,
+  group: Pick<ToolGroup, "probe">,
   token: string,
   baseUrl: string | undefined,
 ): Promise<ProbeAnswer> {

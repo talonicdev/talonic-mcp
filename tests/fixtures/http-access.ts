@@ -37,6 +37,7 @@ export const offlineAccess = {
   schemaReviewAccess: off,
   appWorkflowGroups: async () => [],
   adminAgentTaskAccess: off,
+  aiPolicyAdminAccess: off,
   toolGroupsAccess: async () => [],
   tokenAccepted: async () => true,
 } satisfies Required<CreateRequestHandlerOptions>

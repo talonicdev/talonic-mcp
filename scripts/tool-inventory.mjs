@@ -307,6 +307,13 @@ export const GROUPS = [
     gate: "Talonic-internal: superadmin probe",
     flags: { includeAdminAgentTaskTools: true },
   },
+  {
+    key: "admin_default_provider",
+    label: "Default provider (`talonic_admin_*_default_provider`)",
+    audience: "internal",
+    gate: "Talonic-internal: AI policy access probe",
+    flags: { includeAiPolicyAdminTools: true },
+  },
 ]
 
 /** Tool names a real `tools/list` returns for these server options. */

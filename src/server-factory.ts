@@ -60,6 +60,8 @@ import { registerSpecTools } from "./tools/specs.js"
 import { registerSpecAuthoringTools } from "./tools/spec-authoring.js"
 import { registerRunTools } from "./tools/run.js"
 import { registerAskTools } from "./tools/ask.js"
+import { registerGroup } from "./tools/_groups.js"
+import { aiPolicyAdminGroup } from "./tools/ai-policy-admin.js"
 import { registerToolGroups } from "./tools/tool-groups.js"
 import { registerOperationsTools, type OperationsFamily } from "./tools/workspace-operations.js"
 import { GUIDE_HINT, REGISTRY_DOCS, registerRegistryGuide } from "./registry-docs.js"
@@ -202,6 +204,12 @@ export interface CreateServerOptions {
    * re-authorizes every call; this flag controls listing visibility only.
    */
   includeAdminAgentTaskTools?: boolean
+
+  /**
+   * Register the Talonic-internal default provider tools. Set only after the
+   * platform access probe passes; it re-authorizes every call.
+   */
+  includeAiPolicyAdminTools?: boolean
 
   /**
    * Register the `talonic_contracts_*` tools. Callers set this only after
@@ -774,6 +782,9 @@ export function createServer(options: CreateServerOptions): McpServer {
   }
   if (options.includeAdminAgentTaskTools) {
     registerAdminAgentTaskTools(server, rawToken, baseUrl)
+  }
+  if (options.includeAiPolicyAdminTools) {
+    registerGroup(server, aiPolicyAdminGroup, rawToken, baseUrl)
   }
   if (options.includeContractsTools) {
     registerContractsTools(server, rawToken, baseUrl)

@@ -57,6 +57,7 @@ import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
 import { probeAppsToolsetAccess } from "./tools/apps-toolset.js"
 import { probeMiningInUse } from "./tools/mining-driver.js"
 import { probeGroup } from "./tools/_groups.js"
+import { aiPolicyAdminGroup } from "./tools/ai-policy-admin.js"
 import { TOOL_GROUPS } from "./tools/tool-groups.js"
 import {
   OPERATIONS_FAMILIES,
@@ -245,6 +246,10 @@ export async function appWorkflowGroupsCached(token: string): Promise<string[]> 
 export const growthAccessCached = makeAccessCache(pathProbe("/v1/growth/access"))
 /** Superadmin only. @internal Exported for tests. */
 export const adminAgentTaskAccessCached = makeAccessCache(pathProbe("/v1/agent-tasks/admin/access"))
+/** Staff with the AI policy scope only. @internal Exported for tests. */
+export const aiPolicyAdminAccessCached = makeAccessCache((t) =>
+  probeGroup(aiPolicyAdminGroup, t, base()),
+)
 /**
  * Agent-stage worker tools: only for workspaces whose pipelines have
  * produced at least one Agent task. @internal Exported for tests.
@@ -770,6 +775,8 @@ export interface CreateRequestHandlerOptions {
   appWorkflowGroups?: (token: string) => Promise<readonly string[]>
   /** Override the conditional admin visibility check (primarily for tests). */
   adminAgentTaskAccess?: (token: string) => Promise<boolean>
+  /** Override the default provider tool visibility check (primarily for tests). */
+  aiPolicyAdminAccess?: (token: string) => Promise<boolean>
   /** Override the probe-gated tool group visibility check: the keys to list (primarily for tests). */
   toolGroupsAccess?: (token: string) => Promise<readonly string[]>
   /** Override the credential check that answers 401 (primarily for tests). */
@@ -848,6 +855,7 @@ export function createRequestHandler(
     const [
       includeGrowthTools,
       includeAdminAgentTaskTools,
+      includeAiPolicyAdminTools,
       includeContractsTools,
       includeApTools,
       includeDocGenTools,
@@ -881,6 +889,7 @@ export function createRequestHandler(
     ] = await Promise.all([
       (options.growthAccess ?? growthAccessCached)(token),
       (options.adminAgentTaskAccess ?? adminAgentTaskAccessCached)(token),
+      (options.aiPolicyAdminAccess ?? aiPolicyAdminAccessCached)(token),
       (options.contractsAccess ?? contractsAccessCached)(token),
       (options.apAccess ?? apAccessCached)(token),
       (options.docGenAccess ?? docGenAccessCached)(token),
@@ -918,6 +927,7 @@ export function createRequestHandler(
     return {
       includeGrowthTools,
       includeAdminAgentTaskTools,
+      includeAiPolicyAdminTools,
       includeContractsTools,
       includeApTools,
       includeDocGenTools,

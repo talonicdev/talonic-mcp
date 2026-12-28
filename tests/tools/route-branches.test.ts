@@ -37,6 +37,7 @@ const ALL_GROUPS = {
   includeProcessesTools: true,
   includeGrowthTools: true,
   includeAdminAgentTaskTools: true,
+  includeAiPolicyAdminTools: true,
 }
 
 /** Tools whose route depends on their arguments: one entry per branch. */
