@@ -34,6 +34,7 @@ const allProbesOff = {
   toolGroupsAccess: async () => [],
   growthAccess: off,
   adminAgentTaskAccess: off,
+  aiPolicyAdminAccess: off,
   contractsAccess: off,
   apAccess: off,
   docGenAccess: off,

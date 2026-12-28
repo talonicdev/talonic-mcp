@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- **Default provider tools** (Talonic-internal, probe-gated): `talonic_admin_get_default_provider` and `talonic_admin_set_default_provider` read and change which provider answers first for a workspace or for the platform.
+
 ## [0.1.183] - 2026-12-28
 
 ### Changed

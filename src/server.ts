@@ -52,6 +52,8 @@ import { probeWorkspaceDataAccess } from "./tools/workspace-data.js"
 import { probeSchemaReviewAccess } from "./tools/schema-review.js"
 import { probeAppWorkflowGroups } from "./tools/app-workflows.js"
 import { probeAgentTaskAdminAccess } from "./tools/agent-tasks.js"
+import { probeGroup } from "./tools/_groups.js"
+import { aiPolicyAdminGroup } from "./tools/ai-policy-admin.js"
 import { probeToolGroups } from "./tools/tool-groups.js"
 import { probeOperationsFamilies } from "./tools/workspace-operations.js"
 import { SERVER_NAME, VERSION } from "./version.js"
@@ -265,6 +267,7 @@ export async function main(
   const [
     includeGrowthTools,
     includeAdminAgentTaskTools,
+    aiPolicyAdminAnswer,
     includeContractsTools,
     includeApTools,
     includeDocGenTools,
@@ -295,6 +298,7 @@ export async function main(
   ] = await Promise.all([
     probeGrowthAccess(apiKey, baseUrl),
     probeAgentTaskAdminAccess(apiKey, baseUrl),
+    probeGroup(aiPolicyAdminGroup, apiKey, baseUrl),
     probeContractsAccess(apiKey, baseUrl),
     probeApAccess(apiKey, baseUrl),
     probeDocGenAccess(apiKey, baseUrl),
@@ -335,6 +339,7 @@ export async function main(
       ? { includeThreadReconnect: true, threadReconnectVia: "key" as const }
       : {}),
     ...(baseUrl ? { baseUrl } : {}),
+    includeAiPolicyAdminTools: aiPolicyAdminAnswer === true,
     includeGrowthTools,
     includeAdminAgentTaskTools,
     includeContractsTools,

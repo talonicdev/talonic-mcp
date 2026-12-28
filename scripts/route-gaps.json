@@ -2,6 +2,20 @@
   "about": "Routes a tool may call although the public spec (api.talonic.com/v1/docs/openapi.json) lacks them. Each entry says why and where the platform serves it. scripts/check-routes.mjs fails when an entry is no longer used or the spec has it now, so this list only shrinks. Never add a route the platform does not serve.",
   "gaps": [
     {
+      "method": null,
+      "path": "/v1/ai/admin/access",
+      "kind": "internal",
+      "reason": "Access probe for the talonic_admin_*_default_provider tools; internal, deliberately not in the public spec.",
+      "served_by": "platform packages/api/src/api/platform/ai-policy.controller.ts (v1/ai/admin)"
+    },
+    {
+      "method": null,
+      "path": "/v1/ai/admin/default-provider",
+      "kind": "internal",
+      "reason": "Talonic staff only; internal, deliberately not in the public spec.",
+      "served_by": "platform packages/api/src/api/platform/ai-policy.controller.ts (v1/ai/admin)"
+    },
+    {
       "method": "GET",
       "path_prefix": "/v1/growth/",
       "kind": "internal",
