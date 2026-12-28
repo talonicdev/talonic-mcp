@@ -6,6 +6,8 @@ Talonic is an MCP server that gives AI agents one data layer over a company's ta
 
 **Adding a local CSV check to a Node.js project?** [Generate a reusable comparison and tests](./examples/replay-check/import.md#add-a-check-to-an-existing-project) for two exports with unique IDs. Compare amounts if needed and cite the records that differ. The comparison runs in your project without a Talonic account, an MCP connection or a file upload.
 
+**Want an offline check you can rerun and move to SQLite?** [Try the Python project](https://github.com/talonicdev/.github/tree/dc3db6a8e2d296d77ed9c3782e99ad66dbe55ac7/examples/local-check) on macOS or Linux. Run `python3 -IB demo.py` in the extracted folder. It flags offsetting differences and verifies six rows in a separate SQL reader. This example uses local CSVs only.
+
 **Working without package installs?** From the root of a trusted Git checkout with Node.js 18+, run the fictional lookup offline.
 
 ```sh
