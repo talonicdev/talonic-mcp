@@ -4,6 +4,7 @@
 // Exit 0: created or unchanged, not yet verified. 1: failed. 2: usage. 3: conflict.
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 
 const P = '@talonic/mcp'
 // Exact releases exercised with the generated comparison and check. Never
@@ -115,9 +116,14 @@ const entry = path => lstat(path).catch(e => e.code === 'ENOENT' ? null : Promis
 // Check the target and its Git workspace before recommending any install.
 async function incompatibleManager(cwd) {
   const dirs = [cwd]
-  while (!(await entry(join(dirs.at(-1), '.git')))) {
-    const parent = dirname(dirs.at(-1))
-    if (parent === dirs.at(-1)) break
+  const home = await realpath(homedir()).catch(() => homedir())
+  // A submodule can have a .git file but still belong to its parent's workspace.
+  // Stop before unrelated package-manager settings in a user's home directory.
+  while (dirs.at(-1) !== home) {
+    const dir = dirs.at(-1)
+    if ((await entry(join(dir, '.git')))?.isDirectory()) break
+    const parent = dirname(dir)
+    if (parent === home || parent === dir) break
     dirs.push(parent)
   }
   for (const dir of dirs) {
