@@ -4,9 +4,13 @@
 // Exit 0: created or unchanged, not yet verified. 1: failed. 2: usage. 3: conflict.
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 
 const P = '@talonic/mcp'
-const V = '0.1.181'
+// Exact releases exercised with the generated comparison and check. Never
+// substitute the current npm tag for a project's tested dependency.
+const tested = ['0.1.181', '0.1.182', '0.1.183', '0.1.184']
+const preferred = tested.at(-1)
 const DIR = 'talonic-compare'
 
 const COMPARE = String.raw`// Compares two CSV exports by ID and optional amount. Up to 2,000 records and 8 MiB each, one-to-one IDs.
@@ -65,12 +69,12 @@ async function compare(t, right, rule = R, left = LEFT) {
 
 test('pinned in __FIELD__ and installed', async () => {
   const project = await json(new URL('../package.json', import.meta.url))
-  assert.equal(project.__FIELD__?.['@talonic/mcp'], '0.1.181')
+  assert.equal(project.__FIELD__?.['@talonic/mcp'], '__PIN__')
   assert.equal(project.optionalDependencies?.['@talonic/mcp'], undefined)
   const url = import.meta.resolve('@talonic/mcp/csv')
   const part = '/@talonic/mcp/'
   assert.ok(url.includes(part), 'Expected an npm install of @talonic/mcp')
-  assert.equal((await json(url.slice(0, url.lastIndexOf(part) + part.length) + 'package.json')).version, '0.1.181')
+  assert.equal((await json(url.slice(0, url.lastIndexOf(part) + part.length) + 'package.json')).version, '__PIN__')
 })
 
 test('matches in any order', async t => {
@@ -112,19 +116,24 @@ const entry = path => lstat(path).catch(e => e.code === 'ENOENT' ? null : Promis
 // Check the target and its Git workspace before recommending any install.
 async function incompatibleManager(cwd) {
   const dirs = [cwd]
-  while (!(await entry(join(dirs.at(-1), '.git')))) {
-    const parent = dirname(dirs.at(-1))
-    if (parent === dirs.at(-1)) {
-      dirs.length = 1
-      break
-    }
+  const home = await realpath(homedir()).catch(() => homedir())
+  // A submodule can have a .git file but still belong to its parent's workspace.
+  // Stop before unrelated package-manager settings in a user's home directory.
+  while (dirs.at(-1) !== home) {
+    const dir = dirs.at(-1)
+    if ((await entry(join(dir, '.git')))?.isDirectory()) break
+    const parent = dirname(dir)
+    if (parent === home || parent === dir) break
     dirs.push(parent)
   }
   for (const dir of dirs) {
     const manifest = join(dir, 'package.json')
     if (await entry(manifest)) {
-      const manager = JSON.parse(await readFile(manifest, 'utf8'))?.packageManager
-      if (manager != null && !/^npm@/.test(manager)) return 'packageManager'
+      const project = JSON.parse(await readFile(manifest, 'utf8'))
+      const manager = project?.packageManager
+      if (manager != null && (typeof manager !== 'string' || !/^npm@/.test(manager))) return 'packageManager'
+      const engines = project?.devEngines?.packageManager
+      if (engines != null && [engines].flat().some(item => item?.name !== 'npm')) return 'devEngines.packageManager'
     }
     for (const marker of ['pnpm-workspace.yaml', 'pnpm-lock.yaml', 'yarn.lock', '.yarnrc.yml', 'bun.lock', 'bun.lockb']) {
       if (await entry(join(dir, marker))) return marker
@@ -145,27 +154,45 @@ async function main(args) {
   const declared = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].filter(s => project[s]?.[P] !== undefined)
   // A peer entry may accompany the real one, but doesn't replace it.
   const installing = declared.filter(s => s !== 'peerDependencies').join()
-  if (declared.length && (installing !== field || project[field][P] !== V)) {
-    stop(3, P + ' is in ' + declared + '. Needed: exactly ' + V + ' in ' + field + ' only. A peer entry may stay')
+  const declaredPin = project[field]?.[P]
+  if (declared.length && (installing !== field || !tested.includes(declaredPin))) {
+    stop(3, 'Keep the existing project. Expected one exact ' + P + ' pin in ' + field + ': ' + tested.join(', ') + '. A peer entry may stay. Nothing changed')
   }
-  const conflict = !declared.length && await incompatibleManager(cwd)
-  if (conflict) stop(3, 'Found ' + conflict + '. Pin ' + P + '@' + V + ' in ' + field + ' with the project package manager and retry. Nothing changed')
-  const files = { 'compare.mjs': COMPARE, 'check.mjs': CHECK.replaceAll('__FIELD__', field) }
+  const filesFor = version => ({
+    'compare.mjs': COMPARE,
+    'check.mjs': CHECK.replaceAll('__FIELD__', field).replaceAll('__PIN__', version),
+  })
   const dir = join(cwd, DIR)
   const existing = await entry(dir)
+  let pin = declaredPin ?? preferred
+  // A previous run might have generated files before a dependency was added.
+  // Recognize a full known template only. Never infer a version from a substring.
   if (existing) {
-    for (const [file, text] of Object.entries(files)) {
+    const unchanged = {}
+    for (const file of ['compare.mjs', 'check.mjs']) {
       const path = join(dir, file)
-      const same = existing.isDirectory() && (await entry(path))?.isFile() && (await readFile(path, 'utf8')).replaceAll('\r\n', '\n') === text
-      if (!same) stop(3, DIR + ' exists, and ' + file + ' is different or missing. Nothing changed')
+      if (!existing.isDirectory() || !(await entry(path))?.isFile()) {
+        stop(3, DIR + ' has a missing or unexpected entry. Nothing changed')
+      }
+      unchanged[file] = (await readFile(path, 'utf8')).replaceAll('\r\n', '\n')
     }
-  } else {
+    const match = tested.find(version =>
+      Object.entries(filesFor(version)).every(([name, text]) => unchanged[name] === text))
+    if (!match || (declaredPin && declaredPin !== match)) {
+      stop(3, DIR + ' differs from the requested setup. Compare a fresh copy in a separate directory. Nothing changed')
+    }
+    pin = match
+  }
+  const conflict = !declared.length && await incompatibleManager(cwd)
+  if (conflict) stop(3, 'Found ' + conflict + '. Pin ' + P + '@' + pin + ' in ' + field + ' with the project package manager and retry. Nothing changed')
+  if (!existing) {
+    const files = filesFor(pin)
     await mkdir(dir)
     for (const [file, text] of Object.entries(files)) await writeFile(join(dir, file), text, { flag: 'wx' })
   }
   return {
-    status: existing ? 'unchanged' : 'created', verified: false, cwd, section: field,
-    npm_install: declared.length ? null : ['npm', 'install', '--ignore-scripts', '--save-exact', dev ? '--save-dev' : '--save-prod', P + '@' + V],
+    status: existing ? 'unchanged' : 'created', verified: false, cwd, section: field, version: pin,
+    npm_install: declared.length ? null : ['npm', 'install', '--ignore-scripts', '--no-audit', '--save-exact', dev ? '--save-dev' : '--save-prod', P + '@' + pin],
     check: ['node', DIR + '/check.mjs'],
     done_when: 'The lockfile is kept, the check passes after a clean install, and a project test covers the real caller',
   }

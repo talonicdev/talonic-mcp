@@ -3,15 +3,19 @@
 Try the [example](./import.mjs) in a fresh npm project. It uses three fictional exports. The [machine-readable setup guide](https://talonic.com/agents/implement.json) includes a direct import check and a project starter under `embed`. Both examples below use the same library version so you can continue in the same project.
 
 ```sh
-npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.181
+npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.184
 node node_modules/@talonic/mcp/examples/replay-check/import.mjs
 ```
 
 Both totals are 170. The first run flags A and B. After the correction only B differs, at invoice record 2 and approval record 1.
 
+The starter checks IDs and optional amounts. A matching amount cannot establish currency, unit, whether every row was supplied or whether a payment was approved. Verify those separately.
+
 ## Add a check to an existing project
 
-For recurring comparisons, save [the standalone initializer](https://github.com/talonicdev/talonic-mcp/blob/e65daf731c82900b4a2e43dba64bb692b718811f/examples/replay-check/init-talonic-compare.mjs) from this repository in a tools directory. It uses Node.js 22.13 or later and the published library at `0.1.181`. That release does not include the initializer. Use a trusted npm project with a package.json and permission to add files.
+For recurring comparisons, save [the standalone initializer](https://github.com/talonicdev/talonic-mcp/blob/784d3db111787b7974bbc8b8ecf90cf64a3aa1dc/examples/replay-check/init-talonic-compare.mjs) from this repository in a tools directory. Use Node.js 22.13 or later. The initializer linked here is independent of the copy bundled with an earlier release. Use a trusted npm project with a package.json and permission to add files.
+
+An existing exact `@talonic/mcp` pin of `0.1.181`, `0.1.182`, `0.1.183` or `0.1.184` stays in place. The command returns that `version` and no install command. Keep the existing package manager and lockfile. A new project without a pin starts at `0.1.184`. An earlier generated folder waiting for its first install keeps its original version. Ranges, tags and untested versions need review.
 
 With a local repository checkout, run `node /path/to/talonic-mcp/examples/replay-check/init-talonic-compare.mjs .` from the target project. To fetch just the initializer into a temporary directory on macOS or Linux, verify the reviewed bytes before running them.
 
@@ -20,25 +24,27 @@ With a local repository checkout, run `node /path/to/talonic-mcp/examples/replay
   set -eu
   tmp=$(mktemp -d)
   file="$tmp/init-talonic-compare.mjs"
-  curl -fsS https://raw.githubusercontent.com/talonicdev/talonic-mcp/e65daf731c82900b4a2e43dba64bb692b718811f/examples/replay-check/init-talonic-compare.mjs -o "$file"
+  curl -fsS https://raw.githubusercontent.com/talonicdev/talonic-mcp/784d3db111787b7974bbc8b8ecf90cf64a3aa1dc/examples/replay-check/init-talonic-compare.mjs -o "$file"
   node --input-type=module -e '
     import { readFileSync } from "node:fs"
     import { createHash } from "node:crypto"
     const sha = createHash("sha256").update(readFileSync(process.argv[1])).digest("hex")
-    if (sha !== "3bb0c9e1f8078eec598699f17ebd78c66673e3009fd5e079ea25fab10b7dde26") throw Error("Initializer changed. Review before running.")
+    if (sha !== "3a0e8e52aa17a912f20351c3272a6c026da227c9b08a0b0e505a7105c188dffb") throw Error("Initializer changed. Review before running.")
   ' "$file"
   node "$file" .
 )
 ```
 
-It creates `talonic-compare/compare.mjs` and `talonic-compare/check.mjs` and prints one JSON object. No prompt, install, sign-in or upload occurs. Run the returned `npm_install` argument list in `cwd` if present and authorized. If the exact dependency is already declared, use the project's normal lockfile install. Then run the returned `check` command. For a new dependency the two commands are
+It creates `talonic-compare/compare.mjs` and `talonic-compare/check.mjs` and prints one JSON object. No prompt, install, sign-in or upload occurs. Run the returned `npm_install` argument list in `cwd` if present and authorized. If the exact dependency is already declared, use the project's normal lockfile install. Then run the returned `check` command. For a new production dependency in a project with no earlier setup, run
 
 ```sh
-npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.181
+npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.184
 node talonic-compare/check.mjs
 ```
 
-Use `--dev-only` on the initializer only for a development check. Production installs can omit dev dependencies. A repeated run leaves matching files unchanged. Exit 3 means a conflict with existing files, dependency declarations or package manager settings. For a different package manager, pin the library with that manager before running the initializer. Inspect the conflict and preserve local edits. Exit 0 from generation still reports `verified: false`. Keep the lockfile and check the actual caller in a clean checkout.
+Use `--dev-only` on the initializer only for a development check. Production installs can omit dev dependencies. A repeated run leaves matching files unchanged. Exit 3 means a conflict with existing files, dependency declarations or package manager settings. For a different package manager, pin the library with that manager before running the initializer. The starter checks common project markers through a Git submodule up to the nearest Git directory or the user’s home boundary. Always confirm the installation command fits the workspace. Inspect the conflict and preserve local edits. If the project has moved to another tested version, generate a fresh copy in a separate directory with that exact pin. Review the differences and test the caller before adopting any changes. Exit 0 from generation still reports `verified: false`. Keep the lockfile and check the actual caller in a clean checkout.
+
+Run the check after every dependency change. It compares the declared and resolved versions and exercises the import. The caller itself does not check the installed version on each comparison. A version label cannot establish package integrity. Use the reviewed lockfile for that.
 
 In an ES module in the project root, use exact column names for independent UTF-8 exports with one record per ID.
 

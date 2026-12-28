@@ -271,9 +271,11 @@ This runs five tools against the bundled synthetic registry and exits with JSON.
 **Already working in JavaScript or TypeScript?** [Import the same check](./examples/replay-check/import.md) with `import { compareCsv } from '@talonic/mcp/csv'`. Pass two independent UTF-8 byte arrays or browser Files and keep the rules for next week. No upload or sign-in is needed. Try the fictional files in a fresh npm project. Keep existing project dependencies unchanged if they conflict.
 
 ```sh
-npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.181
+npm install --ignore-scripts --no-audit --save-exact --save-prod @talonic/mcp@0.1.184
 node node_modules/@talonic/mcp/examples/replay-check/import.mjs
 ```
+
+In a project that already uses the package, [keep a compatible exact version](./examples/replay-check/import.md#add-a-check-to-an-existing-project) and follow its lockfile. The initializer leaves existing files intact.
 
 Both totals are 170. Two rows disagree. After a correction, only B needs review at invoice record 2 and approval record 1. Read the commands and expected result with `npm view @talonic/mcp examples.csv --json`.
 
