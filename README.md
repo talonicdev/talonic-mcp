@@ -491,7 +491,7 @@ Review the workspace, destination and requested permissions before approving. Th
 ### Native clients
 
 - [Claude Code](#claude-code-with-your-personal-agent) bundles project hooks and permission cards.
-- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Sign in to Talonic and review the workspace and permissions. Codex shows its own local “Authentication complete” page. Close that tab and check the terminal for the result. If you cancelled or sign-in expired, run only `codex mcp login talonic`. After success, start a new Codex session and ask “What changed in my Talonic projects?”
+- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide.
 
   Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.
 

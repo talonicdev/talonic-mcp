@@ -133,7 +133,7 @@ export const MCP_CLIENTS: McpClient[] = [
       },
       {
         type: "paragraph",
-        text: "Sign in to Talonic and review the workspace and permissions. Codex shows its own local “Authentication complete” page. Close that tab and check the terminal for the result. If you cancelled or sign-in expired, run only `codex mcp login talonic`. After success, start a new Codex session and ask “What changed in my Talonic projects?”",
+        text: "Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide.",
       },
       {
         type: "paragraph",
