@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- The setup and troubleshooting guides explain how to check a pending approval, confirm the destination workspace privately and recover from an expired connection or a temporary outage.
+
 ## [0.1.184] - 2026-12-28
 
 ### Changed

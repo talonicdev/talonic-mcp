@@ -17,9 +17,34 @@ export const sections: RawSection[] = [
     content: [
       {
         type: "paragraph",
-        text: "The common problems and their fixes, in the order people hit them. If Talonic is missing from your client's server list, the problem is the connection; if it is listed but a call fails, read the error message first, because it says what to change.",
+        text: "Fictional samples work without signing in. For your own data, check the connection in the app where you started. A sample result or a list of tools alone cannot confirm which workspace you reached.",
       },
       { type: "heading", level: 2, id: "connecting", text: "Connecting" },
+      ...issue(
+        "approval-wait",
+        "The workspace picker looks stuck",
+        "Selecting a workspace does not approve access. If you started the sign-in and want to continue, check the destination and permissions, then click Authorize once. Already clicked? Keep the tab open and check your assistant or terminal. Do not reload or approve again while the first request is pending. If your app reports a timeout, check for an active connection first. Start one fresh sign-in from the app only if it is still disconnected.",
+      ),
+      ...issue(
+        "verify-workspace",
+        "How do I confirm the right workspace?",
+        "Use the connection the person approved. Ask your assistant to call the read-only `talonic_get_account` with `{}` once if available. Compare the returned workspace with the intended destination. Report only match, mismatch or unknown. If the names are ambiguous or the tool is missing, the result is unknown. Unless you have a match, stop before uploading or changing anything. Keep the account response private.",
+      ),
+      ...issue(
+        "duplicate-server",
+        "I see two Talonic connections",
+        "The Talonic plugin includes a server. If you also added one manually, check which entry your assistant is using. In Codex, open `/mcp` and check its name and status. Verify the intended connection before acting. Leave working entries in place. Never share configuration files or sign-in links.",
+      ),
+      ...issue(
+        "read-after-renewal",
+        "Tools are listed but the first read fails with a transport error",
+        "A tool list alone does not confirm a working session. If the service is available, open a fresh session in the same assistant and repeat only the read-only workspace check once. If it matches, continue there. If it fails, stop and report the time, client version and error category. If an upload, change or approval timed out, check its status before doing anything else. Never repeat a write just to test the connection.",
+      ),
+      ...issue(
+        "renewal",
+        "A connected assistant stopped working",
+        "Check whether another session still works. For `503` or “temporarily unavailable”, keep the existing setup and check again after service returns. A timeout can leave the outcome unknown. Check the app before repeating an action. For `invalid_grant` on an existing connection, sign in once from that app. If access was refused or a new sign-in also fails, stop and report the app version, time with time zone and short error category. Keep browser addresses, codes, keys, tokens and raw logs private.",
+      ),
       ...issue(
         "api-key-required",
         '"Only synthetic sample tools appear"',
@@ -33,7 +58,7 @@ export const sections: RawSection[] = [
       ...issue(
         "codex-hook-client",
         "Codex says “Hook failed” and “failed to get client”",
-        "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns.",
+        "Open `/mcp` and check Talonic. If the service is unavailable, keep the setup and wait. If Codex says your sign-in expired, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in.",
       ),
       ...issue(
         "codex-reconnect",
@@ -58,12 +83,12 @@ export const sections: RawSection[] = [
       ...issue(
         "sign-in",
         "Connector sign-in does not return to the chat",
-        "Check the connection in the app where you started. If you declined or timed out, start a new sign-in from Claude.ai Connectors or ChatGPT Apps. Choose the correct Talonic account and workspace. If access is blocked, ask your workspace admin to check membership.",
+        "Check the connection in the app where you started. If you declined, stop. After a timeout, check whether you are connected. If still disconnected and you want to proceed, start one fresh sign-in from Claude.ai Connectors or ChatGPT Apps. Choose the correct Talonic account and workspace. If access is blocked, ask your workspace admin to check membership.",
       ),
       ...issue(
         "auth-error",
         "Every call fails with an authentication error",
-        `The key is wrong, revoked or for another workspace. Keys start with \`tlnc_\`; create a new one under **Settings → API Keys** (${link("get-api-key", "Get an API key")}). For OAuth connectors, check the sign-in status in the assistant. If an approved sign-in already failed, report the error before trying again.`,
+        `For a hosted connector, follow the sign-in and renewal checks above. A plugin that signs in through your browser does not need an API key. For a local server using an ${link("get-api-key", "API key")}, check the selected workspace and key status in **Settings → API Keys**. Keep the key out of chat.`,
       ),
       { type: "heading", level: 2, id: "tools", text: "Tools" },
       ...issue(

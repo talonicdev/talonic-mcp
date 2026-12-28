@@ -18,7 +18,7 @@ Expect one JSON result with `status: "verified"`, `source: "offline"` and three 
 
 Without a checkout, the [implementation guide](https://talonic.com/agents/implement.json) offers `sample.verify` for one public fictional lookup and `store` for an experimental local Python store. Check file hashes and review code before running it. Neither example verifies workspace permissions.
 
-**Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed.
+**Connect an agent to an existing workspace.** The person signs in to Talonic in the browser. No API key is needed. If the [Talonic plugin](#native-clients) already provides the server, check that connection first. Otherwise, use the command for your client.
 
 ```sh
 claude mcp add --transport http talonic https://mcp.talonic.com/mcp
@@ -29,6 +29,8 @@ codex mcp add talonic --url https://mcp.talonic.com/mcp && codex mcp login talon
 ```
 
 Other clients: add `https://mcp.talonic.com/mcp` as a remote (Streamable HTTP) server.
+
+Approve once and wait for confirmation in the assistant. If available, call `talonic_get_account` with `{}` on that connection and report only whether the selected workspace matches. If uncertain, stop before sending data or making changes. [Check a slow approval, timeout or expired connection](https://talonic.com/docs/mcp/troubleshooting).
 
 **Try it first, without an account.** Connect to `https://mcp.talonic.com/sample` for the same kind of tools on fictional, read-only data. It never opens a workspace. Do not send private data.
 
@@ -488,12 +490,12 @@ When an agent needs structured data out of a PDF, scan, or messy document, the u
 
 Every client that can reach a remote MCP server should connect to the hosted one and sign in. There is no key to copy, store or rotate, and the connection acts as you, with your own Talonic permissions, including your personal agent (`talonic_thread_*`).
 
-Review the workspace, destination and requested permissions before approving. The assistant handles the return and confirms the connection. If you decline or the window expires, start a fresh sign-in from that assistant. Keep the browser address private.
+Review the workspace, destination and requested permissions before approving. The assistant handles the return and confirms the connection. If you decline, stop. After a timeout, check whether you are already connected before starting one new sign-in. Keep the browser address private.
 
 ### Native clients
 
 - [Claude Code](#claude-code-with-your-personal-agent) bundles project hooks and permission cards.
-- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide.
+- **Codex** — run `codex plugin marketplace add talonicdev/talonic-mcp && codex plugin add talonic-agent@talonic-mcp && codex mcp login talonic`. Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide.
 
   Upgrading from 0.3.1 or earlier? Run `codex plugin marketplace upgrade talonic-mcp && codex plugin add talonic-agent@talonic-mcp` and start a new session. Automatic activity is now optional.
 
