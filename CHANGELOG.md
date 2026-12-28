@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.182] - 2026-12-28
+
 ### Added
 
 - The npm examples, hosted server homepage, CLI guide and registry resource now link to the same setup instructions for local data checks and the fictional MCP sample.
