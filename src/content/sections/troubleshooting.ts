@@ -33,12 +33,12 @@ export const sections: RawSection[] = [
       ...issue(
         "codex-hook-client",
         "Codex says “Hook failed” and “failed to get client”",
-        "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for the terminal to confirm sign-in, then reconnect from /mcp or resume the session. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns.",
+        "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns.",
       ),
       ...issue(
         "codex-reconnect",
         "One Codex session says “MCP authentication required”",
-        "Check `/mcp verbose` in the affected window. If a new session works, refresh the connection in the affected window if available, or finish the turn and resume that session. An older window can keep a stale connection. If Codex reports an expired sign-in across sessions, run `codex mcp login talonic` once and wait for confirmation in the terminal.",
+        "Check `/mcp verbose` in the affected window. If a new session works, refresh the connection in the affected window if available, or finish the turn and resume that session. An older window can keep a stale connection. If Codex reports an expired sign-in across sessions, run `codex mcp login talonic` once and wait for confirmation in the terminal. If a new session still shows Talonic signed out, stop and report the connection error.",
       ),
       ...issue(
         "hook-fallback",
@@ -53,7 +53,7 @@ export const sections: RawSection[] = [
       ...issue(
         "local-return",
         "I see a plain local page after approving access",
-        "Your assistant controls that page. In Codex, close the “Authentication complete” tab and check the terminal. If the command failed, run `codex mcp login talonic` again. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat.",
+        "Your assistant controls that page. Codex can show “Authentication complete” before the token exchange finishes. Wait for the terminal to confirm sign-in. In a new Codex session, open `/mcp` and check that Talonic lists tools. If the page expired before approval, run `codex mcp login talonic` once. If the exchange failed after approval or a new session is still signed out, stop. Report the Codex version and a short description of the error. Keep codes, tokens and logs private. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat.",
       ),
       ...issue(
         "sign-in",
@@ -63,13 +63,13 @@ export const sections: RawSection[] = [
       ...issue(
         "auth-error",
         "Every call fails with an authentication error",
-        `The key is wrong, revoked or for another workspace. Keys start with \`tlnc_\`; create a new one under **Settings → API Keys** (${link("get-api-key", "Get an API key")}). For OAuth connectors, sign in again from the assistant.`,
+        `The key is wrong, revoked or for another workspace. Keys start with \`tlnc_\`; create a new one under **Settings → API Keys** (${link("get-api-key", "Get an API key")}). For OAuth connectors, check the sign-in status in the assistant. If an approved sign-in already failed, report the error before trying again.`,
       ),
       { type: "heading", level: 2, id: "tools", text: "Tools" },
       ...issue(
         "missing-tools",
         "Some tools are missing",
-        `Process tools appear only when your role can see processes; app tools only when the app is enabled for you; ChatGPT omits the two generic data-query tools. Decision-task tools marked not callable mean the connector was added before it could ask for \`apps:decide\`: remove and re-add it. ${link("tools-by-task", "Tools by task")} shows what each session lists.`,
+        `If you see zero tools, check sign-in and the connection in this session first. Process tools appear only when your role can see processes; app tools only when the app is enabled for you; ChatGPT omits the two generic data-query tools. Decision-task tools marked not callable mean the connector was added before it could ask for \`apps:decide\`: remove and re-add it. ${link("tools-by-task", "Tools by task")} shows what each session lists.`,
       ),
       ...issue(
         "stale-descriptions",

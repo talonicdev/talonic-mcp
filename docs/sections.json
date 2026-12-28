@@ -431,7 +431,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Sign in to Talonic and review the workspace and permissions. Codex shows its own local “Authentication complete” page. Close that tab and check the terminal for the result. If you cancelled or sign-in expired, run only `codex mcp login talonic`. After success, start a new Codex session and ask “What changed in my Talonic projects?”"
+        "text": "Review the Talonic workspace and permissions in your browser. The “Authentication complete” page means the browser returned to Codex. Wait for sign-in confirmation in the terminal. In a new Codex session, open `/mcp` and check that Talonic lists tools. If you cancelled or the page expired before approval, run only `codex mcp login talonic`. If the exchange failed after approval, stop and check the troubleshooting guide."
       },
       {
         "type": "paragraph",
@@ -45554,7 +45554,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for the terminal to confirm sign-in, then reconnect from /mcp or resume the session. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns."
+        "text": "Open /mcp and check Talonic. If startup reports an OAuth refresh failure, run `codex mcp login talonic` once. Wait for confirmation in the terminal, then check Talonic in a new session. If the exchange failed after approval, follow the steps below for the browser return page. Reinstalling the plugin won’t renew sign-in. If the service is unreachable, keep working locally and reconnect when it returns."
       },
       {
         "type": "heading",
@@ -45564,7 +45564,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Check `/mcp verbose` in the affected window. If a new session works, refresh the connection in the affected window if available, or finish the turn and resume that session. An older window can keep a stale connection. If Codex reports an expired sign-in across sessions, run `codex mcp login talonic` once and wait for confirmation in the terminal."
+        "text": "Check `/mcp verbose` in the affected window. If a new session works, refresh the connection in the affected window if available, or finish the turn and resume that session. An older window can keep a stale connection. If Codex reports an expired sign-in across sessions, run `codex mcp login talonic` once and wait for confirmation in the terminal. If a new session still shows Talonic signed out, stop and report the connection error."
       },
       {
         "type": "heading",
@@ -45594,7 +45594,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Your assistant controls that page. In Codex, close the “Authentication complete” tab and check the terminal. If the command failed, run `codex mcp login talonic` again. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat."
+        "text": "Your assistant controls that page. Codex can show “Authentication complete” before the token exchange finishes. Wait for the terminal to confirm sign-in. In a new Codex session, open `/mcp` and check that Talonic lists tools. If the page expired before approval, run `codex mcp login talonic` once. If the exchange failed after approval or a new session is still signed out, stop. Report the Codex version and a short description of the error. Keep codes, tokens and logs private. In Claude Code or Copilot CLI, reopen `/mcp` and sign in to Talonic. Never paste the browser address into chat."
       },
       {
         "type": "heading",
@@ -45614,7 +45614,7 @@
       },
       {
         "type": "paragraph",
-        "text": "The key is wrong, revoked or for another workspace. Keys start with `tlnc_`; create a new one under **Settings → API Keys** ([Get an API key](/docs/mcp/api-key)). For OAuth connectors, sign in again from the assistant."
+        "text": "The key is wrong, revoked or for another workspace. Keys start with `tlnc_`; create a new one under **Settings → API Keys** ([Get an API key](/docs/mcp/api-key)). For OAuth connectors, check the sign-in status in the assistant. If an approved sign-in already failed, report the error before trying again."
       },
       {
         "type": "heading",
@@ -45630,7 +45630,7 @@
       },
       {
         "type": "paragraph",
-        "text": "Process tools appear only when your role can see processes; app tools only when the app is enabled for you; ChatGPT omits the two generic data-query tools. Decision-task tools marked not callable mean the connector was added before it could ask for `apps:decide`: remove and re-add it. [Tools by task](/docs/mcp/tools) shows what each session lists."
+        "text": "If you see zero tools, check sign-in and the connection in this session first. Process tools appear only when your role can see processes; app tools only when the app is enabled for you; ChatGPT omits the two generic data-query tools. Decision-task tools marked not callable mean the connector was added before it could ask for `apps:decide`: remove and re-add it. [Tools by task](/docs/mcp/tools) shows what each session lists."
       },
       {
         "type": "heading",
