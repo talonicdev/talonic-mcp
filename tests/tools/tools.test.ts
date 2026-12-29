@@ -435,6 +435,12 @@ describe("registered extraction contracts", () => {
       ).toHaveProperty("workspace")
       const snapshot = await client.callTool({ name: "talonic_get_account", arguments: {} })
       expect(snapshot.structuredContent).toEqual(account)
+      const identity = await client.callTool({
+        name: "talonic_get_account",
+        arguments: { view: "workspace" },
+      })
+      expect(identity.structuredContent).toEqual({ workspace: account.workspace })
+      expect(JSON.stringify(identity.content)).not.toContain("credits")
       const accepted = await client.callTool({
         name: "talonic_extract",
         arguments: {

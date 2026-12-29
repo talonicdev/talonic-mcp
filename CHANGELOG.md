@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `talonic_get_account` accepts `{"view":"workspace"}` to confirm only the connected workspace id and name. A hosted connection now requests an access check before loading tools, so a supporting server can skip the account report.
+
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
 ## [0.1.184] - 2026-12-28

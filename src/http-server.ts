@@ -51,7 +51,7 @@ import {
   tokenLacksThreadScopes,
 } from "./tools/thread.js"
 import { jsonOk } from "./tools/_shared.js"
-import { probeAccessState, type ProbeAnswer } from "./tools/_http.js"
+import { accessCheckHeaders, probeAccessState, type ProbeAnswer } from "./tools/_http.js"
 import { APP_WORKFLOW_GROUPS, probeAppWorkflowGroup } from "./tools/app-workflows.js"
 import { probeAgentTasksInUse, probeExternalAppsInUse } from "./tools/apps.js"
 import { probeAppsToolsetAccess } from "./tools/apps-toolset.js"
@@ -352,13 +352,21 @@ async function probeOutcome(
           }),
         )
     const res = await send(`${base}/v1/account`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: accessCheckHeaders(token),
       signal: AbortSignal.timeout(5000),
     })
     void res.body?.cancel().catch(() => undefined)
     // Authentication keeps the existing non-401 behavior. Only an affirmative
     // account response is evidence for the anonymous sign-in count.
-    return res.status === 401 ? false : res.ok ? true : undefined
+    if (res.status === 401) return false
+    // Older deployments return the full 200. A marked 204 confirms admission
+    // to this one route only, never the destination workspace or another tool.
+    if (
+      res.status === 200 ||
+      (res.status === 204 && res.headers.get("x-talonic-access-check") === "answered")
+    )
+      return true
+    return undefined
   } catch {
     return undefined
   }
@@ -616,14 +624,12 @@ export function insufficientScopeChallenge(path: string): string {
   return `Bearer error="insufficient_scope", scope="${SCOPES_SUPPORTED.join(" ")}", resource_metadata="${RESOURCE_URL}/.well-known/oauth-protected-resource${suffix}", error_description="The personal agent needs the thread scopes; reconnect to grant them."`
 }
 
-/** The JSON-RPC id and name of a single `tools/call` for a `talonic_thread_*` tool, or undefined when the body is anything else. */
-function threadToolCall(parsed: unknown): { id: unknown; name: string } | undefined {
+/** The JSON-RPC id and name of a single `tools/call`. Batches use full discovery. */
+function singleToolCall(parsed: unknown): { id: unknown; name: string } | undefined {
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return undefined
   const msg = parsed as { method?: unknown; params?: { name?: unknown }; id?: unknown }
   if (msg.method !== "tools/call" || typeof msg.params?.name !== "string") return undefined
-  return msg.params.name.startsWith("talonic_thread_")
-    ? { id: msg.id ?? null, name: msg.params.name }
-    : undefined
+  return { id: msg.id ?? null, name: msg.params.name }
 }
 
 // Only automatic calls can fall back silently. Explicit tools must keep
@@ -1308,7 +1314,11 @@ export function createRequestHandler(
 
     // Fresh, stateless transport + server for this single request. The token
     // is fixed for the request, so a plain provider returning it suffices.
-    const threadCall = threadToolCall(parsed)
+    const toolCall = singleToolCall(parsed)
+    const threadCall = toolCall?.name.startsWith("talonic_thread_") ? toolCall : undefined
+    // GET /v1/account has already answered. The tool still makes its own
+    // authorized read. Keep the thread check for activity recording.
+    const accountCall = signedIn === true && toolCall?.name === "talonic_get_account"
     const automatic = isActivityHook(threadCall?.name, parsed)
     const gate = automatic
       ? await hookAccess(options.threadAccess ?? threadAccessCached.outcome, token, hookDeadline)
@@ -1330,9 +1340,11 @@ export function createRequestHandler(
     const controlOnly =
       method === "server/discover" || method === "ping" || method === "notifications/initialized"
     const access =
-      controlOnly || gate !== undefined
+      controlOnly || accountCall || gate !== undefined
         ? {
-            includeThreadTools: gate === true,
+            includeThreadTools: accountCall
+              ? await (options.threadAccess ?? threadAccessCached)(token)
+              : gate === true,
             includeAgentTaskTools: false,
             includeDecisionTaskTools: false,
           }
@@ -1343,12 +1355,12 @@ export function createRequestHandler(
     // A grant made before the connector requested the thread scopes: list the
     // reconnect tool instead of nothing, and answer a thread tool call with a
     // step-up challenge so a client that supports it re-consents by itself.
-    const threadNeedsConsent = !controlOnly && !includeThreadTools && tokenLacksThreadScopes(token)
+    const checkThread = !controlOnly && !accountCall && !includeThreadTools
+    const threadNeedsConsent = checkThread && tokenLacksThreadScopes(token)
     // A fixed API key without the thread scopes cannot re-consent: it lists the same tool, which says what to change.
     const threadKeyNeedsScope =
-      !controlOnly &&
+      checkThread &&
       !automatic &&
-      !includeThreadTools &&
       token.startsWith("tlnc_") &&
       (await (options.threadKeyLacksScope ?? threadKeyLacksScopeCached)(token))
     if (threadNeedsConsent && threadCall) {
@@ -1371,6 +1383,7 @@ export function createRequestHandler(
       ...(typeof pluginVersion === "string" ? { pluginVersion } : {}),
       tokenProvider: () => token,
       ...access,
+      includeAccountSnapshot: signedIn === true,
       recordToolActivity: true,
       includeThreadReconnect: threadNeedsConsent || threadKeyNeedsScope,
       ...(threadKeyNeedsScope ? { threadReconnectVia: "key" as const } : {}),

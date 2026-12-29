@@ -140,9 +140,57 @@ describe("admin: billing handoff and account", () => {
 
   it("account snapshot reads /v1/account", async () => {
     const call = stub({ tier: "free" })
-    await runGroupTool(tool("talonic_get_account"), ctx, {})
+    const result = await runGroupTool(tool("talonic_get_account"), ctx, {})
     expect(call()).toMatchObject({ url: `${API}/v1/account`, method: "GET" })
+    expect(result.structuredContent).toEqual({ tier: "free" })
   })
+
+  it("projects only workspace identity even when the server returns a full report", async () => {
+    const workspace = { id: "org_123", name: "Example" }
+    const call = stub({
+      workspace: { ...workspace, extra: "private" },
+      tier: "private",
+      credits: { balance: 50 },
+    })
+    const result = await runGroupTool(tool("talonic_get_account"), ctx, { view: "workspace" })
+    expect(call()).toMatchObject({ url: `${API}/v1/account?view=workspace`, method: "GET" })
+    expect(result.structuredContent).toEqual({ workspace })
+    expect(JSON.parse(result.content[0]!.text)).toEqual({ workspace })
+  })
+
+  it.each([
+    {},
+    { workspace: null },
+    { workspace: { id: " ", name: "Example" } },
+    { workspace: { id: "all", name: "Example" } },
+    { workspace: { name: "Example" } },
+  ])("a missing or ambiguous workspace is not a confirmed connection (%j)", async (body) => {
+    stub({ ...body, tier: "private" })
+    const result = await runGroupTool(tool("talonic_get_account"), ctx, { view: "workspace" })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]!.text).toMatch(/workspace/i)
+    expect(result.content[0]!.text).not.toContain("private")
+  })
+
+  it("keeps a usable workspace id when no display name is available", async () => {
+    const workspace = { id: "org_1", name: null }
+    stub({ workspace })
+    const result = await runGroupTool(tool("talonic_get_account"), ctx, { view: "workspace" })
+    expect(result.structuredContent).toEqual({ workspace })
+  })
+
+  it.each([401, 403, 429, 503])(
+    "does not echo a private refusal or fall back to another request on %i",
+    async (status) => {
+      stub({ message: "private" }, status)
+      const result = await runGroupTool(tool("talonic_get_account"), ctx, { view: "workspace" })
+      expect(result.isError).toBe(true)
+      expect(result.content[0]!.text).toContain(`HTTP ${status}`)
+      expect(result.content[0]!.text).toContain("Workspace unconfirmed")
+      expect(result.content[0]!.text).not.toContain("private")
+      expect(fetch).toHaveBeenCalledTimes(1)
+    },
+  )
 })
 
 describe("admin: policy outcome", () => {

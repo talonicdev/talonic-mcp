@@ -376,6 +376,8 @@ export interface CreateServerOptions {
    * Defaults to none.
    */
   toolGroups?: readonly string[]
+  /** The host confirmed GET /v1/account independently of API key management. */
+  includeAccountSnapshot?: boolean
   /**
    * The workspace operation families to register (Spec-run operations, ingest
    * operations, document organising, collections, saved filters, document
@@ -852,8 +854,14 @@ export function createServer(options: CreateServerOptions): McpServer {
   if (options.includeMyDataTools) {
     registerMyDataTools(server, rawToken, baseUrl)
   }
-  if (options.toolGroups?.length) {
-    registerToolGroups(server, options.toolGroups, rawToken, baseUrl)
+  if (options.toolGroups?.length || options.includeAccountSnapshot) {
+    registerToolGroups(
+      server,
+      options.toolGroups ?? [],
+      rawToken,
+      baseUrl,
+      options.includeAccountSnapshot,
+    )
   }
   if (options.appWorkflowGroups?.length) {
     registerAppWorkflowTools(server, rawToken, baseUrl, options.appWorkflowGroups)

@@ -95,6 +95,31 @@ describe("initialize count", () => {
   })
 })
 
+it.each([
+  [200, undefined, true],
+  [204, "answered", true],
+  [204, undefined, undefined],
+  [204, "other", undefined],
+  [401, undefined, false],
+  [503, undefined, undefined],
+] as const)("uses one account access check for HTTP %i (%s)", async (status, marker, expected) => {
+  const request = vi.fn(
+    async (_url: unknown, _init?: RequestInit) =>
+      new Response(null, { status, headers: marker ? { "X-Talonic-Access-Check": marker } : {} }),
+  )
+  vi.stubGlobal("fetch", request)
+  try {
+    const key = "tlnc_check_" + status + "_" + marker
+    expect(await cachedOutcome(key)).toBe(expected)
+    expect(request).toHaveBeenCalledTimes(1)
+    const headers = new Headers(request.mock.calls[0]?.[1]?.headers)
+    expect(headers.get("x-talonic-access-check")).toBe("1")
+    expect(headers.get("authorization")).toBe("Bearer " + key)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it.each([403, 429, 500, "timeout"])(
   "keeps inconclusive %s out of successful sign-ins on fresh and cached reads",
   async (status) => {

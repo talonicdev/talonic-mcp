@@ -64,6 +64,95 @@ const MCP_HEADERS = {
   Accept: "application/json, text/event-stream",
 }
 
+describe("hosted workspace confirmation", () => {
+  const send = globalThis.fetch
+  let h: HarnessServer
+  afterEach(async () => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    await stopHarness(h)
+  })
+  const post = (method: string, params: unknown = {}) =>
+    send(h.baseUrl + "/mcp", {
+      method: "POST",
+      headers: MCP_HEADERS,
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    })
+  const confirm = () =>
+    post("tools/call", { name: "talonic_get_account", arguments: { view: "workspace" } })
+
+  it.each([false, true])(
+    "skips unrelated probes and preserves activity routing (personal %s)",
+    async (personal) => {
+      const operationsAccess = vi.fn(async () => [])
+      const toolGroupsAccess = vi.fn(async () => [])
+      const threadKeyLacksScope = vi.fn(async () => false)
+      h = await startHarness({
+        operationsAccess,
+        toolGroupsAccess,
+        threadKeyLacksScope,
+        threadAccess: async () => personal,
+      })
+      const paths: string[] = []
+      const bodies: unknown[] = []
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        const here = new URL(url)
+        paths.push(here.pathname + here.search)
+        if (init?.method === "POST") bodies.push(init.body ? JSON.parse(String(init.body)) : null)
+        expect(new Headers(init?.headers).has("x-talonic-access-check")).toBe(false)
+        return Response.json({
+          workspace: { id: "w1", name: "Test company" },
+          credits: { balance: 120 },
+        })
+      })
+      const text = await (await confirm()).text()
+      expect(text).toContain('"id":"w1"')
+      expect(text).not.toContain("credits")
+      expect(paths).toEqual([
+        "/v1/account?view=workspace",
+        personal ? "/v1/thread/work" : "/v1/mcp/outcomes",
+      ])
+      expect(bodies).toEqual([personal ? { activity_tool: "talonic_get_account" } : null])
+      expect(operationsAccess).not.toHaveBeenCalled()
+      expect(toolGroupsAccess).not.toHaveBeenCalled()
+      expect(threadKeyLacksScope).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([false, true])(
+    "lists the admitted account exactly once with admin access %s",
+    async (admin) => {
+      h = await startHarness({ toolGroupsAccess: async () => (admin ? ["admin"] : []) })
+      const text = await (await post("tools/list")).text()
+      expect(text.match(/"name":"talonic_get_account"/g)).toHaveLength(1)
+      expect(text.includes('"name":"talonic_create_api_key"')).toBe(admin)
+      expect(text.includes('"name":"talonic_list_api_keys"')).toBe(admin)
+    },
+  )
+
+  it("does not promote an inconclusive account probe to a successful one", async () => {
+    h = await startHarness({ tokenAccepted: undefined })
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }))
+    expect(await (await post("tools/list")).text()).not.toContain('"name":"talonic_get_account"')
+  })
+
+  it("preserves refusals both before and during the tool call", async () => {
+    const check = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    h = await startHarness({ tokenAccepted: check })
+    const fetcher = vi.fn(async () => new Response("private", { status: 403 }))
+    vi.stubGlobal("fetch", fetcher)
+    const refused = await confirm()
+    expect(refused.status).toBe(401)
+    await refused.text()
+    expect(fetcher).not.toHaveBeenCalled()
+    const text = await (await confirm()).text()
+    expect(text).toContain('"isError":true')
+    expect(text).toContain("HTTP 403")
+    expect(text).not.toContain("private")
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("activity hook transport", () => {
   const localFetch = globalThis.fetch
   let h: HarnessServer

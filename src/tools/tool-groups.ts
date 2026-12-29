@@ -54,9 +54,16 @@ export function registerToolGroups(
   keys: readonly string[],
   getToken: () => string,
   baseUrl: string | undefined,
+  includeAccountSnapshot = false,
 ): void {
   const wanted = new Set(keys)
   for (const group of TOOL_GROUPS) {
     if (wanted.has(group.key)) registerGroup(server, group, getToken, baseUrl)
+    else if (includeAccountSnapshot && group === adminGroup) {
+      // A workspace reader may lack access to API keys. Expose only the
+      // account route the host already checked, never the rest of the group.
+      const tools = group.tools.filter((t) => t.name === "talonic_get_account")
+      registerGroup(server, { ...group, tools }, getToken, baseUrl)
+    }
   }
 }
