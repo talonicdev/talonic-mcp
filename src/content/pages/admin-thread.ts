@@ -355,7 +355,7 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     task: "thread",
     seoTitle: "talonic_thread_send_files — Hand Files to the Thread",
     description:
-      "MCP tool that hands the person's thread up to five files, from a local path or as bytes. Each stays the person's own until they send it on to a colleague.",
+      "Hand Tee up to five approved files by path or as bytes. Each becomes a private Talonic document with a link you can open from the stored message or report.",
     related: [
       { label: "talonic_thread_events", slug: "talonic-thread-events" },
       { label: "talonic_thread_send", slug: "talonic-thread-send" },
@@ -446,7 +446,7 @@ export const ADMIN_AND_THREAD_PAGES: Record<string, ToolPage> = {
     task: "thread",
     seoTitle: "talonic_thread_work — Say Where a Project Stands Now",
     description:
-      "MCP tool an assistant uses to say where one of the person's projects stands: a state and one line their workspace reads, so nobody writes a status update.",
+      "Report project progress or update an active tracking request in Talonic. Attach approved originals as Talonic documents with the source’s existing access rules.",
     related: [
       { label: "talonic_thread_work_session", slug: "talonic-thread-work-session" },
       { label: "talonic_thread_work_read", slug: "talonic-thread-work-read" },

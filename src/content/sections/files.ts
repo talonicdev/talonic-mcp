@@ -37,7 +37,21 @@ export const sections: RawSection[] = [
       },
       {
         type: "paragraph",
-        text: `${tool("talonic_thread_send_files")} gives your personal agent up to five files, for example to pass on to a colleague. Give each file as a \`path\` on your machine. Where the server can read that path (a local install) the files are sent at once. Where it cannot (the hosted connector), the tool returns one upload command: the assistant runs it in a shell on your machine, and that hands the files in with the text you gave. Files of any size up to 25 MB go this way; nothing has to fit into the tool call.`,
+        text: `${tool("talonic_thread_send_files")} hands up to five files to Tee, each up to 25 MB. They become private Talonic documents. A local install reads the paths directly. When a hosted connector returns an upload command, the assistant runs it once on the machine with the files. Treat the URL as private. Check the returned event for each document ID and link in \`meta.attachments\`.`,
+      },
+      {
+        type: "heading",
+        level: 2,
+        id: "record-files",
+        text: "Attach an original to a tracked record",
+      },
+      {
+        type: "paragraph",
+        text: `When the person asks for a file to go with an item they track, use ${tool("talonic_thread_work")} with the active tracking request. Include one flat record and a separate \`tracking.files\` list. For each approved original give its local path and the field where its link belongs. Reuse the existing key and field names without asking the person to set up a table. Omit the link fields from the record. Talonic stores each original with the source's access rules, then writes the document links together. A key match preserves other values. With no key, distinct complete records stay separate.`,
+      },
+      {
+        type: "paragraph",
+        text: "An upload command means delivery is pending. Run it privately and check that handed_in is true and every file has a document ID and link. Never copy the command, raw file or local path into a record. If access changes, stop. A private report uses its own brief_request receipt and never attaches that report to a shared source.",
       },
       { type: "heading", level: 2, id: "upload-link", text: "The upload link, step by step" },
       {
