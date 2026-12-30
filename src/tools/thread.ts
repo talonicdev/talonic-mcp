@@ -4,8 +4,15 @@ import { stat, writeFile } from "node:fs/promises"
 import { basename, join } from "node:path"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiHttpError, toolError, validationError, zUuid, type ToolResult } from "./_shared.js"
-import { apiJson, buildUrl, resolveFetch, runTool, sleep } from "./_http.js"
+import {
+  ApiHttpError,
+  apiHttpError,
+  toolError,
+  validationError,
+  zUuid,
+  type ToolResult,
+} from "./_shared.js"
+import { apiJson, buildUrl, resolveFetch, runTool } from "./_http.js"
 import {
   ASK_ME_DESCRIPTION,
   AWAY_DESCRIPTION,
@@ -23,6 +30,7 @@ import {
   handleRevoke,
   handleRules,
   permissionInputSchema,
+  requestDeadline,
   revokeInputSchema,
 } from "./thread-decisions.js"
 import {
@@ -130,7 +138,7 @@ const SEND_DESCRIPTION = [
   "NOT FOR: deciding a card (talonic_thread_decide_draft / talonic_thread_decide_approval); handing in files (talonic_thread_send_files).",
   "",
   "ARGS: `text`, optional `tz` (IANA, e.g. Europe/Berlin), `reply_to` (a card event id this answers), `idempotency_key` (repeat it on a retry: the message is stored and answered once), `wait_seconds` (0-60, default 20).",
-  "RETURNS: { event, replayed, answer[] (the answer's messages and cards so far), cursor, done }. done false: read the rest with talonic_thread_events from cursor.",
+  "RETURNS: { event, replayed, answer[] (the answer's messages and cards so far), cursor, done }. When done is false, the message was accepted. The wait ended or the answer was temporarily unavailable. Continue with talonic_thread_events using cursor as after. Do not resend the message.",
 ].join("\n")
 
 export const sendInputSchema = {
@@ -151,8 +159,26 @@ export const sendInputSchema = {
     .describe("How long to wait for the answer (default 20)."),
 }
 
+function checkWait(client?: AbortSignal): void {
+  if (client?.aborted) throw new Error("Wait cancelled. Message accepted. Do not resend it.")
+}
+
+/** Wake immediately on cancellation, including between requests. */
+function pollAfter(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const next = () => {
+      clearTimeout(timer)
+      signal.removeEventListener("abort", next)
+      resolve()
+    }
+    const timer = setTimeout(next, ms)
+    signal.addEventListener("abort", next, { once: true })
+  })
+}
+
 /**
- * Polls events of one exchange until it goes idle or the wait runs out.
+ * Poll one accepted exchange. A temporary read failure cannot undo the send.
+ * Retry only the GET, once from the last confirmed cursor within the same wait.
  * @internal
  */
 export async function waitForAnswer(
@@ -160,19 +186,42 @@ export async function waitForAnswer(
   baseUrl: string | undefined,
   sent: ThreadEvent,
   waitSeconds: number,
+  client?: AbortSignal,
 ): Promise<{ answer: ThreadEvent[]; cursor: number; done: boolean }> {
   const answer: ThreadEvent[] = []
   let cursor = sent.seq
-  const until = Date.now() + waitSeconds * 1000
-  while (Date.now() < until) {
-    await sleep(POLL_MS)
-    const page = await apiJson<{ events: ThreadEvent[]; cursor: number }>(
-      getToken,
-      baseUrl,
-      "GET",
-      "/v1/thread/events",
-      { params: { after: cursor } },
-    )
+  if (!sent.cycleId || waitSeconds <= 0) return { answer, cursor, done: false }
+  const ms = Math.ceil(Math.min(waitSeconds, MAX_WAIT_SECONDS) * 1000)
+  const until = Date.now() + ms
+  const signal = requestDeadline(ms, client)
+  const pause = Math.min(POLL_MS, ms / 2)
+  const stopped = () => {
+    checkWait(client)
+    return signal.aborted || Date.now() >= until
+  }
+  let retried = false
+  while (!stopped() && Date.now() + pause < until) {
+    await pollAfter(pause, signal)
+    if (stopped()) break
+    let page: { events: ThreadEvent[]; cursor: number }
+    try {
+      page = await apiJson<typeof page>(getToken, baseUrl, "GET", "/v1/thread/events", {
+        params: { after: cursor },
+        signal,
+      })
+    } catch (error) {
+      const expired = stopped()
+      if (error instanceof ApiHttpError) {
+        if (error.status === 429) break
+        if (![502, 503, 504].includes(error.status)) throw error
+      } else if (!signal.aborted && !(error instanceof TypeError)) throw error
+      if (expired || retried) break
+      retried = true
+      continue
+    }
+    if (stopped()) break
+    if (!Array.isArray(page?.events) || !Number.isSafeInteger(page.cursor) || page.cursor < cursor)
+      throw new Error("Invalid thread events page")
     cursor = page.cursor
     let idle = false
     for (const e of page.events) {
@@ -196,14 +245,17 @@ export function handleSend(
     idempotency_key?: string
     wait_seconds?: number
   },
+  signal?: AbortSignal,
 ): Promise<ToolResult> {
   return runTool(async () => {
+    signal?.throwIfAborted()
     const res = await apiJson<{ event: ThreadEvent | null; replayed: boolean }>(
       getToken,
       baseUrl,
       "POST",
       "/v1/thread/messages",
       {
+        signal,
         body: {
           text: args.text,
           ...(args.tz ? { tz: args.tz } : {}),
@@ -212,10 +264,11 @@ export function handleSend(
         ...(args.idempotency_key ? { headers: { "Idempotency-Key": args.idempotency_key } } : {}),
       },
     )
+    checkWait(signal)
     const wait = args.wait_seconds ?? 20
     if (!res.event || wait <= 0)
       return { ...res, answer: [], cursor: res.event?.seq ?? null, done: !res.event }
-    return { ...res, ...(await waitForAnswer(getToken, baseUrl, res.event, wait)) }
+    return { ...res, ...(await waitForAnswer(getToken, baseUrl, res.event, wait, signal)) }
   })
 }
 
@@ -848,7 +901,7 @@ export function registerThreadTools(
       SEND_DESCRIPTION,
       sendInputSchema,
       write(false),
-      (a) => handleSend(getToken, baseUrl, a),
+      (a, _keepAlive, signal) => handleSend(getToken, baseUrl, a, signal),
     ],
     [
       "talonic_thread_send_files",
