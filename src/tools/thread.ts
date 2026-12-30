@@ -1,4 +1,6 @@
-import { readFile, stat, writeFile } from "node:fs/promises"
+import { mimeOf, uploadBytes, uploadCommand, uploadLimit } from "./file-upload.js"
+export { mimeOf, uploadCommand } from "./file-upload.js"
+import { stat, writeFile } from "node:fs/promises"
 import { basename, join } from "node:path"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
@@ -218,9 +220,9 @@ export function handleSend(
 }
 
 const FILES_DESCRIPTION = [
-  "Hand the person's thread up to five files with an optional message, as them. Each file is kept as the person's own document, visible to nobody else, and the files are answered together like one message. To pass a file on to colleagues, say so in `text` (\"send this to Saurabh\"): the agent prepares the message with the file attached, and it goes out when the person sends it.",
+  'Hand the person\'s thread up to five files with an optional message, as them. Each file becomes a private document. Check event.meta.attachments for its document_id and link. Tee answers the files together. For one private report, use its exact brief_request as text and idempotency_key with one static HTML file. That receipt returns a status event without a conversation. To pass a file on to colleagues, say so in `text` ("send this to Saurabh"): the agent prepares the message with the file attached, and it goes out when the person sends it.',
   "USE WHEN: the person gives Talonic a file to read, file away, or pass on to a colleague; another agent hands the person a file.",
-  "NOT FOR: adding documents to the workspace for everyone (talonic_extract).",
+  "NOT FOR: attaching files to a tracked record (use talonic_thread_work with tracking.files), or extracting workspace data (talonic_extract).",
   "",
   "ARGS: `files[]`, each { path } (a file on the person's machine, any size up to 25 MB) or { filename, content_base64 } (small files only), at most 25 MB each; optional `text`, `tz`, `idempotency_key`.",
   "RETURNS: { event, replayed }. Read the answer with talonic_thread_events after event.seq. When the files are given as paths this server cannot read, it returns { handed_in: false, command, upload, next } instead: run `command` once in a shell on the machine that holds the files. That command hands the files in, and its output is the same { event, replayed }.",
@@ -309,12 +311,24 @@ export async function handleSendFiles(
     let bytes: Buffer
     if (f.path !== undefined) {
       try {
-        bytes = await readFile(f.path)
+        bytes = await uploadBytes(f.path)
       } catch (err) {
         return toolError(err)
       }
     } else {
-      bytes = Buffer.from(f.content_base64!, "base64")
+      if (f.content_base64!.length > Math.ceil(uploadLimit / 3) * 4)
+        return validationError("Each file can be at most 25 MB.")
+      // Buffer.from silently ignores invalid characters and trailing fragments. Do not
+      // let that turn a damaged inline handoff into a receipt for a different file.
+      const encoded = f
+        .content_base64!.replace(/[\r\n\t ]/g, "")
+        .replace(/-/g, "+")
+        .replace(/_/g, "/")
+      bytes = Buffer.from(encoded, "base64")
+      if (bytes.length > uploadLimit) return validationError("Each file can be at most 25 MB.")
+      const canonical = bytes.toString("base64")
+      if (!bytes.length || (encoded !== canonical && encoded !== canonical.replace(/=+$/, "")))
+        return validationError("Supply complete base64 bytes for each inline original.")
     }
     const name = f.filename ?? (f.path !== undefined ? basename(f.path) : undefined)
     if (!name) return validationError("filename is required with content_base64.")
@@ -344,53 +358,6 @@ export async function handleSendFiles(
     }
     return res.json()
   })
-}
-
-/**
- * The command that uploads files to a hand-in link: one `-F` per file, each path in curl's own double quotes (so a
- * `;` or `,` in a name is not read as an option) inside the shell's single quotes.
- *
- * @internal
- */
-export function uploadCommand(
-  files: Array<{ path: string; filename?: string }>,
-  uploadUrl: string,
-): string {
-  const inCurl = (v: string) => v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
-  const inShell = (v: string) => `'${v.replace(/'/g, `'\\''`)}'`
-  const parts = files.map((f) =>
-    inShell(`file=@"${inCurl(f.path)}"${f.filename ? `;filename="${inCurl(f.filename)}"` : ""}`),
-  )
-  return ["curl -sS", ...parts.map((p) => `-F ${p}`), inShell(uploadUrl)].join(" ")
-}
-
-const MIME: Record<string, string> = {
-  pdf: "application/pdf",
-  md: "text/markdown",
-  markdown: "text/markdown",
-  txt: "text/plain",
-  csv: "text/csv",
-  json: "application/json",
-  html: "text/html",
-  htm: "text/html",
-  xml: "application/xml",
-  yaml: "application/yaml",
-  yml: "application/yaml",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  heic: "image/heic",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  eml: "message/rfc822",
-}
-
-/** A file's type from its name, so the upload says what it carries. @internal */
-export function mimeOf(name: string): string {
-  return MIME[/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? "application/octet-stream"
 }
 
 const GET_FILE_DESCRIPTION = [
@@ -1025,7 +992,7 @@ export function registerThreadTools(
       WORK_DESCRIPTION,
       workInputSchema,
       write(true),
-      (a) => handleWork(getToken, baseUrl, a),
+      (a) => handleWork(getToken, baseUrl, a, { localFiles: opts.localFiles }),
     ],
     [
       "talonic_thread_work_session",

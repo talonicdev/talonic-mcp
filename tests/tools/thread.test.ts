@@ -153,6 +153,22 @@ describe("thread tool handlers", () => {
     expect(form.get("text")).toBe("my receipt")
   })
 
+  it("rejects damaged inline files before posting any part of the message", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    for (const content_base64 of ["c2F!t", "c2Ftc", "YQ==Yg==", "YQ="]) {
+      const result = await handleSendFiles(token, undefined, {
+        files: [
+          { filename: "one.txt", content_base64: "eA==" },
+          { filename: "two.txt", content_base64 },
+        ],
+      })
+      expect(result.isError).toBe(true)
+      expect(result.content[0]!.text).toMatch(/base64/)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("given a path it cannot read, asks for an upload link and returns one command that hands the files in", async () => {
     const call = stub({
       upload_url: "https://api.talonic.com/v1/thread/hand-in/tok",
