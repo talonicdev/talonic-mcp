@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Fixed
+
+- When Tee accepts a message and checking the answer is temporarily interrupted, `talonic_thread_send` keeps the receipt, any answer already read and the cursor. Continue with `talonic_thread_events` without sending the message again.
+
 ## [0.1.186] - 2026-12-30
 
 ### Added

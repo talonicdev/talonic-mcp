@@ -63,6 +63,136 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe("waiting for a thread answer", () => {
+  const sent = {
+    event: { seq: 9, cycleId: "c1", actor: "user", kind: "message", body: "hi" },
+    replayed: false,
+  }
+  const reply = { seq: 10, cycleId: "c1", actor: "agent", kind: "message", body: "Answer" }
+  const idle = { seq: 11, cycleId: "c1", actor: "system", kind: "status", body: "idle" }
+  const busy = () => jsonResponse({ code: "RECORDS_UNAVAILABLE" }, 503)
+  const complete = () => jsonResponse({ events: [reply, idle], cursor: 11 })
+  const send = (signal?: AbortSignal) =>
+    handleSend(token, undefined, { text: "hi", idempotency_key: "once", wait_seconds: 10 }, signal)
+  const responses = (...pages: Response[]) => {
+    vi.useFakeTimers()
+    const request = vi.fn()
+    for (const page of pages) request.mockResolvedValueOnce(page)
+    vi.stubGlobal("fetch", request)
+    return request
+  }
+
+  it("retries only the signed read from the last confirmed cursor", async () => {
+    const request = responses(jsonResponse(sent), busy(), complete())
+    const pending = send()
+    await vi.advanceTimersByTimeAsync(3_100)
+    expect((await pending).structuredContent).toEqual({
+      ...sent,
+      answer: [reply],
+      cursor: 11,
+      done: true,
+    })
+    expect(request.mock.calls.map(([url, init]) => [init.method, url])).toEqual([
+      ["POST", "https://api.talonic.com/v1/thread/messages"],
+      ["GET", "https://api.talonic.com/v1/thread/events?after=9"],
+      ["GET", "https://api.talonic.com/v1/thread/events?after=9"],
+    ])
+    for (const [, init] of request.mock.calls)
+      expect(new Headers(init.headers).get("authorization")).toBe("Bearer tlnc_key")
+  })
+
+  it("keeps the receipt and partial answer when the retry also fails", async () => {
+    const other = { ...idle, cycleId: "another" }
+    const page = jsonResponse({ events: [reply, other], cursor: 11 })
+    const request = responses(jsonResponse(sent), page, busy(), busy())
+    const pending = send()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect((await pending).structuredContent).toEqual({
+      ...sent,
+      answer: [reply],
+      cursor: 11,
+      done: false,
+    })
+    expect(request).toHaveBeenCalledTimes(4)
+    for (const [url, init] of request.mock.calls.slice(2)) {
+      expect(init.method).toBe("GET")
+      expect(url).toMatch(/events\?after=11$/)
+    }
+  })
+
+  it("does not claim acceptance or repeat the write when the POST fails", async () => {
+    const request = responses(busy())
+    expect((await send()).isError).toBe(true)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves a rate-limited read for the caller without another request", async () => {
+    const request = responses(jsonResponse(sent), jsonResponse({}, 429))
+    const pending = send()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect((await pending).structuredContent).toEqual({
+      ...sent,
+      answer: [],
+      cursor: 9,
+      done: false,
+    })
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([401, 403])("keeps an HTTP %i refusal strict after a partial answer", async (status) => {
+    const request = responses(
+      jsonResponse(sent),
+      jsonResponse({ events: [reply], cursor: 10 }),
+      jsonResponse({}, status),
+    )
+    const pending = send()
+    await vi.advanceTimersByTimeAsync(10_000)
+    const out = await pending
+    expect(out.isError).toBe(true)
+    expect(out.structuredContent).toBeUndefined()
+    expect(out.content[0]!.text).toContain(`HTTP ${status}`)
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+
+  it("does not use evidence that arrived after the wait expired", async () => {
+    const request = responses(jsonResponse(sent))
+    let finish!: (response: Response) => void
+    const late = new Promise<Response>((resolve) => {
+      finish = resolve
+    })
+    request.mockReturnValueOnce(late)
+    const pending = send()
+    await vi.advanceTimersByTimeAsync(10_001)
+    finish(complete())
+    expect((await pending).structuredContent).toEqual({
+      ...sent,
+      answer: [],
+      cursor: 9,
+      done: false,
+    })
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it("honors cancellation before the send and while the answer is in flight", async () => {
+    const client = new AbortController()
+    const request = responses(jsonResponse(sent))
+    expect((await send(AbortSignal.abort())).isError).toBe(true)
+    expect(request).not.toHaveBeenCalled()
+    request.mockImplementationOnce(async () => {
+      client.abort()
+      return complete()
+    })
+    const pending = send(client.signal)
+    await vi.advanceTimersByTimeAsync(2_000)
+    const out = await pending
+    expect(out.isError).toBe(true)
+    expect(out.structuredContent).toBeUndefined()
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(request.mock.calls[0]![1].signal).toBe(client.signal)
+    expect(request.mock.calls[1]![1].signal.aborted).toBe(true)
+  })
+})
+
 describe("thread tool handlers", () => {
   it("state and events read the person's thread", async () => {
     const call = stub({ enabled: true, events: [], cursor: 3 })
