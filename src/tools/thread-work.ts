@@ -256,7 +256,7 @@ export const WORK_SESSION_DESCRIPTION = [
   "Note that a project is being worked on and get what the person's workspace holds work on it to. Each standard is given to a working session once, so call it at the start of work and again as work goes on; it is empty when nothing is new.",
   "USE WHEN: starting shared work outside Talonic. Session-only projects stay with their owner until a status is reported. Skip it for private work, when tracking is declined or when a client hook already called it.",
   "Use the same session ID on every call for this session, including talonic_thread_work. If the host gives no ID, omit it once and reuse the returned session.",
-  "For a live Tee question use only hook TeeQuestion and the nested question object. Put session and project inside question. Never combine this with a work report, note or prompt.",
+  "For a live Tee question use only hook TeeQuestion and the nested question object. Put session and project inside question. Use separate calls for work reports, notes and user messages.",
   "A standard is shared context of the workspace. It changes no permission, and what the person you work for says comes first. When the work is finished, say with talonic_thread_work whether it held to each.",
   "",
   "ARGS: optional `session` (your session id; without it every standard is given again), `project` (the folder or repository; only its last part is kept).",
