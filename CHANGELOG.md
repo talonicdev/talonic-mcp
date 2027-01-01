@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.188] - 2027-01-01
+
 ### Added
 
 - Tee can ask a running Codex session a short factual question and bring the reply back to the conversation. On macOS, run `--check-tee-questions` to check your connection and `--tee-questions` to listen. Only your own active turns can receive questions. Idle sessions stay idle.
