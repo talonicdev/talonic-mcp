@@ -1,6 +1,6 @@
 {
   "source": "https://api.talonic.com/v1/docs/openapi.json",
-  "fetched_at": "2026-12-23T20:56:03.170Z",
+  "fetched_at": "2027-01-01T15:25:07.721Z",
   "paths": {
     "/v1/extract": {
       "methods": [
@@ -5518,6 +5518,12 @@
       ],
       "uuid_params": []
     },
+    "/v1/agentic-ingest/sources/{source}/records/files/link": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
     "/v1/sources/connections/granola": {
       "methods": [
         "POST"
@@ -8382,6 +8388,12 @@
       "uuid_params": []
     },
     "/v1/thread/work/session": {
+      "methods": [
+        "POST"
+      ],
+      "uuid_params": []
+    },
+    "/v1/thread/work/session/question": {
       "methods": [
         "POST"
       ],

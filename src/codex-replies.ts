@@ -14,6 +14,9 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 const horizon = 120_000
 class ReadinessError extends Error {}
 
+// A definitive RPC rejection is different from losing the acknowledgement.
+export class CodexRejected extends Error {}
+
 type Signal = {
   client?: "claude" | "codex"
   channel?: string
@@ -27,7 +30,7 @@ type Rpc = (method: string, params: Record<string, unknown>) => Promise<any>
 
 // NodeTerm retains mapping files after a window closes. Require the local
 // account's live remote TUI too, even when Codex still has the thread loaded.
-function nodeTermIds() {
+export function nodeTermIds() {
   try {
     return new Set(
       readdirSync(
@@ -40,7 +43,7 @@ function nodeTermIds() {
   }
 }
 
-function attached(): string[] {
+export function attached(): string[] {
   const nodes = nodeTermIds()
   if (!nodes.size) return []
   const pids = execFileSync("/usr/bin/pgrep", ["-U", String(process.getuid!()), "-x", "codex"], {
@@ -64,7 +67,7 @@ function attached(): string[] {
 
 // One short-lived connection per poll. Never start, resume or subscribe to
 // a thread, respond to a server request, or override sandbox/approval options.
-async function connect() {
+export async function connect(questions = false) {
   const cfg = JSON.parse(
     execFileSync("codex", ["app-server", "daemon", "version"], {
       encoding: "utf8",
@@ -87,7 +90,8 @@ async function connect() {
       const timer = setTimeout(
         fail,
         method === "mcpServer/tool/call" &&
-          (params.arguments as { wait_for_reply?: boolean })?.wait_for_reply
+          ((params.arguments as { wait_for_reply?: boolean })?.wait_for_reply ||
+            (params.arguments as { question?: { wait?: boolean } })?.question?.wait)
           ? 13000
           : 10000,
       )
@@ -104,7 +108,12 @@ async function connect() {
         try {
           const row = JSON.parse(data.toString())
           if (row.id !== id || row.method) return
-          if (row.error || !row.result) return fail()
+          if (row.error && typeof row.error.code === "number") {
+            done()
+            reject(new CodexRejected("Codex rejected the request."))
+            return
+          }
+          if (!row.result || row.error) return fail()
           done()
           resolve(row.result)
         } catch {
@@ -122,7 +131,10 @@ async function connect() {
       socket.once("open", resolve)
       socket.once("error", reject)
     })
-    await rpc("initialize", { clientInfo: { name: "talonic_codex_replies", version: VERSION } })
+    await rpc("initialize", {
+      clientInfo: { name: "talonic_codex_replies", version: VERSION },
+      ...(questions ? { capabilities: { experimentalApi: true } } : {}),
+    })
     socket.send(JSON.stringify({ jsonrpc: "2.0", method: "initialized", params: {} }))
     return { rpc, close: () => socket.close() }
   } catch (e) {
@@ -131,7 +143,14 @@ async function connect() {
   }
 }
 
-async function configured(rpc: Rpc, threadId: string) {
+export type ConnectionIssue = "connection" | "tool" | "hook"
+
+export async function configured(
+  rpc: Rpc,
+  threadId: string,
+  questions = false,
+  issue?: (reason: ConnectionIssue) => void,
+) {
   const status = await rpc("mcpServerStatus/list", {
     threadId,
     serverName: "talonic",
@@ -142,10 +161,16 @@ async function configured(rpc: Rpc, threadId: string) {
     server?.authStatus !== "oAuth" ||
     server.httpUrl !== "https://mcp.talonic.com/mcp" ||
     !server.tools?.talonic_thread_work_read
-  )
+  ) {
+    issue?.("connection")
     return false
+  }
+  if (questions && !server.tools?.talonic_thread_work_session?.inputSchema?.properties?.question) {
+    issue?.("tool")
+    return false
+  }
   const hooks = await rpc("hooks/list", { threadId })
-  return hooks.data.some((entry: any) =>
+  const trusted = hooks.data.some((entry: any) =>
     entry.hooks.some(
       (h: any) =>
         h.enabled === true &&
@@ -156,6 +181,8 @@ async function configured(rpc: Rpc, threadId: string) {
         h.tool === "talonic_thread_work_session",
     ),
   )
+  if (!trusted) issue?.("hook")
+  return trusted
 }
 
 function extras(data: any): Signal[] {
@@ -262,7 +289,7 @@ export function claimReply(
 }
 
 type Listener = Awaited<ReturnType<typeof watchClaude>>
-function interactive(t: any, id: string) {
+export function interactive(t: any, id: string) {
   return (
     t?.id === id &&
     t.sessionId === id &&
@@ -274,7 +301,13 @@ function interactive(t: any, id: string) {
   )
 }
 
-async function candidates(rpc: Rpc, loaded: string[], windows: () => string[], all: boolean) {
+export async function candidates(
+  rpc: Rpc,
+  loaded: string[],
+  windows: () => string[],
+  all: boolean,
+  active?: Set<string>,
+) {
   const attachedIds = windows()
   if (!all) return attachedIds.filter((id) => uuid.test(id) && loaded.includes(id))
   const nodes = nodeTermIds()
@@ -284,14 +317,17 @@ async function candidates(rpc: Rpc, loaded: string[], windows: () => string[], a
   const open = new Set<string>()
   await acrossSessions(available, async (threadId) => {
     const t = await rpc("thread/read", { threadId, includeTurns: false }).catch(() => null)
-    if (interactive(t?.thread, threadId)) open.add(threadId)
+    if (!interactive(t?.thread, threadId)) return
+    open.add(threadId)
+    if (t.thread.status?.type === "active" && t.thread.status.activeFlags?.length === 0)
+      active?.add(threadId)
   })
   return available.filter((id) => open.has(id))
 }
 
 // Finish unrelated handoffs even if one RPC fails. Never close the shared
 // connection while another worker still owns a claimed instruction.
-async function acrossSessions<T>(items: T[], handle: (item: T) => Promise<void>) {
+export async function acrossSessions<T>(items: T[], handle: (item: T) => Promise<void>) {
   let index = 0
   let failure: unknown
   await Promise.all(

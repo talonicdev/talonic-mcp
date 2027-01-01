@@ -9,6 +9,7 @@
  * @internal
  */
 
+import { codexQuestions } from "./codex-questions.js"
 import { codexReplies } from "./codex-replies.js"
 import { readFileSync, realpathSync } from "node:fs"
 import { fileURLToPath } from "node:url"
@@ -71,6 +72,8 @@ USAGE
                                        Compare local files offline (0 matched, 2 review or empty, 1 error)
   Append --review for plain text or --recipe-only for replay JSON to either CSV command.
   talonic-mcp --check file.json        Rerun a saved table comparison, returning JSON
+  talonic-mcp --check-tee-questions    Check live Codex question delivery without sending a question
+  talonic-mcp --tee-questions          Allow questions during active Codex turns only (may use credits)
   talonic-mcp --check-tee-replies      Check the listener, Claude Code and each Codex terminal without starting work
   talonic-mcp --tee-replies            Listen for new Tee replies in Codex and Claude Code (may incur costs)
   talonic-mcp --check-claude-replies   Check Tee connectivity using TALONIC_API_KEY
@@ -130,6 +133,10 @@ export async function main(
     return 0
   }
 
+  if (argv[0] === "--check-tee-questions" || argv[0] === "--tee-questions") {
+    if (argv.length !== 1) return 1
+    return codexQuestions(argv[0] === "--tee-questions", out, err)
+  }
   if (/^--(check-)?(tee|claude)-replies$/.test(argv[0] ?? "")) {
     if (argv.length !== 1) return 1
     const claude = argv[0]!.includes("claude")
