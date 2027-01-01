@@ -1,7 +1,8 @@
 import { addApp } from "../app-creation-guide.js"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, probeAccessState, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
+import { apiJson, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
+import { appAvailability } from "./_app-modes.js"
 import { screenManifest } from "./apps.js"
 import { ApiHttpError, zUuid, type ToolResult } from "./_shared.js"
 
@@ -799,5 +800,5 @@ export const APPS_TOOLSET_TOOLS = [
  * @internal
  */
 export function probeAppsToolsetAccess(token: string, baseUrl?: string): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, "/v1/apps")
+  return appAvailability(token, baseUrl).then((app) => app.read)
 }

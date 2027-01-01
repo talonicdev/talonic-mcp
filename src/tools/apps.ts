@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
 import { apiJson, probeAccessState, runTool, type ProbeAnswer } from "./_http.js"
+import { appAvailability } from "./_app-modes.js"
 import type { ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
 
@@ -193,10 +194,7 @@ export function registerAppsTools(
  * @internal
  */
 export function probeExternalAppsInUse(token: string, baseUrl?: string): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, "/v1/apps", (body) => {
-    const apps = (body as { apps?: AppManifest[] } | null)?.apps
-    return Array.isArray(apps) && apps.some((a) => a?.mode === "external")
-  })
+  return appAvailability(token, baseUrl).then((app) => app.external)
 }
 
 /**
