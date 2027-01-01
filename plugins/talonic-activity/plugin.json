@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "talonic-activity",
-  "version": "0.2.2",
-  "description": "Optional activity for Codex. Connect Talonic Agent first. Sends the folder, session ID, prompt and patch events, and the final reply. Shell approvals include the command. Answer in Talonic, Slack or Telegram while away. Other approvals stay in Codex.",
+  "version": "0.2.3",
+  "description": "Optional activity for Codex. Connect Talonic Agent first. Sends the folder, session and turn IDs, prompt and patch events, and the final reply. Shell approvals include the command. Answer in Talonic, Slack or Telegram while away. Other approvals stay in Codex.",
   "author": { "name": "Talonic GmbH", "url": "https://talonic.com" },
   "extensions": {
     "com.openai": {

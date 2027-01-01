@@ -513,7 +513,7 @@ Use `session_name` for a title such as “🎼 Spring Recital”. The title can 
 
 #### Let Tee ask a running Codex session
 
-On macOS, sign in with the hosted Talonic connection and trust the Talonic Activity hook. Keep your interactive Codex session open with the local Codex daemon. Your workspace needs live questions enabled. Check availability first. The first command sends no question. The second listens until you press Control-C and can use Codex credits.
+On macOS, sign in with the hosted Talonic connection. Install Talonic Activity 0.2.3 or later from the Talonic marketplace. Open a fresh session and review the hook in `/hooks`. Refresh Talonic in `/mcp` if the setup check reports an older connection. Keep your interactive Codex session open with the local Codex daemon. Your workspace needs live questions enabled. Check availability first. The first command sends no question. The second listens until you press Control-C and can use Codex credits.
 
 ```sh
 npx --package @talonic/mcp@latest talonic-mcp --check-tee-questions

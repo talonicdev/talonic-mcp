@@ -138,13 +138,19 @@ for (const [name, host] of [
       expect(
         expand(host, hook, {
           prompt: "private",
+          turn_id: "t1",
           tool_name: host === codex ? "apply_patch" : "Edit",
           tool_input: { command: "private" },
         }),
       ).toEqual([
         {
           name: "talonic_thread_work_session",
-          arguments: { session: "s1", project: session.cwd, hook },
+          arguments: {
+            session: "s1",
+            project: session.cwd,
+            hook,
+            ...(host === codex && hook === "UserPromptSubmit" ? { turn_id: "t1" } : {}),
+          },
         },
       ])
     }

@@ -292,7 +292,7 @@ const verify: DocBlock[] = [
   },
   {
     type: "paragraph",
-    text: "On a Mac, open your Codex terminal on the local Codex daemon. Sign in to hosted Talonic, turn on session tracking and trust the Talonic Activity hook. Check the connection from another terminal. This check sends no questions.",
+    text: "On a Mac, open your Codex terminal on the local Codex daemon. Sign in to hosted Talonic and turn on session tracking. Install Talonic Activity 0.2.3 or later. Open a fresh session and review the prompt hook in /hooks. The hook sends the session and turn IDs to the connector so a question from Tee stays in the same turn. It omits your prompt text. Check the connection from another terminal. This check sends no questions.",
   },
   {
     type: "code",

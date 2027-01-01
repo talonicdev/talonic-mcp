@@ -7596,6 +7596,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "notForOpenAi": false,
     "params": [
       {
+        "name": "turn_id",
+        "type": "string",
+        "required": false,
+        "description": "Only the Codex UserPromptSubmit hook supplies the current turn id. Never send prompt text."
+      },
+      {
         "name": "question",
         "type": "object",
         "required": false,

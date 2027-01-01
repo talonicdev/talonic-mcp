@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Fixed
+
+- Talonic Activity 0.2.3 and the live question listener recognize Tee’s notice inside the current Codex turn. It leaves your activity time, decisions and notes alone. Refresh the hosted Talonic connection and review the updated hook in a fresh Codex session.
+
 ## [0.1.188] - 2027-01-01
 
 ### Added

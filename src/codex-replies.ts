@@ -145,6 +145,22 @@ export async function connect(questions = false) {
 
 export type ConnectionIssue = "connection" | "tool" | "hook"
 
+// Only a trusted, versioned Talonic Activity release with a turn-aware
+// prompt hook can distinguish our notice from a new user prompt. Read
+// only the registration reported by Codex. Never open a hook file.
+function turnAware(path: unknown) {
+  if (typeof path !== "string") return false
+  const version = /\/talonic-mcp\/talonic-activity\/(\d+)\.(\d+)\.(\d+)\/codex\/hooks\.json$/.exec(
+    path,
+  )
+  if (!version) return false
+  return (
+    Number(version[1]) > 0 ||
+    Number(version[2]) > 2 ||
+    (Number(version[2]) === 2 && Number(version[3]) >= 3)
+  )
+}
+
 export async function configured(
   rpc: Rpc,
   threadId: string,
@@ -165,7 +181,8 @@ export async function configured(
     issue?.("connection")
     return false
   }
-  if (questions && !server.tools?.talonic_thread_work_session?.inputSchema?.properties?.question) {
+  const inputs = server.tools?.talonic_thread_work_session?.inputSchema?.properties
+  if (questions && (!inputs?.question || !inputs.turn_id)) {
     issue?.("tool")
     return false
   }
@@ -177,6 +194,7 @@ export async function configured(
         h.trustStatus === "trusted" &&
         h.pluginId === "talonic-activity@talonic-mcp" &&
         h.eventName === "userPromptSubmit" &&
+        (!questions || turnAware(h.sourcePath)) &&
         h.server === "talonic" &&
         h.tool === "talonic_thread_work_session",
     ),
