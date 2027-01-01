@@ -287,6 +287,36 @@ const verify: DocBlock[] = [
   {
     type: "heading",
     level: 3,
+    id: "tee-questions",
+    text: "Ask a running Codex session a question",
+  },
+  {
+    type: "paragraph",
+    text: "On a Mac, open your Codex terminal on the local Codex daemon. Sign in to hosted Talonic, turn on session tracking and trust the Talonic Activity hook. Check the connection from another terminal. This check sends no questions.",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Check live questions",
+    code: "npx -y @talonic/mcp@latest --check-tee-questions",
+  },
+  {
+    type: "code",
+    language: "bash",
+    title: "Listen for new questions until you press Control-C",
+    code: "npx -y @talonic/mcp@latest --tee-questions",
+  },
+  {
+    type: "paragraph",
+    text: "Ask Tee to check with a specific session, for example “Ask my running Codex session for the billing dashboard who owns that project.” Tee can ask one of your own sessions for a fact it already knows. The session sees a notice during its current turn and can reply once or decline. This may use model credits. An idle session stays idle.",
+  },
+  {
+    type: "paragraph",
+    text: "Tee waits up to 15 seconds for pickup and up to 75 seconds in total for a short answer. If Tee cannot confirm an answer, check that the same turn is still running and the listener is connected. A question grants no permission to open files, execute commands or change a project.",
+  },
+  {
+    type: "heading",
+    level: 3,
     id: "tee-replies",
     text: "Keep work moving with Tee",
   },

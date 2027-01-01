@@ -511,6 +511,17 @@ For explicit tracking, call `talonic_thread_work_session` with a project label. 
 
 Use `session_name` for a title such as “🎼 Spring Recital”. The title can change without redirecting replies. If you omit it, Talonic can infer a name from the session’s final message. When only the person can take the next step, a blocked report can include `user_action`. For example, “Reply here with your vocal range so I can transpose the score.” The end-of-turn card can then accept a typed reply without suggesting unrelated actions.
 
+#### Let Tee ask a running Codex session
+
+On macOS, sign in with the hosted Talonic connection and trust the Talonic Activity hook. Keep your interactive Codex session open with the local Codex daemon. Your workspace needs live questions enabled. Check availability first. The first command sends no question. The second listens until you press Control-C and can use Codex credits.
+
+```sh
+npx --package @talonic/mcp@latest talonic-mcp --check-tee-questions
+npx --package @talonic/mcp@latest talonic-mcp --tee-questions
+```
+
+In Talonic, try “Ask my running Inventory session who owns the rollout.” Tee can ask one short factual question and bring back the answer in the same chat. The session may decline. If it is idle, waiting for approval or no longer on that turn, Tee cannot wake it with a question. You can still ask Tee to leave a note separately.
+
 ### Hosted MCP
 
 ```jsonc
