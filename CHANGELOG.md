@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Changed
+
+- App discovery shares one pending read across the builder, external app and mining checks for the same credential and API. Older platforms can still return full manifests. Tool calls keep their existing access checks.
+
 ## [0.1.188] - 2027-01-01
 
 ### Added
