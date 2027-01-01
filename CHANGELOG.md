@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+## [0.1.187] - 2027-01-01
+
 ### Changed
 
 - Tee returns tool results without waiting for optional activity updates. When the service is busy, it can skip some activity counts. Explicit work updates still wait for confirmation.
