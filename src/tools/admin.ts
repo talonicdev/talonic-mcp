@@ -1,5 +1,13 @@
 import { z } from "zod"
-import { workspaceSchema, zUuid } from "./_shared.js"
+import {
+  ApiHttpError,
+  toolError,
+  jsonOk,
+  workspaceSchema,
+  zUuid,
+  type ToolResult,
+} from "./_shared.js"
+import { apiJson, runTool } from "./_http.js"
 import { READ, describe, write, type ToolGroup } from "./_groups.js"
 
 /**
@@ -62,12 +70,36 @@ const REVOKE_KEY = describe({
 })
 
 const GET_ACCOUNT = describe({
-  what: "The workspace's account snapshot: plan (`tier`), status, credit balance (EUR) with any monthly allowance, daily request limits per area and today's usage against them.",
-  use: "checking the destination workspace before writing, plan, limits or today's request counts, e.g. before a large batch or after a 429.",
+  what: "Confirm the connected workspace or read the full account snapshot.",
+  use: "before a change or after reconnecting, compare the workspace id to the intended one. Stop if it differs. If you have no trusted id, confirm the destination with the user first. Names can repeat.",
   not: "credit spend by function (talonic_get_usage); buying credits (talonic_get_billing_upgrade_link).",
+  args: 'Use view="workspace" for just the workspace id and name. Omit view for the full report.',
   returns:
-    "{ workspace { id, name }, tier, status, email_domain, created_at, credits { balance, currency, monthly_allowance, tier_resets_at }, daily_limits { extract, platform, ingest, operations }, usage_today { extract, platform, ingest, operations } }.",
+    "{ workspace { id, name } }. The full report adds tier, status, email_domain, created_at, credits (EUR), daily_limits and usage_today.",
 })
+
+// Older servers may ignore view and send the whole report. Project both the
+// text and the structured response from the same validated workspace.
+const destination = z.object({
+  workspace: workspaceSchema.unwrap().extend({
+    id: z.string().refine((id) => id.length > 0 && id === id.trim() && id.toLowerCase() !== "all"),
+  }),
+})
+
+async function workspaceOnly(token: () => string, baseUrl?: string): Promise<ToolResult> {
+  const unconfirmed = "Workspace unconfirmed. Stop before sending data or making changes."
+  try {
+    const data = await apiJson(token, baseUrl, "GET", "/v1/account", {
+      params: { view: "workspace" },
+    })
+    const result = destination.safeParse(data)
+    return result.success ? jsonOk(result.data) : toolError(new Error(unconfirmed))
+  } catch (err) {
+    // A proxy can echo part of a report in an error, including invalid JSON.
+    if (err instanceof ApiHttpError) return toolError(new ApiHttpError(err.status, unconfirmed))
+    return toolError(new Error(unconfirmed))
+  }
+}
 
 const LIST_WEBHOOKS = describe({
   what: "List the workspace's webhook configurations: target URL, subscribed event types, active state, the source they are limited to (if any). Never returns signing secrets.",
@@ -179,7 +211,14 @@ export const adminGroup: ToolGroup = {
       title: "Account snapshot",
       description: GET_ACCOUNT,
       route: "GET /v1/account",
-      inputSchema: {},
+      inputSchema: {
+        view: z.literal("workspace").optional().describe("Return only workspace id and name."),
+      },
+      query: ["view"],
+      handler: ({ getToken, baseUrl }, args) =>
+        args["view"] === undefined
+          ? runTool(() => apiJson(getToken, baseUrl, "GET", "/v1/account"))
+          : workspaceOnly(getToken, baseUrl),
       outputSchema: {
         workspace: workspaceSchema,
         tier: z.string().optional(),

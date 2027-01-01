@@ -4152,7 +4152,15 @@
       },
       {
         "type": "paragraph",
-        "text": "Plan (`tier`), status, credit balance in EUR, daily request limits and today's usage against them."
+        "text": "On the hosted server, a workspace reader can see the account tool once the account check succeeds, even when API key management is unavailable. Each call checks access again."
+      },
+      {
+        "type": "paragraph",
+        "text": "Before sending data or making a change, call `talonic_get_account` with `{\"view\":\"workspace\"}`. It returns only the connected workspace id and name. Compare the id privately with the intended destination. Names can repeat. If the destination differs, the answer is missing or the tool reports an error, stop. A tool list alone cannot confirm the destination."
+      },
+      {
+        "type": "paragraph",
+        "text": "Use `{}` for the full report, including plan (`tier`), status, credit balance in EUR, daily request limits and today's usage. Older versions may offer only the full report. Keep its details out of chat."
       },
       {
         "type": "heading",
