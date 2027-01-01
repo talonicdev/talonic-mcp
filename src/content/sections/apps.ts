@@ -71,7 +71,7 @@ export const sections: RawSection[] = [
       {
         question: "When is this tool listed?",
         answer:
-          "When the credential can read the workspace's apps. The platform checks the caller's role, per-app access and key scopes on every call.",
+          "This tool appears when your connection can read the workspace's apps. The connector can check that permission and which app types are available in one request. Talonic still checks your role, access to the app and key scopes on every call.",
       },
     ],
   },
