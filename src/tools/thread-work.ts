@@ -305,9 +305,7 @@ export const workSessionInputSchema = {
     .min(1)
     .max(200)
     .optional()
-    .describe(
-      "Only the Codex UserPromptSubmit hook supplies the current turn id. Never send prompt text.",
-    ),
+    .describe("Talonic Activity supplies the current Codex turn ID. Leave out all message text."),
   question: questionStep
     .optional()
     .describe(

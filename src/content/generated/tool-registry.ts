@@ -7599,7 +7599,7 @@ export const TOOL_REGISTRY: RegistryTool[] = [
         "name": "turn_id",
         "type": "string",
         "required": false,
-        "description": "Only the Codex UserPromptSubmit hook supplies the current turn id. Never send prompt text."
+        "description": "Talonic Activity supplies the current Codex turn ID. Leave out all message text."
       },
       {
         "name": "question",
