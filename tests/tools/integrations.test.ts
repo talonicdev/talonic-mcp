@@ -1,3 +1,5 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js"
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { CREDENTIAL_CONNECTORS, probeIntegrationsAccess } from "../../src/tools/integrations"
 import { createServer } from "../../src/server-factory"
@@ -235,6 +237,151 @@ describe("integrations tools", () => {
       expect(call(), name).toMatchObject({ url, method, auth: "Bearer tlnc_test" })
       expect(call().body, name).toEqual(body)
     }
+  })
+
+  describe("the schedule view of connected sources", () => {
+    const source = {
+      id: CONN,
+      type: "google_drive",
+      name: "Sample Drive",
+      status: "active",
+      sync: {
+        interval: "hourly",
+        status: "idle",
+        last_synced_at: "2026-11-25T12:00:00Z",
+        last_successful_read_at: "2026-11-25T11:59:54Z",
+        last_successful_read_status: "recorded",
+        scan_outcome: "partial",
+        failed_imports: "left_out",
+        backfill_pending: false,
+      },
+      health: { state: "healthy" },
+    }
+    const read = (args: Record<string, unknown> = { view: "schedule" }) =>
+      tools().talonic_sources_connections.handler(args)
+
+    it("asks for the view once and returns it", async () => {
+      const failing = {
+        ...source,
+        name: null,
+        sync: { interval: "off", status: null, last_synced_at: null, last_successful_read_at: null,
+          last_successful_read_status: "unavailable", backfill_pending: true },
+        health: { state: "failing", code: "access_denied" },
+      }
+      const body = { view: "schedule", data: [source, failing] }
+      const call = stub(body)
+      const res = await read()
+      expect(call()).toMatchObject({
+        url: `${API}/sources/connections?view=schedule`,
+        method: "GET",
+        auth: "Bearer tlnc_test",
+        count: 1,
+      })
+      expect(res.isError).toBeUndefined()
+      expect(res.structuredContent).toEqual(body)
+      expect(JSON.parse(res.content[0].text)).toEqual(body)
+    })
+
+    it("keeps an empty list", async () => {
+      stub({ view: "schedule", data: [] })
+      expect((await read()).structuredContent).toEqual({ view: "schedule", data: [] })
+    })
+
+    it("drops every field outside the view", async () => {
+      stub({
+        view: "schedule",
+        total: 7,
+        data: [
+          {
+            ...source,
+            connected_by: "person@example.test",
+            document_count: 7,
+            sync: { ...source.sync, last_error: "raw provider text" },
+            health: { ...source.health, message: "raw provider text", grants: ["a"] },
+          },
+        ],
+      })
+      const res = await read()
+      expect(res.structuredContent).toEqual({ view: "schedule", data: [source] })
+      expect(JSON.parse(res.content[0].text)).toEqual({ view: "schedule", data: [source] })
+    })
+
+    it.each([
+      ["the full list of an earlier API version", { data: [{ ...source, connected_by: "x" }] }],
+      ["an empty list without the view", { data: [] }],
+      ["another view", { view: "full", data: [source] }],
+      ["no body", undefined],
+    ])("refuses %s and does not show it", async (_label, body) => {
+      const call = stub(body)
+      const res = await read()
+      expect(res.isError).toBe(true)
+      expect(res.structuredContent).toBeUndefined()
+      expect(res.content[0].text).toContain("did not confirm the schedule view")
+      expect(res.content[0].text).not.toContain("Sample Drive")
+      expect(call().count).toBe(1)
+    })
+
+    it.each([
+      ["no data", { view: "schedule" }],
+      ["recorded without a time", { view: "schedule", data: [{ ...source, sync: { ...source.sync, last_successful_read_at: null } }] }],
+      ["unavailable with a time", { view: "schedule", data: [{ ...source, sync: { ...source.sync, last_successful_read_status: "unavailable" } }] }],
+      ["invalid time", { view: "schedule", data: [{ ...source, sync: { ...source.sync, last_successful_read_at: "yesterday" } }] }],
+      [
+        "a source without sync",
+        { view: "schedule", data: [source, { ...source, sync: undefined }] },
+      ],
+      [
+        "a source without a sync time field",
+        {
+          view: "schedule",
+          data: [{ ...source, sync: { ...source.sync, last_synced_at: undefined } }],
+        },
+      ],
+    ])("refuses a view with %s instead of a partial list", async (_label, body) => {
+      stub(body)
+      const res = await read()
+      expect(res.isError).toBe(true)
+      expect(res.content[0].text).toContain("incomplete schedule view")
+      expect(res.content[0].text).not.toContain("Sample Drive")
+    })
+
+    it("passes on a refusal of the platform", async () => {
+      stub({ error: "forbidden" }, 403)
+      const res = await read()
+      expect(res.isError).toBe(true)
+      expect(res.content[0].text).toContain("403")
+    })
+
+    it("leaves the default answer as it is", async () => {
+      const body = { data: [{ ...source, connected_by: "person@example.test" }], extra: true }
+      const call = stub(body)
+      const res = await read({})
+      expect(call().url).toBe(`${API}/sources/connections`)
+      expect(res.structuredContent).toEqual(body)
+    })
+
+    it("refuses an unknown view before any call, in the handler and through a client", async () => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+      const res = await read({ view: "full" })
+      expect(res.isError).toBe(true)
+      expect(res.content[0].text).toContain('unknown view "full"')
+
+      const server = createServer({ apiKey: "tlnc_test", includeIntegrationsTools: true })
+      const client = new Client({ name: "test", version: "0" })
+      const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
+      await Promise.all([server.connect(serverSide), client.connect(clientSide)])
+      try {
+        const refused = await client
+          .callTool({ name: "talonic_sources_connections", arguments: { view: "full" } })
+          .catch(() => ({ isError: true }))
+        expect(refused.isError).toBe(true)
+      } finally {
+        await client.close()
+        await server.close()
+      }
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
   })
 
   it("sync now accepts a 202 with no body", async () => {

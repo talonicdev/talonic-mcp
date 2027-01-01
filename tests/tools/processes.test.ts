@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { z } from "zod"
 import { probeProcessesAccess } from "../../src/tools/processes"
 import { createServer } from "../../src/server-factory"
 import { processesAccessCached } from "../../src/http-server"
@@ -53,6 +54,7 @@ describe("talonic_process_* tools", () => {
         "talonic_process_create",
         "talonic_process_delete",
         "talonic_process_get",
+        "talonic_process_history",
         "talonic_process_item",
         "talonic_process_list",
         "talonic_process_mailbox_ownership",
@@ -127,6 +129,81 @@ describe("talonic_process_* tools", () => {
     })
   })
 
+  describe("deciding on the openings the user reviewed", () => {
+    const base = { process_id: PROC, run_id: RUN, step_id: "check" }
+    const items = ["a", "b", "c"]
+    const revisions = { a: "rev-a", b: "rev-b", c: "rev-c" }
+
+    it("reserves whole-step signing for omission of both selection fields", async () => {
+      const call = stub({ released: 3, alreadySigned: 0 })
+      const result = await tools().talonic_process_sign.handler(base)
+      expect(result.isError).toBeFalsy()
+      expect(call()).toMatchObject({ body: {}, count: 1 })
+    })
+
+    it.each(["sign", "send_back"])("preserves revisions and mixed %s receipts", async (name) => {
+      const choice = name === "sign" ? { decision: "Pay" } : { reason: "Correct the invoice" }
+      const outcome = name === "sign" ? { released: 1 } : { sentBack: 1 }
+      const receipt = { ...outcome, stale: 1, alreadySigned: 1 }
+      const call = stub(receipt)
+      const body = { items, revisions, ...choice }
+      const tool = tools()[`talonic_process_${name}`]
+      const parsed = tool.inputSchema.parse({ ...base, ...body })
+      const result = await tool.handler(parsed)
+      expect(call()).toMatchObject({ body, count: 1 })
+      expect(result.structuredContent).toEqual(receipt)
+    })
+
+    it.each(["sign", "send_back"])("refuses incomplete selections locally on %s", async (name) => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal("fetch", fetchMock)
+      const tool = tools()[`talonic_process_${name}`]
+      const selection = { ...base, ...(name === "send_back" ? { reason: "Missing receipt" } : {}) }
+      for (const fields of [
+        { items: [] },
+        { items: null },
+        { items: [" "] },
+        { revisions },
+        { items, revisions: {} },
+        { items, revisions: { a: "1" } },
+        { items, revisions: { ...revisions, c: " " } },
+        { items, revisions: { ...revisions, d: "4" } },
+        { items, revisions: null },
+        { items, revisions: { ...revisions, c: "x".repeat(201) } },
+        ...(name === "send_back" ? [{ items, reason: " " }, {}] : []),
+      ]) {
+        const result = await tool.handler({ ...selection, ...fields })
+        expect(result.isError).toBe(true)
+      }
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it.each(["sign", "send_back"])(
+      "checks history before repeating an uncertain %s",
+      async (name) => {
+        for (const answer of [
+          async () => jsonResponse({}, 502),
+          async () => jsonResponse({}, 408),
+          async () => jsonResponse({}),
+          async () => Promise.reject(new TypeError("fetch failed")),
+        ]) {
+          const request = vi.fn().mockImplementation(answer)
+          vi.stubGlobal("fetch", request)
+          const result = await tools()[`talonic_process_${name}`].handler({
+            ...base,
+            items,
+            revisions,
+            reason: "Check total",
+          })
+          expect(result.isError).toBe(true)
+          expect(result.content[0].text).toContain("talonic_process_history")
+          expect(result.content[0].text).not.toMatch(/retry once/i)
+          expect(request).toHaveBeenCalledTimes(1)
+        }
+      },
+    )
+  })
+
   it("reads status and items of a run together, and filters runs", async () => {
     const call = stub({})
     await tools().talonic_process_status.handler({ process_id: PROC, run_id: RUN })
@@ -152,13 +229,14 @@ describe("talonic_process_* tools", () => {
 
   it("marks the new reads read-only, and what changes live work or cannot be undone as destructive", () => {
     const t = tools()
-    for (const n of ["get", "check", "versions", "item", "setup"])
+    for (const n of ["get", "check", "versions", "item", "setup", "history"])
       expect(t[`talonic_process_${n}`].annotations.readOnlyHint, n).toBe(true)
-    for (const n of ["create", "change", "test_run", "retry", "send_back", "mailbox_ownership"]) {
+    for (const n of ["create", "change", "test_run", "send_back", "mailbox_ownership"]) {
       expect(t[`talonic_process_${n}`].annotations.readOnlyHint, n).toBe(false)
       expect(t[`talonic_process_${n}`].annotations.destructiveHint, n).toBe(false)
     }
-    for (const n of ["publish", "rollback", "delete", "address"])
+    // A retry sends mail and calls systems again, which cannot be taken back.
+    for (const n of ["publish", "rollback", "delete", "address", "retry", "retry_item"])
       expect(t[`talonic_process_${n}`].annotations.destructiveHint, n).toBe(true)
   })
 
@@ -330,7 +408,6 @@ describe("talonic_process_* tools", () => {
       "examples",
       "script_draft",
       "script_test",
-      "retry_item",
       "build_lookup_data",
     ]) {
       expect(t[`talonic_process_${n}`].annotations.readOnlyHint, n).toBe(false)
@@ -434,20 +511,39 @@ describe("talonic_process_* tools", () => {
       ],
       [
         "group",
-        { name: "Finance", member_ids: [G] },
+        { name: "Finance", member_ids: [G], confirmed: true },
         "POST",
         `${API}/groups`,
         { name: "Finance", member_ids: [G] },
       ],
-      ["group", { group_id: G, delete: true }, "DELETE", `${API}/groups/${G}`, undefined],
       [
         "group",
-        { group_id: G, member_ids: [G] },
+        { group_id: G, delete: true, confirmed: true, expected_revision: "1".repeat(64) },
+        "DELETE",
+        `${API}/groups/${G}?expected_revision=${"1".repeat(64)}`,
+        undefined,
+      ],
+      [
+        "group",
+        { group_id: G, member_ids: [G], confirmed: true, expected_revision: "2".repeat(64) },
         "PUT",
         `${API}/groups/${G}/members`,
-        { member_ids: [G] },
+        { member_ids: [G], expected_revision: "2".repeat(64) },
       ],
-      ["group", { group_id: G, name: "Ops" }, "PATCH", `${API}/groups/${G}`, { name: "Ops" }],
+      [
+        "group",
+        { group_id: G, name: "Ops", confirmed: true, expected_revision: "3".repeat(64) },
+        "PATCH",
+        `${API}/groups/${G}`,
+        { name: "Ops", expected_revision: "3".repeat(64) },
+      ],
+      ...(["add", "remove"] as const).map((action) => [
+        "group",
+        { group_id: G, member_id: PROC, action, confirmed: true, expected_revision: "4".repeat(64) },
+        "PATCH",
+        `${API}/groups/${G}/members`,
+        { member_id: PROC, action, expected_revision: "4".repeat(64) },
+      ] as [string, Record<string, unknown>, string, string, unknown]),
       ["build_lookup_data", {}, "POST", `${API}/lookup-data/build`, undefined],
     ]
     for (const [name, args, method, url, body] of cases) {
@@ -459,15 +555,29 @@ describe("talonic_process_* tools", () => {
     }
   })
 
-  it("renames and changes members of a group in two calls, and refuses empty or conflicting arguments", async () => {
+  it("sends nothing before review, on stale inputs or when two changes are mixed", async () => {
     const G = "33333333-3333-4333-8333-333333333333"
-    const call = stub({})
-    await tools().talonic_process_group.handler({ group_id: G, name: "Ops", member_ids: [] })
-    expect([call(0).method, call(1).method, call(1).url]).toEqual([
-      "PATCH",
-      "PUT",
-      `${API}/groups/${G}/members`,
-    ])
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}))
+    vi.stubGlobal("fetch", fetchMock)
+    const reviewed = { group_id: G, confirmed: true, expected_revision: "1".repeat(64) }
+    for (const args of [
+      { name: "Ops" },
+      { ...reviewed, confirmed: false, name: "Ops" },
+      { ...reviewed, delete: true, expected_revision: undefined },
+      { ...reviewed, name: "Ops", member_ids: [] },
+      { ...reviewed, action: "remove", member_id: PROC, delete: true },
+      { ...reviewed, action: "add" },
+      { ...reviewed, action: "remove", member_id: PROC, expected_revision: null },
+      { ...reviewed, group_id: undefined, name: "Ops" },
+      { ...reviewed, name: "Ops", expected_revision: ["1".repeat(64)] },
+    ]) {
+      expect((await tools().talonic_process_group.handler(args)).isError).toBe(true)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("refuses empty or conflicting arguments", async () => {
+    const G = "33333333-3333-4333-8333-333333333333"
     stub({})
     for (const [name, args] of [
       ["group", { group_id: G }],
@@ -479,6 +589,153 @@ describe("talonic_process_* tools", () => {
       expect(out.isError, name).toBe(true)
     }
   })
+
+  it("never turns a delete without a group id into a new group", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse({}))
+    vi.stubGlobal("fetch", fetchMock)
+    const out = await tools().talonic_process_group.handler({
+      name: "Finance approvers",
+      delete: true,
+      confirmed: true,
+    })
+    expect(out.isError).toBe(true)
+    expect(out.content[0].text).toContain("group_id")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("tells the agent to ask before deleting, retrying or creating a group", () => {
+    const t = tools()
+    expect(t.talonic_process_delete.description).toMatch(/wait for a yes/)
+    expect(t.talonic_process_group.description).toMatch(/wait for a yes/)
+    for (const n of ["retry", "retry_item"])
+      expect(t[`talonic_process_${n}`].description, n).toMatch(/the user asked for the retry/)
+    expect(t.talonic_process_create.description).toMatch(/no request for a new group/)
+  })
+
+  it("never advises a blind second retry when the outcome is unknown, and keeps a refusal's own hint", async () => {
+    const calls = [
+      ["retry", { run_id: RUN }],
+      ["retry_item", { process_id: PROC, run_id: RUN, step_id: "mail", item_key: "doc-1" }],
+    ] as const
+    for (const [name, args] of calls) {
+      for (const answer of [
+        async () => jsonResponse({ message: "bad gateway" }, 502),
+        async () => Promise.reject(new TypeError("fetch failed")),
+      ]) {
+        const fetchMock = vi.fn().mockImplementation(answer)
+        vi.stubGlobal("fetch", fetchMock)
+        const out = await tools()[`talonic_process_${name}`].handler(args)
+        expect(out.isError, name).toBe(true)
+        expect(out.content[0].text, name).toContain("The retry may have started")
+        expect(out.content[0].text, name).not.toMatch(/retry once/i)
+        expect(fetchMock, name).toHaveBeenCalledTimes(1)
+      }
+      vi.stubGlobal("fetch", async () => jsonResponse({ message: "No permission" }, 403))
+      const refused = await tools()[`talonic_process_${name}`].handler(args)
+      expect(refused.isError, name).toBe(true)
+      expect(refused.content[0].text, name).toContain("lacks the permission")
+      expect(refused.content[0].text, name).not.toContain("may have started")
+    }
+  })
+
+  describe("talonic_process_history", () => {
+    const history = {
+      process: {
+        id: PROC,
+        name: "Invoice approval",
+        archivedAt: "2026-12-30T10:00:00Z",
+        archivedBy: "Dana",
+      },
+      runs: [
+        {
+          runId: RUN,
+          version: 2,
+          status: "completed",
+          startedAt: "2026-12-29T08:00:00Z",
+          endedAt: "2026-12-29T11:00:00Z",
+        },
+      ],
+      entries: ["PO number missing", "Amount does not match"].map((reason, i) => ({
+        runId: RUN,
+        stepId: "ok",
+        step: "Manager approval",
+        item: "row-17#2",
+        name: "INV-204",
+        action: "sent_back",
+        by: i ? "Quinn" : "Sam",
+        byId: i ? "user-quinn" : "user-sam",
+        at: i ? "2026-12-29T10:30:00Z" : "2026-12-29T09:15:00Z",
+        reason,
+        choice: null,
+        override: null,
+      })),
+      page: 0,
+      more: true,
+      cut: true,
+    }
+
+    it("reads an archived process with the caller's own key and keeps every entry and the incomplete marks", async () => {
+      const call = stub(history)
+      const out = await tools().talonic_process_history.handler({ process_id: PROC })
+      expect(call()).toMatchObject({
+        url: `${API}/${PROC}/history`,
+        method: "GET",
+        body: undefined,
+        auth: "Bearer tlnc_test",
+        count: 1,
+      })
+      expect(out.isError).toBeFalsy()
+      expect(out.structuredContent).toEqual(history)
+    })
+
+    it("narrows to a run, an item and a page", async () => {
+      const call = stub(history)
+      await tools().talonic_process_history.handler({
+        process_id: PROC,
+        run_id: RUN,
+        item_key: "row-17#2",
+        page: 3,
+      })
+      const url = new URL(call().url)
+      expect(url.pathname).toBe(`/v1/processes/${PROC}/history`)
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        run: RUN,
+        item: "row-17#2",
+        page: "3",
+      })
+    })
+
+    it.each([403, 404])("shows a refusal (%i) as an error, without a retry", async (status) => {
+      const fetchMock = vi
+        .fn()
+        .mockImplementation(async () => jsonResponse({ message: "Not available" }, status))
+      vi.stubGlobal("fetch", fetchMock)
+      const out = await tools().talonic_process_history.handler({ process_id: PROC })
+      expect(out.isError).toBe(true)
+      expect(out.structuredContent?.entries).toBeUndefined()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it("accepts only the documented ranges", () => {
+      const schema = tools().talonic_process_history.inputSchema
+      const ok = (args: Record<string, unknown>) =>
+        z.safeParse(schema, { process_id: PROC, ...args }).success
+      expect(ok({})).toBe(true)
+      expect(ok({ run_id: RUN, item_key: "x".repeat(200), page: 9999 })).toBe(true)
+      expect(ok({ page: 0 })).toBe(true)
+      for (const bad of [
+        { process_id: "invoice-approval" },
+        { run_id: "latest" },
+        { item_key: "" },
+        { item_key: "x".repeat(201) },
+        { page: -1 },
+        { page: 1.5 },
+        { page: 10_000 },
+      ])
+        expect(ok(bad), JSON.stringify(bad)).toBe(false)
+    })
+  })
+
   it("reads and decides a change approval, lists hand-in places and copies a process", async () => {
     const call = stub({ state: "waiting" })
     await tools().talonic_process_publish_approval.handler({ process_id: PROC })

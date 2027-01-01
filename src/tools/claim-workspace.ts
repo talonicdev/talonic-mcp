@@ -6,18 +6,20 @@ import { resolveFetch } from "./_http.js"
 const CLAIM_DESCRIPTION = [
   "Keep a trial workspace: mail a six-digit code to the person who should own it.",
   "",
-  "USE WHEN: you started a trial workspace yourself (POST /v1/auth/trial) and the person wants to keep it. Ask them for their email, call this, then ask them for the code from the mail.",
+  "When the person asks to keep a trial you started, use their chosen address. Give them browser_url privately when present. They enter their code on Talonic. Keep the link and code out of public messages and logs.",
   "NOT FOR: workspaces that already belong to an account (403) · creating API keys (talonic_create_api_key).",
   "ARGS: email.",
-  "RETURNS: { status: 'code_sent', email, expires_in_seconds }. The code is valid for 10 minutes. Next: talonic_claim_workspace_verify.",
+  "Requires a trial key with write or workspace:write. A read-only key cannot claim a workspace.",
+  "Returns code_sent, email and expires_in_seconds, with an optional browser_url. The code lasts 10 minutes. When no browser link is available, use talonic_claim_workspace_verify.",
 ].join("\n")
 
 const VERIFY_DESCRIPTION = [
   "Finish keeping a trial workspace: check the code the person received.",
   "",
-  "USE WHEN: after talonic_claim_workspace, the person gives you the six-digit code from their mail.",
+  "Use after talonic_claim_workspace when there is no browser_url and the person authorizes a code-based claim.",
   "NOT FOR: anything before a code was sent (call talonic_claim_workspace first).",
   "ARGS: code (six digits).",
+  "Requires a trial key with write or workspace:write. A read-only key cannot claim a workspace.",
   "RETURNS: { status: 'claimed', email, sign_in_url, existing_account }. The workspace, its documents, keys and credits now belong to that email's account; your key keeps working. Five wrong codes end the attempt: send a new code.",
 ].join("\n")
 
@@ -85,6 +87,7 @@ export function registerClaimWorkspace(
         status: z.string().describe("'code_sent'."),
         email: z.string().describe("Where the code went."),
         expires_in_seconds: z.number().describe("How long the code is valid."),
+        browser_url: z.string().url().optional().describe("Private claim link for the intended recipient. Let them enter the code there."),
       },
       annotations: {
         title: "Keep this trial workspace",

@@ -69,7 +69,7 @@ export const OPERATIONS_FAMILIES: readonly OperationsFamilyDefinition[] = [
   },
   {
     key: "readiness",
-    probe: { path: "/v1/workspace/readiness" },
+    probe: { path: "/v1/workspace/readiness", params: { partial: true } },
     tools: WORKSPACE_READINESS_TOOLS,
   },
 ]

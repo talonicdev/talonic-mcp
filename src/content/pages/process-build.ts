@@ -366,20 +366,20 @@ export const PROCESS_BUILD_PAGES: Record<string, ToolPage> = {
   },
   talonic_process_sign_off: {
     task: "automate",
-    seoTitle: "talonic_process_sign_off — One Sign-off Step as Signed",
+    seoTitle: "talonic_process_sign_off — One Sign-off Step for the Caller",
     description:
       "MCP tool that shows one Talonic process sign-off step as the caller sees it: who signs, instructions, fields and choices, and the items waiting for the caller.",
     examples: [
       {
         title: "Example",
         language: "json",
-        code: '// talonic_process_sign_off({ "process_id": "1111…", "step_id": "s_approval" })\n{ "canSign": true, "step": { "id": "s_approval", "signers": ["Finance"], "options": ["Pay", "Hold"] }, "items": [{ "runId": "2222…", "documentId": "doc-1", "values": [{ "name": "Amount", "value": "12000" }], "alreadySigned": false }], "history": [] }',
+        code: '// talonic_process_sign_off({ "process_id": "1111…", "step_id": "s_approval" })\n{ "canSign": true, "step": { "id": "s_approval", "signers": ["Finance"], "options": ["Pay", "Hold"] }, "items": [{ "runId": "2222…", "documentId": "doc-1", "revision": "review-1", "values": [{ "name": "Amount", "value": "12000" }], "alreadySigned": false }], "history": [] }',
       },
     ],
     faq: [
       {
         question: "Why are there no items?",
-        answer: "The caller is not one of the step's signers, so only the brief is shown.",
+        answer: "Check canSign. A signer can have an empty queue. Other callers see only the brief.",
       },
     ],
     related: [
@@ -393,6 +393,56 @@ export const PROCESS_BUILD_PAGES: Record<string, ToolPage> = {
       },
     ],
     mentions: ["process", "workflow", "Process Plane"],
+  },
+  talonic_process_history: {
+    task: "review",
+    seoTitle: "talonic_process_history — Who Decided What, When and Why",
+    description:
+      "MCP tool that reads the recorded decisions of a Talonic process: who signed, sent back or retried an item, when and why. It includes a deleted process's runs.",
+    examples: [
+      {
+        title: "Example",
+        language: "json",
+        code: '// talonic_process_history({ "process_id": "1111…", "item_key": "doc-1" })\n{ "process": { "id": "1111…", "name": "Invoice approval", "archivedAt": "2026-12-30T10:00:00Z", "archivedBy": "Dana" }, "runs": [{ "runId": "2222…", "version": 2, "status": "completed", "startedAt": "2026-12-29T08:00:00Z", "endedAt": "2026-12-29T11:00:00Z" }], "entries": [{ "runId": "2222…", "stepId": "s_approval", "step": "Manager approval", "item": "doc-1", "name": "INV-204", "action": "sent_back", "by": "Sam", "byId": "7777…", "at": "2026-12-29T09:15:00Z", "reason": "PO number missing", "choice": null, "override": null }], "page": 0, "more": false, "cut": false }',
+      },
+    ],
+    faq: [
+      {
+        question: "Can I read the history of a deleted process?",
+        answer:
+          "Yes, if the process was archived when it was deleted. Pass its process id. `archivedAt` and `archivedBy` say when it was archived and by whom.",
+      },
+      {
+        question: "What does `cut: true` mean?",
+        answer:
+          "The entries are incomplete. Ask again with a `run_id` or an `item_key` to get a smaller answer.",
+      },
+      {
+        question: "Why is a decision missing?",
+        answer:
+          "Check `more` and `cut` first. Test runs are left out, and a decision that was never recorded cannot be shown.",
+      },
+      {
+        question: "Who can read it?",
+        answer:
+          "People with the Process Plane view permission. The key must belong to a person, and Talonic checks this on every call.",
+      },
+    ],
+    related: [
+      {
+        label: "talonic_process_item",
+        slug: "talonic-process-item",
+      },
+      {
+        label: "talonic_process_send_back",
+        slug: "talonic-process-send-back",
+      },
+      {
+        label: "talonic_process_delete",
+        slug: "talonic-process-delete",
+      },
+    ],
+    mentions: ["process", "history", "decision", "audit", "Process Plane"],
   },
   talonic_process_retry_item: {
     task: "automate",
@@ -433,13 +483,23 @@ export const PROCESS_BUILD_PAGES: Record<string, ToolPage> = {
       {
         title: "Example",
         language: "json",
-        code: '// talonic_process_group({ "name": "Finance approvers", "member_ids": ["7777…"] })\n{ "id": "8888…", "name": "Finance approvers", "description": null, "members": [{ "id": "7777…", "name": "Dana", "email": "dana@example.com" }] }',
+        code: '// talonic_process_group({ "confirmed": true, "name": "Finance approvers", "member_ids": ["7777…"] })\n{ "id": "8888…", "name": "Finance approvers", "description": null, "members": [{ "id": "7777…", "name": "Dana", "email": "dana@example.com" }] }',
       },
     ],
     faq: [
       {
         question: "Where do I see the groups?",
-        answer: "talonic_process_setup lists them with the workspace's roles.",
+        answer: "Read people.groups in talonic_process_setup. Keep the revision of the group you reviewed and return it as expected_revision when you make a change.",
+      },
+      {
+        question: "Does the agent create groups while it drafts a process?",
+        answer:
+          "No. Review the proposed name and members first. The tool requires confirmed=true after your approval. An edit needs the revision you reviewed. If it changed, review the group again.",
+      },
+      {
+        question: "How do I change one member?",
+        answer:
+          "Use member_id with action set to add or remove. A full member_ids replacement removes anyone omitted from the list, including hidden members. Send a separate request for a rename.",
       },
     ],
     related: [

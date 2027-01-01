@@ -22,6 +22,11 @@ import { validationError, zUuid, type ToolResult } from "./_shared.js"
  * key: secrets and keys never pass through an agent conversation. Those stay
  * on `POST /v1/sources/connections/<type>` and `/v1/sources/:id/keys`, or the
  * Talonic web app.
+ *
+ * `view: "schedule"` on talonic_sources_connections is a narrow read of the
+ * sync schedule. Platforms without it ignore the query and answer with the
+ * full list, so the answer must name the view and match its shape. Only the
+ * fields in SCHEDULE_VIEW are passed on.
  */
 
 const readOnly = {
@@ -51,6 +56,31 @@ export const CREDENTIAL_CONNECTORS: readonly string[] = [
 
 const SYNC_INTERVALS = ["off", "every_minute", "hourly", "daily", "weekly"] as const
 
+/** The schedule view as passed on. Zod drops every field that is not listed here. */
+const SCHEDULE_VIEW = z.object({
+  view: z.literal("schedule"),
+  data: z.array(
+    z.object({
+      id: z.string(),
+      type: z.string(),
+      name: z.string().nullable(),
+      status: z.string(),
+      sync: z.object({
+        interval: z.string().nullable(),
+        status: z.string().nullable(),
+        last_synced_at: z.iso.datetime({ offset: true }).nullable(),
+        last_successful_read_at: z.iso.datetime({ offset: true }).nullable(),
+        scan_outcome: z.enum(["ok", "nothing_new", "partial"]).optional(),
+        failed_imports: z.enum(["left_out", "none_recorded", "unknown"]).optional(),
+        last_successful_read_status: z.enum(["recorded", "none_on_record", "unavailable", "not_scheduled"]),
+        backfill_pending: z.boolean(),
+      }).refine((s) => (s.last_successful_read_status === "recorded") === (s.last_successful_read_at !== null)
+        && (!s.scan_outcome || s.last_successful_read_status === "recorded")),
+      health: z.object({ state: z.string(), code: z.string().nullish() }),
+    }),
+  ),
+})
+
 const PERSONAL_NOTE =
   "Personal connections (mailboxes, notes, a person's own drive) show their content only as the connecting person's access allows; other people in the workspace may see the connection without its content."
 
@@ -73,7 +103,7 @@ const CONNECT_DESCRIPTION = `Start connecting an account through a browser sign-
 
 const CONNECT_STATUS_DESCRIPTION = `Where a browser connect started by talonic_integrations_connect stands: status pending (the user has not finished yet), connected, failed (with error code and message), expired or cancelled. On connected it returns \`connection_id\`, the id the talonic_sources_* tools take; for Google Sheets it returns the signed-in account instead, and a destination is made from it through the REST API. Only the person who started the connect can see it (404 for anyone else). Poll every few seconds while pending; stop after expires_at. NOT FOR starting a connect: talonic_integrations_connect.`
 
-const CONNECTIONS_DESCRIPTION = `Every connected source of the workspace with its type, name, sync state, \`restricted\` (visible only to some people) and \`connected_by\`. Use the id with talonic_sources_browse, talonic_sources_import, talonic_sources_imports, talonic_sources_sync_now and talonic_sources_sync_settings. ${PERSONAL_NOTE} NOT FOR connectors that could be connected: talonic_integrations_connectors.`
+const CONNECTIONS_DESCRIPTION = `Every connected source of the workspace with its type, name, sync state, \`restricted\` (visible only to some people) and \`connected_by\`. Use the id with talonic_sources_browse, talonic_sources_import, talonic_sources_imports, talonic_sources_sync_now and talonic_sources_sync_settings. To see only when sources sync and when they last did, pass \`view\` "schedule". It returns id, type, name, status, sync (interval, status, last_synced_at, last_successful_read_at, last_successful_read_status, backfill_pending, optional scan_outcome and failed_imports) and health (state, optional code) for the sources this person may see. An empty list does not prove that the workspace has no sources. scan_outcome describes that scan. A partial scan cannot prove every file arrived. last_synced_at includes failed attempts. Only the connecting person with full record access gets failed_imports. left_out includes failed updates with an older copy. unknown or absence cannot prove completeness. last_successful_read_at is the UTC start of a provider scan, including one with no changes or individual import failures. A null time can mean missing or unavailable history or a source without scheduled reads. A scan cannot confirm delivery. An earlier API version without this view gives an error, never the full list. ${PERSONAL_NOTE} NOT FOR connectors that could be connected: talonic_integrations_connectors.`
 
 const BROWSE_DESCRIPTION = `List the folders and files inside a connected source, one level and page at a time: pass \`folder_id\` to open a folder, \`page_token\` from the previous answer for the next page, \`q\` to search by name. Shows only what the caller may see in that source. Use the file ids with talonic_sources_import. NOT FOR documents already in Talonic: talonic_search.`
 
@@ -118,6 +148,43 @@ export async function handleIntegrationsConnect(
       { body },
     )
     return { ...auth, instructions: AUTHORIZE_INSTRUCTIONS }
+  })
+}
+
+/**
+ * List the connected sources, or only their sync schedule with `view`. An
+ * answer that is not the requested view is refused, never passed on.
+ *
+ * @internal
+ */
+export async function handleSourcesConnections(
+  getToken: () => string,
+  baseUrl: string | undefined,
+  a: { view?: string } = {},
+): Promise<ToolResult> {
+  const path = "/v1/sources/connections"
+  if (a.view === undefined) return runTool(() => apiJson(getToken, baseUrl, "GET", path))
+  if (a.view !== "schedule") {
+    return validationError(
+      `unknown view ${JSON.stringify(a.view)}. The only view is "schedule". Omit view for the full list.`,
+    )
+  }
+  return runTool(async () => {
+    const answer = await apiJson<{ view?: unknown } | null>(getToken, baseUrl, "GET", path, {
+      params: { view: "schedule" },
+    })
+    if (answer?.view !== "schedule") {
+      throw new Error(
+        "The Talonic API did not confirm the schedule view, so its answer is not shown. This can be an earlier API version without the view. The sync schedule is unknown from this call. Call talonic_sources_connections without view for the full list.",
+      )
+    }
+    const parsed = SCHEDULE_VIEW.safeParse(answer)
+    if (!parsed.success) {
+      throw new Error(
+        "The Talonic API returned an incomplete schedule view, so its answer is not shown. The sync schedule is unknown from this call. Call talonic_sources_connections without view for the full list.",
+      )
+    }
+    return parsed.data
   })
 }
 
@@ -217,9 +284,14 @@ export function registerIntegrationsTools(
       "talonic_sources_connections",
       "Connected sources",
       CONNECTIONS_DESCRIPTION,
-      {},
+      {
+        view: z
+          .enum(["schedule"])
+          .optional()
+          .describe("schedule returns only sync times and health. Omit for the full list"),
+      },
       readOnly,
-      () => runTool(() => apiJson(getToken, baseUrl, "GET", "/v1/sources/connections")),
+      (a) => handleSourcesConnections(getToken, baseUrl, a),
     ],
     [
       "talonic_sources_browse",

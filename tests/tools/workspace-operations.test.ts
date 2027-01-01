@@ -556,6 +556,24 @@ describe("workspace operation tools: refused before calling", () => {
   })
 })
 
+describe("talonic_workspace_readiness", () => {
+  it("retains confirmed values and distinguishes unavailable results from zero", async () => {
+    const data = { documents: { total: 0 }, binding: null, unavailable: [{ section: "binding", reason: "busy" }] }
+    const { call } = stub(data)
+    const res = await tools().talonic_workspace_readiness.handler({ partial: true })
+    expect(call().url).toBe(`${API}/v1/workspace/readiness?partial=true`)
+    expect(res.isError).toBeFalsy()
+    expect(JSON.parse(res.content[0].text)).toEqual(data)
+  })
+
+  it("leaves an access refusal as a refusal", async () => {
+    const { fetchMock } = stub({ code: "insufficient_scope" }, 403)
+    const res = await tools().talonic_workspace_readiness.handler({ partial: true })
+    expect(res.isError).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("talonic_documents_import_batch_ids", () => {
   it("sends rows as a CSV file under the multipart `file` field", async () => {
     const { call } = stub({ updated: 1, not_found: [] })
@@ -601,7 +619,7 @@ describe("probes", () => {
         `${API}/v1/pipelines?limit=1`,
         `${API}/v1/search/saved-filters`,
         `${API}/v1/settings/ingest-stages`,
-        `${API}/v1/workspace/readiness`,
+        `${API}/v1/workspace/readiness?partial=true`,
       ].sort(),
     )
     for (const c of fetchMock.mock.calls)

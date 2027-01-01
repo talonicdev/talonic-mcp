@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > Write each change here. When a push to `main` publishes, the workflow bumps the version and promotes this block to `## [<version>] - <date>` itself (`scripts/promote-changelog.mjs`); the changelog lock requires a heading for the package version.
 
+### Added
+
+- `talonic_process_history` reads who decided what in a process, when and why, including an archived process. It is listed with the other process tools and needs the platform release that serves `GET /v1/processes/{id}/history`.
+- `talonic_sources_connections` accepts `view: "schedule"` to read only the sync schedule and health of the sources the person may see. It needs the platform release that serves this view. An earlier API version gives an error instead of the full list. Calls without `view` are unchanged.
+
+### Changed
+
+- `talonic_process_sign` and `talonic_process_send_back` accept the revisions from `talonic_process_sign_off` for selected items. They distinguish changed items and prompt for a history check after a lost reply. Deploy the matching process API first.
+- `talonic_process_retry` and `talonic_process_retry_item` are marked destructive because mail and calls that go out again cannot be taken back. Clients that ask before destructive tools now ask before a retry.
+- The delete, retry and group tools tell the agent what to show the user before the call. Drafting a process is no request to create a group.
+
+### Fixed
+
+- `talonic_process_group` refuses `delete: true` without a `group_id`. With a `name` it created a group before.
+- After a server error or a lost answer, the retry tools tell the agent to read the run first. The earlier hint to retry once could send the same mail twice.
+
 ## [0.1.186] - 2026-12-30
 
 ### Added

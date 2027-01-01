@@ -37,9 +37,9 @@ describe("the tool reference covers exactly the public tools", () => {
     /talonic_(growth|admin|contracts|ap|parties|doc_gen|price_baseline|submissions|master_records|portfolio)_/
 
   it("has the public groups, the process tools and the customer-facing probe-gated groups", () => {
-    const groups = new Set(TOOL_REGISTRY.map((t) => t.group))
+    const groups = new Set<string>(TOOL_REGISTRY.map((t) => t.group))
     expect([...groups].sort()).toEqual([...REFERENCE_GROUPS].sort())
-    expect(TOOL_REGISTRY.filter((t) => t.group === "processes")).toHaveLength(41)
+    expect(TOOL_REGISTRY.filter((t) => t.group === "processes")).toHaveLength(42)
     for (const internal of ["growth", "admin_agent_tasks"]) expect(groups.has(internal)).toBe(false)
   })
 

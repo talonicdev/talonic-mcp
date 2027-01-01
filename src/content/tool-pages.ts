@@ -786,7 +786,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         question: "Where does a trial workspace come from?",
         answer:
-          "With the person's permission, an agent can start a separate trial with POST /v1/auth/trial. Store the one-time key privately. When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key. Only send the claim email if the person wants to keep that workspace.",
+          "With the person's permission, an agent can start a separate trial with POST /v1/auth/trial. Store the one-time key privately. When trials reach the shared daily limit, the reply says when they resume. Until then, the fictional sample works without a key. Only send the claim email if the person wants to keep that workspace. Give them the private browser link when available so they can enter the code themselves.",
       },
     ],
     related: [{ label: "talonic_claim_workspace_verify", slug: "talonic-claim-workspace-verify" }],
@@ -1831,10 +1831,15 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Example",
         language: "json",
-        code: '// talonic_process_sign({ "process_id": "11111111-1111-4111-8111-111111111111", "run_id": "22222222-2222-4222-8222-222222222222", "step_id": "ok" })\n{ "released": 2, "alreadySigned": 0 }',
+        code: '// talonic_process_sign({ "process_id": "11111111-1111-4111-8111-111111111111", "run_id": "22222222-2222-4222-8222-222222222222", "step_id": "ok", "items": ["doc-1", "doc-2"], "revisions": { "doc-1": "review-1", "doc-2": "review-2" } })\n{ "released": 1, "alreadySigned": 0, "stale": 1, "pipelineIds": [] }',
       },
     ],
     faq: [
+      {
+        question: "What if an item changed?",
+        answer:
+          "Read talonic_process_sign_off again. A stale item changed or stopped waiting. Show the user the new values and ask before signing again. An item in alreadySigned needs a different signer. Omit both items and revisions only for an explicit instruction to sign everything waiting now.",
+      },
       {
         question: "Can it sign for someone else?",
         answer:
@@ -2239,7 +2244,7 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
   },
   talonic_process_delete: {
     task: "build",
-    seoTitle: "talonic_process_delete — Delete a Process for Good",
+    seoTitle: "talonic_process_delete — Delete and Archive a Process",
     description:
       "MCP tool that deletes a Talonic process. Not possible while a run is open, and it cannot be undone: call it only when the user named the process to delete.",
     examples: [
@@ -2252,10 +2257,15 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
     faq: [
       {
         question: "What happens to its past runs?",
-        answer: "A process with an open run cannot be deleted. Finished runs go with the process.",
+        answer:
+          "A process with an open run cannot be deleted. Finished runs leave the normal lists with the process. `talonic_process_history` reads the runs and recorded decisions of an archived process by its id.",
       },
     ],
     related: [
+      {
+        label: "talonic_process_history",
+        slug: "talonic-process-history",
+      },
       {
         label: "talonic_process_list",
         slug: "talonic-process-list",
@@ -2336,14 +2346,14 @@ export const TOOL_PAGES: Record<string, ToolPage> = {
       {
         title: "Example",
         language: "json",
-        code: '// talonic_process_send_back({ "process_id": "1111…", "run_id": "2222…", "step_id": "s_1", "items": ["3333…"], "reason": "Amount does not match the order" })\n{ "sentBack": 1 }',
+        code: '// talonic_process_send_back({ "process_id": "1111…", "run_id": "2222…", "step_id": "s_1", "items": ["3333…"], "revisions": { "3333…": "review-1" }, "reason": "Amount does not match the order" })\n{ "sentBack": 1 }',
       },
     ],
     faq: [
       {
         question: "Where do sent-back items go?",
         answer:
-          "To where the process says: the step before, or the step its settings name for stopped items.",
+          "They stop at the review step. The reason is saved in the process history. Read the history after a lost reply and ask before sending another decision.",
       },
     ],
     related: [

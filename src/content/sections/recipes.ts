@@ -135,9 +135,10 @@ export const sections: RawSection[] = [
       {
         type: "list",
         items: [
-          `"What's waiting for me?" → ${tool("talonic_process_waiting_for_me")}, then ${tool("talonic_process_status")} to see the items.`,
-          `"Approve the Acme ones, send the other back: PO number missing." → ${tool("talonic_process_sign")} with \`items\`, ${tool("talonic_process_send_back")} with a \`reason\`.`,
-          `"Anything stuck?" → ${tool("talonic_process_runs")} with state \`stuck\`, ${tool("talonic_process_item")} for why, and ${tool("talonic_process_retry")} once the cause is fixed.`,
+          `"What's waiting for me?" → ${tool("talonic_process_waiting_for_me")}, then ${tool("talonic_process_sign_off")} to review the values and revisions for each run.`,
+          `"Approve the Acme ones, send the other back: PO number missing." → ${tool("talonic_process_sign")} and ${tool("talonic_process_send_back")} with the selected \`items\` and their \`revisions\` for each run. Include a \`reason\` for returns. Report changed items separately and ask before any new decision.`,
+          `"Anything stuck?" → ${tool("talonic_process_runs")} with state \`stuck\`, ${tool("talonic_process_item")} for why, and ${tool("talonic_process_retry")} once the cause is fixed and you ask for it.`,
+          `"Who sent this back, and why?" → ${tool("talonic_process_history")} with the item's key: the person, the time and the reason of each recorded decision.`,
         ],
       },
       { type: "heading", level: 2, id: "cost", text: "Limits and cost" },

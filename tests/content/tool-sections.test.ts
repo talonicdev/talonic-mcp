@@ -78,8 +78,8 @@ describe("the Process Plane tools have rendered, accurate pages", () => {
     return Object.keys(json.properties ?? {}).sort()
   }
 
-  it("there are forty-one", () => {
-    expect(processTools).toHaveLength(41)
+  it("there are forty-two", () => {
+    expect(processTools).toHaveLength(42)
   })
 
   it.each(processTools)(

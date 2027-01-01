@@ -1,8 +1,8 @@
 import { addApp } from "../app-creation-guide.js"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, probeAccessState, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
-import { screenManifest } from "./apps.js"
+import { apiJson, runTool, type ProbeAnswer, type QueryParams } from "./_http.js"
+import { APP_MODES, probeAppsDiscovery, screenManifest } from "./apps.js"
 import { ApiHttpError, zUuid, type ToolResult } from "./_shared.js"
 
 /**
@@ -24,7 +24,6 @@ import { ApiHttpError, zUuid, type ToolResult } from "./_shared.js"
  * `revision`, `partial` verdict, run options in the body).
  */
 
-const APP_MODES = ["rules", "assisted", "external", "autonomous"] as const
 const REVIEW_KINDS = ["resolution", "approval", "data_request", "judgment"] as const
 const REVIEW_STATUSES = ["open", "assigned", "resolved", "expired", "cancelled"] as const
 const VERDICT_OUTCOMES = ["passed", "failed", "indeterminate", "not_applicable"] as const
@@ -798,6 +797,9 @@ export const APPS_TOOLSET_TOOLS = [
  *
  * @internal
  */
-export function probeAppsToolsetAccess(token: string, baseUrl?: string): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, "/v1/apps")
+export async function probeAppsToolsetAccess(
+  token: string,
+  baseUrl?: string,
+): Promise<ProbeAnswer> {
+  return (await probeAppsDiscovery(token, baseUrl)).access
 }

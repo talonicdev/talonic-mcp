@@ -1,8 +1,12 @@
+import { createHash } from "node:crypto"
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, probeAccessState, runTool, type ProbeAnswer } from "./_http.js"
+import { apiJson, buildUrl, probeAccessState, runTool, type ProbeAnswer } from "./_http.js"
 import type { ToolResult } from "./_shared.js"
 import { widgetToolMeta } from "../widgets/types.js"
+
+/** The modes a classic app can have. */
+export const APP_MODES = ["rules", "assisted", "external", "autonomous"] as const
 
 /** One app as returned by `GET /v1/apps` (only the fields this tool keeps). */
 interface AppManifest {
@@ -186,17 +190,84 @@ export function registerAppsTools(
   )
 }
 
+/** What tool discovery needs to know about the apps a credential can see. */
+interface AppsDiscovery {
+  /** The credential can read `/v1/apps`. */
+  access: ProbeAnswer
+  external: ProbeAnswer
+  autonomous: ProbeAnswer
+}
+
+/**
+ * Whether an app of this mode is visible. Reads `{ modes }`, or `{ apps }` from
+ * a service that ignores `view=modes`. Absence counts only when every mode was
+ * readable. Anything else is "unknown", never a false.
+ */
+function modeInUse(body: unknown, mode: (typeof APP_MODES)[number]): ProbeAnswer {
+  const { modes, apps } = (body ?? {}) as { modes?: unknown; apps?: unknown }
+  const found: unknown =
+    modes === undefined && Array.isArray(apps)
+      ? apps.map((a: AppManifest | null) => a?.mode)
+      : modes
+  if (!Array.isArray(found)) return "unknown"
+  if (found.includes(mode)) return true
+  return found.every((m) => APP_MODES.includes(m)) ? false : "unknown"
+}
+
+async function readAppsDiscovery(token: string, baseUrl?: string): Promise<AppsDiscovery> {
+  const seen: AppsDiscovery = { access: true, external: "unknown", autonomous: "unknown" }
+  const access = await probeAccessState(
+    token,
+    baseUrl,
+    "/v1/apps",
+    (body) => {
+      seen.external = modeInUse(body, "external")
+      seen.autonomous = modeInUse(body, "autonomous")
+      // The 2xx alone answers access, even when the body cannot be used.
+      return true
+    },
+    { view: "modes" },
+  )
+  // A refusal or an unanswered read holds for all three decisions.
+  if (access !== true) return { access, external: access, autonomous: access }
+  if (seen.external === "unknown" || seen.autonomous === "unknown") {
+    console.error("access probe unanswered: /v1/apps (modes not readable)")
+  }
+  return seen
+}
+
+/** Reads in flight only. Keyed by credential hash and resolved URL, never the raw credential. */
+const pendingAppsDiscovery = new Map<string, Promise<AppsDiscovery>>()
+
+/**
+ * The one `GET /v1/apps?view=modes` behind the three discovery decisions
+ * (External-mode apps, autonomous apps, Apps toolset). Callers that arrive
+ * while it runs share it. Nothing is kept once it settles, so the next caller
+ * asks again. Discovery only, no tool call reads through this.
+ *
+ * @internal
+ */
+export function probeAppsDiscovery(token: string, baseUrl?: string): Promise<AppsDiscovery> {
+  const credential = createHash("sha256").update(token).digest("hex")
+  const key = `${credential} ${buildUrl(baseUrl, "/v1/apps")}`
+  const running = pendingAppsDiscovery.get(key)
+  if (running) return running
+  const read = readAppsDiscovery(token, baseUrl).finally(() => pendingAppsDiscovery.delete(key))
+  pendingAppsDiscovery.set(key, read)
+  return read
+}
+
 /**
  * True when the workspace has at least one External-mode app, i.e. when the
  * decision-task tools have anything to work on.
  *
  * @internal
  */
-export function probeExternalAppsInUse(token: string, baseUrl?: string): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, "/v1/apps", (body) => {
-    const apps = (body as { apps?: AppManifest[] } | null)?.apps
-    return Array.isArray(apps) && apps.some((a) => a?.mode === "external")
-  })
+export async function probeExternalAppsInUse(
+  token: string,
+  baseUrl?: string,
+): Promise<ProbeAnswer> {
+  return (await probeAppsDiscovery(token, baseUrl)).external
 }
 
 /**

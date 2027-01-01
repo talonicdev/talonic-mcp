@@ -301,8 +301,28 @@ export const SPEC_AND_SOURCE_PAGES: Record<string, ToolPage> = {
         language: "json",
         code: '// talonic_sources_connections({})\n{ "data": [{ "id": "1111…", "type": "google_drive", "name": "Finance Drive", "restricted": false, "connected_by": "anna@example.com" }] }',
       },
+      {
+        title: "Only the sync schedule",
+        language: "json",
+        code: '// talonic_sources_connections({ "view": "schedule" })\n{ "view": "schedule", "data": [{ "id": "1111…", "type": "google_drive", "name": "Finance Drive", "status": "active", "sync": { "interval": "hourly", "status": "idle", "last_synced_at": "2026-11-25T12:00:00Z", "last_successful_read_at": "2026-11-25T11:59:54Z", "last_successful_read_status": "recorded", "backfill_pending": false }, "health": { "state": "healthy" } }] }',
+      },
     ],
     faq: [
+      {
+        question: "How do I see only when sources last synced?",
+        answer:
+          'Pass `view` as "schedule". The answer has the sync schedule and health of the sources you may see, without counts, error texts or access details. An empty list does not prove that the workspace has no sources.',
+      },
+      {
+        question: "Does a recent sync time mean that new files were delivered?",
+        answer:
+          "No. Even a failed attempt can set `last_synced_at`. Check `last_successful_read_at` for the start of a provider scan. It includes scans with no changes or individual import errors. A missing time can mean absent or unavailable history or a source without scheduled reads. Check the destination to confirm delivery.",
+      },
+      {
+        question: "What if the Talonic API does not have the schedule view yet?",
+        answer:
+          "Earlier API versions ignore `view` and send the full list. The tool then returns an error that the view was not confirmed and does not show that list. Call it without `view` for the full list.",
+      },
       {
         question: "Why does a connected mailbox show no content?",
         answer:

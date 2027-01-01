@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
 import { z } from "zod"
-import { apiJson, probeAccessState, runTool, type ProbeAnswer } from "./_http.js"
+import { apiJson, runTool, type ProbeAnswer } from "./_http.js"
 import { ApiHttpError, zUuid, type ToolResult } from "./_shared.js"
+import { probeAppsDiscovery } from "./apps.js"
 import { DECIDE_SCOPE } from "./decision-tasks.js"
 
 /**
@@ -408,9 +409,6 @@ export function registerMiningDriverTools(
  *
  * @internal
  */
-export function probeMiningInUse(token: string, baseUrl?: string): Promise<ProbeAnswer> {
-  return probeAccessState(token, baseUrl, "/v1/apps", (body) => {
-    const apps = (body as { apps?: Array<{ mode?: string }> } | null)?.apps
-    return Array.isArray(apps) && apps.some((a) => a?.mode === "autonomous")
-  })
+export async function probeMiningInUse(token: string, baseUrl?: string): Promise<ProbeAnswer> {
+  return (await probeAppsDiscovery(token, baseUrl)).autonomous
 }
