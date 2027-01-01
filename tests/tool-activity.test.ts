@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+import { countToolActivity } from "../src/tool-activity.js"
+import { withFetch } from "../src/tools/_http.js"
 import { createServer } from "../src/server-factory.js"
 
 const baseUrl = "https://api.example.test"
@@ -74,5 +76,85 @@ describe("MCP activity", () => {
     expect((await handle({}, {})).isError).not.toBe(true)
     expect(fetch).toHaveBeenCalledTimes(3)
     await server.close()
+  })
+})
+
+function instrument(request: typeof fetch, getToken = () => "test-token", onRun = () => {}) {
+  const result = { content: [{ type: "text", text: "private result" }] }
+  const call = vi.fn(async () => {
+    onRun()
+    return result
+  })
+  const server = { registerTool: (_name: string, _config: object, handler: typeof call) => handler }
+  countToolActivity(server as any, withFetch(getToken, request), baseUrl)
+  const run = server.registerTool(tool, {}, call)
+  return { run, call, result }
+}
+
+describe("Tee activity transport", () => {
+  it("returns a successful tool before the report settles, with no replay on timeout", async () => {
+    const abort = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(abort.signal)
+    const report = vi.fn(async (_url: any, init?: RequestInit) => {
+      return await new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("late")))
+      })
+    })
+    try {
+      const { run, call, result } = instrument(report)
+      expect(await run()).toBe(result)
+      expect(timeout).toHaveBeenCalledWith(10000)
+      expect(report).toHaveBeenCalledTimes(1)
+      expect(report.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ activity_tool: tool }))
+      abort.abort()
+      await new Promise<void>((done) => setImmediate(done))
+      expect(call).toHaveBeenCalledTimes(1)
+      expect(report).toHaveBeenCalledTimes(1)
+    } finally {
+      abort.abort()
+      timeout.mockRestore()
+    }
+  })
+
+  it("skips reporting under a changed or unavailable credential", async () => {
+    let credential = "first"
+    const report = vi.fn(async () => Response.json({}))
+    const rotated = instrument(
+      report,
+      () => credential,
+      () => {
+        credential = "second"
+      },
+    )
+    expect(await rotated.run()).toBe(rotated.result)
+    const missing = instrument(report, () => {
+      throw new Error("no token")
+    })
+    expect(await missing.run()).toBe(missing.result)
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  it("limits the requests in flight without keeping a backlog across tools or hosted servers", async () => {
+    const release: Array<() => void> = []
+    const report = vi.fn(
+      () =>
+        new Promise<Response>((accept) => {
+          release.push(() => accept(Response.json({ noted: true })))
+        }),
+    )
+    const local = instrument(report)
+    for (let i = 0; i < 12; i++) expect(await local.run()).toBe(local.result)
+    expect(report).toHaveBeenCalledTimes(4)
+    for (let i = 0; i < 50; i++) {
+      const hosted = instrument(report, () => "synthetic-" + i)
+      expect(await hosted.run()).toBe(hosted.result)
+    }
+    expect(report).toHaveBeenCalledTimes(32)
+    for (const done of release.splice(0)) done()
+    await new Promise<void>((done) => setImmediate(done))
+    expect(report).toHaveBeenCalledTimes(32)
+    expect(await local.run()).toBe(local.result)
+    expect(report).toHaveBeenCalledTimes(33)
+    release.pop()?.()
   })
 })

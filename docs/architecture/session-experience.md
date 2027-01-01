@@ -12,6 +12,16 @@ The listener uses `talonic_thread_work_session` with `hook: "TeePickup"` and a n
 
 Verify the release with the focused Codex listener and thread work tests, then check the published route before updating the listener. For a local delivery check, use a temporary Codex home, two app-server clients and a loopback model. Confirm the original client sees one turn, force compaction and verify the next model request still includes the answer in user input. This check covers the local handoff. A live chat delivery requires a fresh user reply.
 
+## Optional activity when a tool finishes
+
+A successful personal tool returns its result immediately. The hook in `src/tool-activity.ts` starts at most one `POST /v1/thread/work` to update Tee’s private count in TalonicDB. The body contains only the registered tool name in `activity_tool`. Tool input, output, page text and session details stay out of that request. A changed or unreadable credential cancels the count before dispatch. The platform checks the original credential, active member and workspace reporting setting on the write.
+
+Each server can have four reports underway and each process can have 32. Each request gets a ten-second abort signal. There is no backlog or retry. A busy client, network failure or process exit can leave counts low. An uncertain acknowledgement might already represent a committed increment. Never replay the tool or the count to compensate.
+
+The workspace-only `/v1/mcp/outcomes` count keeps its two-second deadline. Explicit session hooks, decisions, permissions and activity reads keep their existing response contracts. A hook that receives a one-time instruction must still wait for the platform. Compare activity latency separately from session registration or reply pickup.
+
+Use `tests/tool-activity.test.ts` to verify the payload, released slots, in-flight limits, credential changes and tool results with a controlled transport. Before release check a private count and a disabled workspace through the real client. A local transport test cannot verify the deployed path.
+
 ## What the person sees
 
 After sign-in, show the connected client, workspace, project and a test delivery. Show exactly which features work for this session. Keep session activity personal by default. Give the user separate controls for project sharing, sending final replies and receiving remote requests. A pause must stop collection at the client.
