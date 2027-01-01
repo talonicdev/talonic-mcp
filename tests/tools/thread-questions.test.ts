@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { afterEach, expect, it, vi } from "vitest"
 import { handleWorkSession } from "../../src/tools/thread-work.js"
 afterEach(() => vi.unstubAllGlobals())
@@ -8,6 +8,20 @@ const question_id = randomUUID(),
   project = "example",
   hook = "TeeQuestion"
 const address = { question_id, session, project }
+const turn_key = "a".repeat(64)
+it("sends a per-session turn digest without prompt text or the raw turn ID", async () => {
+  const turn_id = randomUUID()
+  const fetch = vi.fn().mockResolvedValue(ok({ context: "" }))
+  vi.stubGlobal("fetch", fetch)
+  await invoke({ session, project, turn_id, hook: "UserPromptSubmit", prompt: "never send" })
+  expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({
+    session,
+    project,
+    turn_key: createHash("sha256")
+      .update(JSON.stringify(["talonic.codex.turn.v1", session, turn_id]))
+      .digest("hex"),
+  })
+})
 const invoke = async (args: Record<string, unknown>, signal?: AbortSignal) => {
   const r = await handleWorkSession(() => "test", "https://api.example", args, undefined, signal)
   return r.structuredContent
@@ -22,6 +36,8 @@ it("separates the question protocol from prompts, notes, direct replies and proj
     { hook },
     { hook: "UserPromptSubmit", question },
     { hook, question, session: randomUUID() },
+    { hook, question: { ...address, action: "claim" } },
+    { hook, question: { ...question, turn_key } },
     { hook, question, project: "elsewhere" },
     { hook, question, last_message: "do not send" },
     { hook, question: { ...question, last_message: "no" } },
@@ -63,7 +79,15 @@ it("only releases a bounded question for the right address and returns receipts 
   vi.stubGlobal("fetch", fetch)
   const step = (action: string, response: unknown, answer?: string) => {
     fetch.mockResolvedValueOnce(ok(response))
-    return invoke({ hook, question: { action, ...address, ...(answer ? { answer } : {}) } })
+    return invoke({
+      hook,
+      question: {
+        action,
+        ...address,
+        ...(action === "claim" ? { turn_key } : {}),
+        ...(answer ? { answer } : {}),
+      },
+    })
   }
   expect(
     await step("claim", { question_id, expires_at, claimed: true, question: "private" }),
@@ -96,7 +120,9 @@ it("does not send cancelled calls", async () => {
   vi.stubGlobal("fetch", fetch)
   const c = new AbortController()
   c.abort()
-  await invoke({ hook, question: { ...address, action: "claim" } }, c.signal).catch(() => {})
+  await invoke({ hook, question: { ...address, action: "claim", turn_key } }, c.signal).catch(
+    () => {},
+  )
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -125,6 +151,7 @@ it.each(["claim", "read", "answer", "decline"])(
         question: {
           ...address,
           action,
+          ...(action === "claim" ? { turn_key } : {}),
           ...(action === "answer" ? { answer: "private fact" } : {}),
         },
       })

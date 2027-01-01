@@ -1,4 +1,5 @@
 import { hasLocalFileValue, recordHandoff, recordFiles } from "./record-files.js"
+import { codexTurnKey } from "../codex-turn.js"
 import { randomUUID } from "node:crypto"
 import { z } from "zod"
 import { jsonOk, toolError, type ToolResult } from "./_shared.js"
@@ -277,6 +278,10 @@ const questionStep = z
   .object({
     action: z.enum(["signals", "claim", "read", "answer", "decline"]),
     question_id: z.string().uuid().optional(),
+    turn_key: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
     session: z.string().uuid().optional(),
     project: z.string().min(1).max(120).optional(),
     answer: z.string().min(1).max(640).optional(),
@@ -295,6 +300,12 @@ function unconfirmedQuestion() {
 }
 
 export const workSessionInputSchema = {
+  turn_id: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Talonic Activity supplies the current Codex turn ID. Leave out all message text."),
   question: questionStep
     .optional()
     .describe(
@@ -393,6 +404,7 @@ export async function handleWorkSession(
             !body.session ||
             !body.project ||
             wait ||
+            (body.action === "claim") !== (body.turn_key !== undefined) ||
             (body.action === "answer") !== (body.answer !== undefined)
       )
         return unconfirmedQuestion()
@@ -515,6 +527,13 @@ export async function handleWorkSession(
           // notes queued for the next prompt or edit, without consuming them.
           ...(observation ? { observation } : {}),
           ...(!fromHook && supplied ? { companion: true } : {}),
+          ...(hook === "UserPromptSubmit" &&
+          supplied &&
+          project &&
+          typeof args.turn_id === "string" &&
+          /^[a-zA-Z0-9._:-]{1,200}$/.test(args.turn_id)
+            ? { turn_key: codexTurnKey(supplied, args.turn_id) }
+            : {}),
           // Older APIs only accept true or omission. False rejects the entire turn.
           ...(observation && (hook !== "Stop" || stopOutput !== "replyOnly") ? { news: true } : {}),
           // A session that stopped: its last message says where it stands, and the person may be asked what it does next.

@@ -1,3 +1,4 @@
+import { codexTurnKey } from "./codex-turn.js"
 import { createHash } from "node:crypto"
 import { basename } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
@@ -135,7 +136,11 @@ async function deliver(
   const before = await liveTurn(rpc, id, hint.project, windows)
   if (!before || !recent(hint, since) || !claim(hint.id, Date.parse(hint.created_at))) return false
   const address = { session: id, project: hint.project, question_id: hint.id }
-  const row = await call(rpc, id, { action: "claim", ...address })
+  const row = await call(rpc, id, {
+    action: "claim",
+    ...address,
+    turn_key: codexTurnKey(id, before.turnId),
+  })
   if (row?.question_id !== hint.id || row.claimed !== true) return false
   let decline = true
   try {
@@ -172,8 +177,8 @@ async function deliver(
 type Issue = ConnectionIssue | "metadata" | "service"
 const instructions: Record<Issue, string> = {
   connection: "Check the hosted Talonic sign-in and tools in /mcp.",
-  tool: "This connection does not yet advertise live questions. After the hosted update, refresh the Talonic connection in /mcp.",
-  hook: "Review the Talonic Activity prompt hook in /hooks.",
+  tool: "Refresh the Talonic connection in /mcp to load support for live questions on the current turn.",
+  hook: "Update Talonic Activity to 0.2.3 or later, open a fresh session and review the prompt hook in /hooks.",
   metadata:
     "The local Codex daemon could not verify the turn. Check the Codex version and connection.",
   service:

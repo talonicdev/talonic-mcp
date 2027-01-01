@@ -7596,6 +7596,12 @@ export const TOOL_REGISTRY: RegistryTool[] = [
     "notForOpenAi": false,
     "params": [
       {
+        "name": "turn_id",
+        "type": "string",
+        "required": false,
+        "description": "Talonic Activity supplies the current Codex turn ID. Leave out all message text."
+      },
+      {
         "name": "question",
         "type": "object",
         "required": false,

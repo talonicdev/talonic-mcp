@@ -28,6 +28,7 @@ function device() {
     trustStatus: "trusted",
     pluginId: "talonic-activity@talonic-mcp",
     eventName: "userPromptSubmit",
+    sourcePath: "/fixture/plugins/cache/talonic-mcp/talonic-activity/0.2.3/codex/hooks.json",
     server: "talonic",
     tool: "talonic_thread_work_session",
   }
@@ -37,7 +38,7 @@ function device() {
     httpUrl: "https://mcp.talonic.com/mcp",
     tools: {
       talonic_thread_work_read: {},
-      talonic_thread_work_session: { inputSchema: { properties: { question: {} } } },
+      talonic_thread_work_session: { inputSchema: { properties: { question: {}, turn_id: {} } } },
     },
   }
   const state = {
@@ -113,6 +114,9 @@ function device() {
           session: id,
           question_id: key,
           project: hint.project,
+          ...(q.action === "claim"
+            ? { turn_key: sha(JSON.stringify(["talonic.codex.turn.v1", id, state.turn])) }
+            : {}),
         })
         if (q.action === "claim") {
           pick()
@@ -218,11 +222,13 @@ it("does not repeat a steer when its acknowledgement is lost", async () => {
   expect(x.steer).toHaveBeenCalledTimes(1)
 })
 
-it.each(["untrusted", "non-hosted", "old plugin", "no OAuth"])(
+it.each(["untrusted", "non-hosted", "old plugin", "old hook", "unknown hook", "no OAuth"])(
   "refuses a connection with %s",
   async (reason) => {
     const x = device()
     if (reason === "untrusted") x.hook.trustStatus = "untrusted"
+    if (reason === "old hook") x.hook.sourcePath = x.hook.sourcePath.replace("/0.2.3/", "/0.2.2/")
+    if (reason === "unknown hook") x.hook.sourcePath = "/tmp/hooks.json"
     if (reason === "non-hosted") x.server.httpUrl = "http://localhost:9999"
     if (reason === "old plugin") Object.assign(x.server.tools, { talonic_thread_work_session: {} })
     if (reason === "no OAuth") x.server.authStatus = "notLoggedIn"

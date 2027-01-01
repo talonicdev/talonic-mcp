@@ -32,6 +32,7 @@
             "input": {
               "session": "${session_id}",
               "project": "${cwd}",
+              "turn_id": "${turn_id}",
               "hook": "UserPromptSubmit"
             },
             "timeout": 8
